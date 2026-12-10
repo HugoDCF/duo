@@ -10,6 +10,6 @@ if(shell){
     e.preventDefault();e.stopImmediatePropagation();shell.duoShow(TABS[i])},true);
 }else{
   document.querySelectorAll('nav.nav a').forEach((a,i)=>{if(TABS[i]&&a.getAttribute('href')==='#')a.setAttribute('href',new URL(TABS[i]+'/',root).href)});
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(new URL('sw.js',root).href,{scope:root.href}).catch(()=>{});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register(new URL('sw.js',root).href,{scope:root.href}).catch(()=>{});
 }
 })();

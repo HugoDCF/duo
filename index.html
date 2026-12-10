@@ -56,7 +56,7 @@ let start='seances';try{start=sessionStorage.getItem('duo-tab')||'seances'}catch
 frame('seances');
 if(Date.now()-last>6*3600e3){const l=document.createElement('iframe');l.className='login';l.title='Connexion';l.src='login/';document.body.appendChild(l)}
 else{duoShow(start);warm()}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
 </body>
