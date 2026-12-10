@@ -1,6 +1,6 @@
 /* Toute l'app est copiée dans le téléphone à l'installation : elle s'ouvre sans réseau.
    Les nouveautés se téléchargent en arrière-plan et s'appliquent à l'ouverture suivante. */
-const C='duo-ead16bb0';
+const C='duo-e03a86e2';
 const FILES=["./", "accueil/", "data/", "diet/", "duo-app.js", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "img/0c524daabce0.png", "img/187b93f1d4dc.png", "img/2fc256d75d24.png", "img/4c9fdec921ce.jpg", "img/516ab805c567.png", "img/628f2cbd6f6f.png", "img/6c7e96a82c46.png", "img/7e81872a94e9.jpg", "img/807ba70d2712.png", "img/aee87738d948.jpg", "img/b07fe47b7f5b.png", "img/bab847264c2a.png", "img/bd8c4c66b611.png", "img/d8feb4ff89c7.png", "img/dbb3663ecbf5.png", "img/fd283fa05781.png", "login/", "login/duo-logo-mascotte.png", "login/foret-bleue.jpg", "login/foret-cyan.jpg", "login/foret-jaune.jpg", "login/foret-lime.jpg", "login/foret-orange.jpg", "login/foret-rose.jpg", "login/foret-rouge.jpg", "login/foret-violet.jpg", "login/gag-01.png", "login/mascotte-p1.png", "login/mascotte-p2.png", "login/mascotte-p3.png", "login/mascotte-p4.png", "login/salle-bleue.jpg", "login/salle-cyan.jpg", "login/salle-jaune.jpg", "login/salle-lime.jpg", "login/salle-orange.jpg", "login/salle-rose.jpg", "login/salle-rouge.jpg", "login/salle-violet.jpg", "login/salle.jpg", "manifest.webmanifest", "mascotte-dodo.png", "seances/", "timer/"];
 const FONTS='duo-fonts';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});

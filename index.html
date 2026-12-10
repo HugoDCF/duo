@@ -16,7 +16,7 @@
 /* Coquille de l'app : chaque onglet est chargé une fois puis gardé en mémoire */
 html,body{margin:0;height:100%;background:#050505;overflow:hidden;overscroll-behavior:none}
 #safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#050505;visibility:hidden;z-index:1}
+iframe{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;border:0;background:#050505;visibility:hidden;z-index:1}
 iframe.on{visibility:visible;z-index:2}
 iframe.login{z-index:3;visibility:visible;transition:opacity .35s}
 iframe.login.bye{opacity:0;pointer-events:none}
@@ -29,16 +29,24 @@ iframe.login.bye{opacity:0;pointer-events:none}
 const TABS=['accueil','seances','timer','data','diet'];
 const KEYS=['duo-who','duo-col'];
 const F={},snap={};let cur=null;
-const sf=getComputedStyle(document.getElementById('safe'));
-const ST=sf.paddingTop,SB=sf.paddingBottom;
+/* Marges de l'encoche et de la barre du bas : mesurées ici (les pages intégrées ne les voient pas), puis transmises */
+const safe=document.getElementById('safe');
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+function insets(){const c=getComputedStyle(safe);let t=parseFloat(c.paddingTop)||0,b=parseFloat(c.paddingBottom)||0;
+  if(standalone&&t===0&&/iPhone/.test(navigator.userAgent)&&Math.max(screen.height,screen.width)>=812){t=54;b=34}
+  return [t,b]}
+function apply(f){try{const d=f.contentDocument;if(!d||!d.head)return;let s=d.getElementById('duo-safe');
+  if(!s){s=d.createElement('style');s.id='duo-safe';d.head.appendChild(s)}
+  const [t,b]=insets();s.textContent=`html body,html body .app,:root{--st:${t}px!important;--sb:${b}px!important}`}catch(e){}}
+function size(){const h=standalone?Math.max(innerHeight,screen.height):innerHeight;document.querySelectorAll('iframe').forEach(f=>{f.style.height=h+'px';apply(f)})}
+addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,300));
+[50,300,1000,2500].forEach(ms=>setTimeout(size,ms));
 const read=()=>KEYS.map(k=>{try{return localStorage.getItem(k)}catch(e){return null}}).join('|');
 function frame(name){
   if(F[name])return F[name];
   const f=document.createElement('iframe');f.title=name;f.src=name+'/';
-  f.addEventListener('load',()=>{snap[name]=read();try{const d=f.contentDocument,s=d.createElement('style');
-    /* les marges d'encoche du téléphone, transmises à la page */
-    s.textContent=`html body,html body .app,:root{--st:${ST}!important;--sb:${SB}!important}`;d.head.appendChild(s)}catch(e){}});
-  document.body.appendChild(f);return F[name]=f;
+  f.addEventListener('load',()=>{snap[name]=read();apply(f)});
+  document.body.appendChild(f);size();return F[name]=f;
 }
 window.duoShow=(name,reload)=>{
   if(!TABS.includes(name))return;
@@ -54,7 +62,7 @@ window.duoLoggedIn=()=>{duoShow('seances');const l=document.querySelector('ifram
 let last=0;try{last=+localStorage.getItem('duo-login')||0}catch(e){}
 let start='seances';try{start=sessionStorage.getItem('duo-tab')||'seances'}catch(e){}
 frame('seances');
-if(Date.now()-last>6*3600e3){const l=document.createElement('iframe');l.className='login';l.title='Connexion';l.src='login/';document.body.appendChild(l)}
+if(Date.now()-last>6*3600e3){const l=document.createElement('iframe');l.className='login';l.title='Connexion';l.src='login/';l.addEventListener('load',()=>apply(l));document.body.appendChild(l);size()}
 else{duoShow(start);warm()}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
