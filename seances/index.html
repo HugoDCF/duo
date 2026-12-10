@@ -830,7 +830,7 @@ const RDEF={'Développé couché':150,'Développé incliné':120,'Pec deck':90,'
 function restOf(ex){let m={};try{m=JSON.parse(localStorage.getItem('duo-rest')||'{}')}catch(e){}return m[ex.n]||RDEF[ex.n]||(/barre|squat|soulevé/i.test(ex.n+ex.m)?150:120)}
 const fmtT=x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
 const TIMER_URL=()=>/\/seances\/(index\.html)?$/.test(location.pathname)?'../timer/index.html':'timer/index.html';
-function goTimer(go){try{if(go)localStorage.setItem('duo-go',JSON.stringify(go));if(S.running)localStorage.setItem('duo-run',JSON.stringify({type:S.type,t0:S.t0,log:S.log,ex:S.ex,who:S.who}));localStorage.setItem('duo-back',location.href)}catch(e){}location.href=TIMER_URL()}
+function goTimer(go){try{if(go)localStorage.setItem('duo-go',JSON.stringify(go));if(S.running)localStorage.setItem('duo-run',JSON.stringify({type:S.type,t0:S.t0,log:S.log,ex:S.ex,who:S.who}));localStorage.setItem('duo-back',location.href)}catch(e){}if(window.duoGo)duoGo('timer',1);else location.href=TIMER_URL()}
 function proposeRest(k,i){const ex=EX[S.type][k],v=setOf(k,i),nx=setOf(k,i+1),rs=restOf(ex),el=$('#rprop');
   el.innerHTML=`<div class="grab"></div><div class="src">Série ${i+1}/${ex.s} validée</div><div class="row"><div><h3>${ex.n}</h3><p>${f(v.w)} kg × ${v.r} ✓ · ensuite ${f(nx.w)} kg × ${nx.r}</p></div><div class="mk" style="--m:url(${IMG.encourage})"></div></div><div class="acts"><button class="btn gh" id="rNo">Plus tard</button><button class="btn pri" id="rGo">Lancer le repos ${fmtT(rs)}</button></div>`;
   el.classList.add('on');$('#scrim').classList.add('on');

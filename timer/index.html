@@ -303,7 +303,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 @media (max-height:740px){.view{gap:7px}.ctx{padding:9px 14px}.ctx h2{font-size:17px}.imp{padding:7px 12px}.btn{height:44px}.duo button{padding:4px 8px 4px 5px}.hist{padding:8px 12px 10px}.bars{height:34px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="manifest" href="../manifest.webmanifest">
+<style id="duo-fix">.view{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}.view::-webkit-scrollbar{display:none}</style><link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#050505">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -633,7 +633,7 @@ function repart(k){const p=P[k],rm=PROG[p.ex].rest-(vt-p.t0);if(rm>0)startPlace(
   x0=e.clientX;y0=e.clientY;
   ARM=performance.now();buzz(15);
   tm=setTimeout(()=>{tm=null;stop();const p=P[who];if(p.st==='idle'){p.pend=(p.pend||0)+1;startRest(who,true);toast('Repos lancé · série à compléter dans Séances')}else repart(who)},900)});
- app.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>24)stop()});
+ app.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>app.addEventListener(ev,stop));
  app.addEventListener('contextmenu',e=>{if(mode==='rest')e.preventDefault()});
 })();

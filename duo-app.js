@@ -1,7 +1,15 @@
-/* DuO : liens de la barre du bas + mode hors ligne */
+/* DuO : barre du bas. Dans l'app (coquille), on change d'onglet sans recharger. */
 (()=>{
 const root=new URL('.',document.currentScript.src);
-const PATHS=['accueil/','seances/','timer/','data/','diet/'];
-document.querySelectorAll('nav.nav a').forEach((a,i)=>{if(PATHS[i]&&a.getAttribute('href')==='#')a.setAttribute('href',new URL(PATHS[i],root).href)});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(new URL('sw.js',root).href,{scope:root.href}).catch(()=>{});
+const TABS=['accueil','seances','timer','data','diet'];
+let shell=null;try{if(parent!==window&&parent.duoShow)shell=parent}catch(e){}
+if(shell){
+  window.duoGo=(name,reload)=>shell.duoShow(name,reload);
+  window.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('nav.nav a');if(!a)return;
+    const i=[...a.parentNode.querySelectorAll('a')].indexOf(a);if(i<0||!TABS[i])return;
+    e.preventDefault();e.stopImmediatePropagation();shell.duoShow(TABS[i])},true);
+}else{
+  document.querySelectorAll('nav.nav a').forEach((a,i)=>{if(TABS[i]&&a.getAttribute('href')==='#')a.setAttribute('href',new URL(TABS[i]+'/',root).href)});
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(new URL('sw.js',root).href,{scope:root.href}).catch(()=>{});
+}
 })();
