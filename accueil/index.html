@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DuO · Accueil duo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>:root{color-scheme:dark;--a:#c8f04a;--mu:#7d7f7a}*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#050505;color:#f2f2f0;font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(24px,env(safe-area-inset-top)) 28px 120px;gap:14px}
+main img{width:150px;height:auto;filter:invert(1) sepia(1) saturate(4) hue-rotate(30deg) brightness(1.1)}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em}h1 b{color:var(--a)}p{margin:0;color:#c9cac6;max-width:320px}
+.tag{font-size:12px;font-weight:700;color:var(--mu);border:1px dashed #3a3a38;border-radius:999px;padding:4px 12px}
+.nav{position:absolute;left:0;right:0;bottom:0;z-index:30;padding:0 14px calc(10px + var(--sb));background:linear-gradient(transparent,var(--bg) 40%)} .nav .in{display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:24px;background:#0f0f10;border:1px solid #1d1d1d} .nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:52px;font-size:10.5px;font-weight:500;color:#6f726b;text-decoration:none} .nav a svg{width:21px;height:21px} .nav a[aria-current]{color:var(--a)} .nav a[aria-current]::after{content:"";position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--a);box-shadow:0 0 6px var(--a)}
+.nav{position:fixed;left:0;right:0;bottom:0;padding:0 14px max(14px,env(safe-area-inset-bottom));z-index:5}
+</style><link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DuO">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="../duo-app.js" defer></script>
+</head><body>
+<main><img src="../mascotte-dodo.png" alt=""><span class="tag">À venir</span><h1><b>Accueil duo</b></h1><p>Le tableau de bord à deux arrive bientôt : ranks, % de réussite et comparaison avec ton binôme.</p></main>
+<nav class="nav" aria-label="Navigation"><div class="in">
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+  <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Séances</a>
+  <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></svg>Timer</a>
+  <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></svg>Data</a>
+  <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-2-2.5-7-2-7 3.5 0 5 3.5 10 7 10s7-5 7-10C19 5 14 4.5 12 7z"/><path d="M12 7c0-2 1-3.5 3-4"/></svg>Diet</a>
+ </div></nav>
+</body></html>
