@@ -114,12 +114,33 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 /* repli séance */
 .live .hd button{width:30px;height:30px;border-radius:50%;background:#1d1d20;display:grid;place-items:center;color:var(--w2);margin-left:6px}
 .live .hd button svg{width:15px;height:15px}
-.mini{display:flex;align-items:center;gap:10px;width:100%;margin-top:6px;height:52px;padding:0 8px 0 14px;border-radius:18px;background:#000;border:1.5px solid var(--a50);box-shadow:0 0 30px -14px var(--a);text-align:left}
+.mini{width:100%;margin:8px 0 22px;border-radius:18px;background:#000;border:1.5px solid var(--a50);box-shadow:0 0 30px -14px var(--a);text-align:left;padding:10px 8px 10px 14px}
+.mini .r1{display:flex;align-items:center;gap:10px;min-height:36px}
+.mini .r2{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #1d1d20}
+.mini.fold{padding:6px 6px 6px 14px}
+.mini.fold .r1{min-height:32px}
 .mini i{width:7px;height:7px;border-radius:50%;background:#ff3b4e;animation:bl 1.4s infinite;flex:none}
 .mini span{flex:1;font-size:13px;color:var(--w2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini span b{color:var(--w)}
 .mini em{font-style:normal;font-weight:900;color:var(--a);font-size:15px}
-.mini u{text-decoration:none;height:36px;padding:0 12px;border-radius:12px;background:var(--a);color:var(--ink);font-weight:800;font-size:13px;display:grid;place-items:center}
+.mini .pw{flex:1;min-width:0;font-size:11px;color:var(--w2);line-height:1.15;white-space:nowrap}
+.mini .pw b{display:block;font-size:16px;font-weight:900;color:var(--w);letter-spacing:-.01em}
+.mini .ok{height:36px;padding:0 11px;border-radius:12px;background:var(--a);color:var(--ink);font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;flex:none}
+.mini .ok svg{width:15px;height:15px}
+.mini .stp{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:40px;border-radius:12px;background:#141416;padding:0 3px}
+.mini .stp button{width:34px;height:34px;border-radius:10px;background:#232327;color:var(--w);font-size:20px;font-weight:700;display:grid;place-items:center;flex:none}
+.mini .stp div{flex:1;text-align:center;white-space:nowrap;line-height:1}
+.mini .stp div b{font-size:17px;font-weight:900;color:var(--w)}
+.mini .stp div small{font-size:12px;color:var(--w2);font-weight:600}
+.mini .stp div b.ed{color:var(--a)}
+.mini .ok.ic{width:44px;padding:0;justify-content:center;height:40px}
+.mini .ok.ic svg{width:20px;height:20px}
+.mini .nx{flex:1;min-width:0;height:40px;border-radius:12px;background:var(--a);color:var(--ink);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap;overflow:hidden}
+.mini .nx em{color:var(--ink);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.mini .fd{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--w2);flex:none}
+.mini .fd svg{width:18px;height:18px;transition:transform .2s}
+.mini.fold .fd svg{transform:rotate(180deg)}
+.mini u{text-decoration:none;height:36px;padding:0 12px;border-radius:12px;background:#1d1d20;color:var(--w);font-weight:700;font-size:13px;display:grid;place-items:center;flex:none}
 .auto{position:absolute;right:6px;top:9px;font-size:9px;font-weight:700;color:var(--mu);border:1px solid #2a2a2d;border-radius:99px;padding:2px 8px}
 .tile.tm .rg{cursor:pointer}
 .adj{display:flex;gap:4px;width:100%}
@@ -163,7 +184,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .mini .tmr.on{background:var(--a10);box-shadow:inset 0 0 0 1px var(--a25)}
 .mini .tmr.on b{color:var(--a)}
 .mini .tmr .rg{width:20px;height:20px}
-.mini u{cursor:pointer;margin-left:6px}
+.mini u{cursor:pointer}
+.mini .tmr{margin-left:auto}
 /* avatar, paramètres */
 .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#1d1d20;color:var(--w2);flex:none}
 .av.me{background:var(--a10);color:var(--a);box-shadow:inset 0 0 0 1.5px var(--a50)}
@@ -415,10 +437,22 @@ const nextSet=e=>e.sets.findIndex(x=>!x.done);
 /* exercice affiché : celui ouvert dans Séances, sinon le premier pas fini */
 function curEx(){if(!LIVE)return -1;const L=LIVE.list;if(LIVE.cur>=0&&L[LIVE.cur])return LIVE.cur;const k=L.findIndex(e=>nextSet(e)>=0);return k<0?L.length-1:k}
 const clock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></svg>';
-function liveBar(){const L=LIVE.list,k=curEx(),e=L[k],i=nextSet(e),all=L.every(x=>nextSet(x)<0),rs=REST[e.n]||e.rest||120;
- return`<div class="mini"><i></i><span>${all?'<b>Séance terminée</b>':`<b>${e.n}</b> · ${i>=0?`série ${i+1}/${e.s}`:'fini'}`}</span>
-  <button class="tmr${restT>0?' on':''}" id="tmr" aria-label="${restT>0?'Arrêter le repos':'Lancer le repos'}">${restT>0?`<span class="rg" id="rrg">${ring([[restT/restMax,'var(--a)',0]],{w:14})}</span>`:clock}<b class="n" id="rt">${mmss(restT>0?restT:rs)}</b></button>
-  <u id="full" role="button" tabindex="0">Ouvrir</u></div>`}
+const chevFold='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+const okIc='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let fold=localStorage.getItem('duo-live-fold')==='1';
+const kgS=w=>(Math.round(w*10)/10).toString().replace('.',',');
+let wEd=null;/* {key,w} : poids modifié ici avant de valider */
+function nextEx(k){const L=LIVE.list;for(let j=1;j<=L.length;j++){const x=(k+j)%L.length;if(nextSet(L[x])>=0)return x}return -1}
+function liveBar(){const L=LIVE.list,k=curEx(),e=L[k],i=nextSet(e),all=L.every(x=>nextSet(x)<0),rs=REST[e.n]||e.rest||120,v=i>=0?e.sets[i]:null;
+ const key=k+','+i;if(wEd&&wEd.key!==key)wEd=null;const w=wEd?wEd.w:v&&v.w;
+ const tmr=`<button class="tmr${restT>0?' on':''}" id="tmr" aria-label="${restT>0?'Arrêter le repos':'Lancer le repos'}">${restT>0?`<span class="rg" id="rrg">${ring([[restT/restMax,'var(--a)',0]],{w:14})}</span>`:clock}<b class="n" id="rt">${mmss(restT>0?restT:rs)}</b></button>`;
+ const head=all?'<b>Séance terminée</b>':`<b>${e.n}</b> · ${i>=0?`série ${i+1}/${e.s}`:'terminé'}`;
+ const nx=i<0&&!all?nextEx(k):-1;
+ const r2=v?`<div class="stp"><button id="wm" aria-label="Moins lourd">−</button><div><b class="${wEd?'ed':''}">${kgS(w)}</b><small> kg × ${v.r}</small></div><button id="wp" aria-label="Plus lourd">+</button></div><button class="ok ic" id="okset" aria-label="Valider la série">${okIc}</button>`
+  :nx>=0?`<button class="nx" id="nxex" data-k="${nx}">Exercice suivant · <em>${L[nx].n}</em></button>`
+  :`<div class="pw">${all?'Toutes les séries sont faites':'Exercice terminé'}</div>`;
+ return`<div class="mini${fold?' fold':''}"><div class="r1"><i></i><span>${head}</span>${tmr}<button class="fd" id="fd" aria-label="${fold?'Déplier la séance':'Replier la séance'}">${chevFold}</button></div>
+ ${fold?'':`<div class="r2">${r2}<u id="full" role="button" tabindex="0">Ouvrir</u></div>`}</div>`}
 function startRest(sec){restMax=sec;restT=sec;restEnd=Date.now()+sec*1000;clearInterval(restIv);restIv=setInterval(tick,250);
  const e=LIVE&&LIVE.list[curEx()];if(e)lsSet('duo-rest-last',{n:e.n,rest:sec})}
 function tick(){const t=Math.max(0,Math.ceil((restEnd-Date.now())/1000));if(t===restT)return;restT=t;
@@ -533,7 +567,15 @@ V.onclick=e=>{const t=e.target;
  if(t.closest('#gear')){sheetSet();return}
  if(t.closest('#acc')){toast('Tu montes plus vite tant que ton rank est sous ton vrai niveau de force');return}
  if(t.closest('#lw')||t.closest('#roBack')){who=mine()?'bro':'me';try{localStorage.setItem('duo-who',who)}catch(_){}vib(15);render();const l=$('#lw');l.classList.add('hop');V.scrollTo({top:0,behavior:'smooth'});toast(mine()?'Retour sur ton accueil':'Tu regardes l\'accueil de Maxime');return}
- if(t.closest('#full')){go('seances');return}
+ if(t.closest('#fd')){fold=!fold;try{localStorage.setItem('duo-live-fold',fold?'1':'0')}catch(_){}vib(8);render();return}
+ if(t.closest('#full')){const k=curEx();if(LIVE&&k>=0)lsSet('duo-cmd',{op:'open',type:LIVE.type,k,t:Date.now()});go('seances');return}
+ const wb=t.closest('#wm')||t.closest('#wp');if(wb){const k=curEx(),e=LIVE.list[k],i=nextSet(e);if(i<0)return;const st=e.inc||2.5,cur=wEd?wEd.w:e.sets[i].w;
+  wEd={key:k+','+i,w:Math.max(0,Math.round((cur+(wb.id==='wp'?st:-st))*100)/100)};if(wEd.w===e.sets[i].w)wEd=null;vib(8);render();return}
+ const nb=t.closest('#nxex');if(nb){const k=+nb.dataset.k;lsSet('duo-cmd',{op:'open',type:LIVE.type,k,t:Date.now()});LIVE.cur=k;vib(12);render();return}
+ if(t.closest('#okset')){const k=curEx(),e=LIVE.list[k],i=nextSet(e);if(i<0)return;const v=e.sets[i],w=wEd?wEd.w:v.w;
+  lsSet('duo-cmd',{op:'set',type:LIVE.type,k,i,w,r:v.r,t:Date.now()});v.w=w;v.done=true;wEd=null;vib(12);
+  for(let j=i+1;j<e.sets.length;j++)if(!e.sets[j].done&&e.sets[j].w<w)e.sets[j].w=w;
+  toast(nextSet(e)>=0?`Série ${i+1} validée · ${kgS(w)} kg`:`${e.n} terminé`);startRest(REST[e.n]||e.rest||120);render();return}
  if(t.closest('#tmr')){if(restT>0){clearInterval(restIv);restT=0;render()}else{const e=LIVE.list[curEx()];startRest(REST[e.n]||e.rest||120);render()}return}
  const rs=t.closest('[data-rs]');if(rs){setRest(+rs.dataset.rs);return}
  if(t.closest('#launch')){if(REC&&REC.type)lsSet('duo-cmd',{op:'start',type:REC.type,t:Date.now()});go('seances');return}
