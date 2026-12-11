@@ -142,6 +142,28 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .gl span{font-size:11px;color:var(--mu)}
 .cp-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
 .cp-t b{font-size:16px;font-weight:800}
+/* logo (vue Maxime) */
+.lw{position:relative;display:block;height:40px;width:100px;flex:none}
+.lgo{position:absolute;left:0;top:50%;translate:0 -50%;width:100px;aspect-ratio:898/302;background:var(--a);transition:opacity .18s}
+.lgo-o{-webkit-mask:url(../img/d8feb4ff89c7.png) center/contain no-repeat;mask:url(../img/d8feb4ff89c7.png) center/contain no-repeat}
+.lgo-d{-webkit-mask:url(../img/dbb3663ecbf5.png) center/contain no-repeat;mask:url(../img/dbb3663ecbf5.png) center/contain no-repeat}
+.lgo.dim{opacity:.62}
+.lgo-o.act{-webkit-clip-path:inset(0 0 0 62%);clip-path:inset(0 0 0 62%)}
+.lgo-d.act{-webkit-clip-path:inset(0 61.5% 0 0);clip-path:inset(0 61.5% 0 0)}
+.lw.bro .lgo-o,.lw:not(.bro) .lgo-d{opacity:0}
+.lw.hop .lgo{animation:hop .35s}
+@keyframes hop{40%{translate:0 calc(-50% - 5px)}}
+.top .hi{text-align:center}
+.ro{display:flex;align-items:center;justify-content:center;gap:8px;height:30px;border-radius:99px;background:var(--a);color:var(--ink);font-size:12px;font-weight:700;margin:14px auto 0;padding:0 14px;width:max-content}
+.ro button{text-decoration:underline;font-weight:700}
+/* barre de séance */
+.mini .tmr{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 8px;border-radius:12px;background:#1d1d20;color:var(--w);flex:none}
+.mini .tmr svg{width:16px;height:16px;color:var(--a)}
+.mini .tmr b{font-size:14px;font-weight:800}
+.mini .tmr.on{background:var(--a10);box-shadow:inset 0 0 0 1px var(--a25)}
+.mini .tmr.on b{color:var(--a)}
+.mini .tmr .rg{width:20px;height:20px}
+.mini u{cursor:pointer}
 /* avatar, paramètres */
 .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#1d1d20;color:var(--w2);flex:none}
 .av.me{background:var(--a10);color:var(--a);box-shadow:inset 0 0 0 1.5px var(--a50)}
@@ -380,37 +402,28 @@ function badge(sz,div,col,img){return`<span class="oct big" style="width:${sz}px
 /* ---------- données ---------- */
 let SUM,DT,LIVE,REC,REST;
 function load(){SUM=ls('duo-sum');DT=ls('duo-sum-diet');LIVE=ls('duo-live');REC=ls('duo-rec');REST=ls('duo-rest')||{}}
-const ME=()=>SUM&&SUM.me;
-const dietMe=()=>DT&&DT.d===TK?DT.me:null;
+let who=(()=>{try{return localStorage.getItem('duo-who')==='bro'?'bro':'me'}catch(e){return 'me'}})();
+const mine=()=>who==='me';
+const ME=()=>SUM&&SUM[who];
+const dietMe=()=>DT&&DT.d===TK?DT[who]:null;
 /* Data n'a pas encore tourné aujourd'hui, ou une séance a été archivée depuis : on la relance en arrière-plan */
 function freshen(){const h=(localStorage.getItem('duo-hist')||'').length;if(!SUM||SUM.d!==TK||SUM.hl!==h){try{if(parent!==window&&parent.duoWarm)parent.duoWarm('data')}catch(e){}}}
 
 /* ---------- séance en cours (pilotée par Séances) ---------- */
-let fold=(()=>{try{return sessionStorage.getItem('duo-fold')==='1'}catch(e){return false}})(),cx=-1,ed={},restT=0,restMax=90,restIv=null,restEnd=0;
+let restT=0,restMax=90,restIv=null,restEnd=0;
 const nextSet=e=>e.sets.findIndex(x=>!x.done);
-function curEx(){if(!LIVE)return -1;const L=LIVE.list;if(cx>=0&&cx<L.length&&nextSet(L[cx])>=0)return cx;const k=L.findIndex(e=>nextSet(e)>=0);return k<0?Math.max(0,Math.min(cx,L.length-1)):k}
-function liveCard(){const L=LIVE.list,k=curEx(),e=L[k],i=nextSet(e),done=L.every(x=>nextSet(x)<0),min=Math.floor((Date.now()-LIVE.t0)/60000);
- const prev=i>0?e.sets[i-1]:null,v=i>=0?(ed[k+'.'+i]||{w:prev&&prev.done?prev.w:e.sets[i].w,r:e.sets[i].r}):null;
- if(fold)return`<button class="mini" id="unfold" aria-label="Rouvrir la séance"><i></i><span><b>${e.n}</b> · ${i>=0?`série ${i+1}/${e.s}`:'terminé'}</span>${restT>0?`<em class="n" id="rt">${mmss(restT)}</em>`:''}<u>Ouvrir</u></button>`;
- return`<section class="card live" aria-label="Séance en cours"><div class="hd"><i></i>${LIVE.name.replace(' / ','/')} · ${min} min<a href="#" id="full">Toute la séance ›</a><button id="fold" aria-label="Replier la séance">${chev}</button></div>
-  <div class="exs">${L.map((x,j)=>{const d=x.sets.filter(y=>y.done).length;return`<button data-ex="${j}" class="${d>=x.s?'ok':''}" aria-pressed="${j===k}">${x.n}<small>${d}/${x.s}</small></button>`}).join('')}</div>
-  ${restT>0?`<div class="rest"><span class="rg" id="rrg">${ring([[restT/restMax,'var(--a)',1]],{w:11})}</span><p><b class="n" id="rt">${mmss(restT)}</b>repos${i>=0?` · puis série ${i+1}`:''}</p><div class="row"><button data-r="-15">−15</button><button data-r="15">+15</button><button data-r="0">Go</button></div></div>`
-  :done?`<div class="cur"><b>Toutes les séries sont faites</b><span><em>Bravo</em></span></div><button class="val" id="full2" style="height:48px;font-size:15px">Terminer dans Séances</button>`
-  :i<0?`<div class="cur"><b>${e.n}</b><span><em>terminé</em> · choisis un autre exercice</span></div>`
-  :`<div class="cur"><b>${e.n}</b><span>Série <em>${i+1}/${e.s}</em>${prev?` · avant : ${dec(prev.w,prev.w%1?1:0)} × ${prev.r}`:''}</span></div>
-  <div class="inp"><div><button class="sb" data-k="w" aria-label="Moins ${dec(e.inc,e.inc%1?1:0)} kg" data-d="-1">−</button><b class="n">${dec(v.w,v.w%1?1:0)}<em>kg</em></b><button class="sb" data-k="w" data-d="1" aria-label="Plus ${dec(e.inc,e.inc%1?1:0)} kg">+</button></div>
-  <div><button class="sb" data-k="r" data-d="-1" aria-label="Moins 1 rep">−</button><b class="n">${v.r}<em>reps</em></b><button class="sb" data-k="r" data-d="1" aria-label="Plus 1 rep">+</button></div>
-  <button class="ok2" id="val" aria-label="Valider la série">${check}</button></div>`}
- </section>`}
-function validate(){const k=curEx(),e=LIVE.list[k],i=nextSet(e);if(i<0)return;const pv=i>0?e.sets[i-1]:null,v=ed[k+'.'+i]||{w:pv&&pv.done?pv.w:e.sets[i].w,r:e.sets[i].r};
- lsSet('duo-cmd',{op:'set',type:LIVE.type,k,i,w:v.w,r:v.r,t:Date.now()});
- e.sets[i]={w:v.w,r:v.r,done:true};vib(12);
- if(nextSet(e)>=0||LIVE.list.some(x=>nextSet(x)>=0))startRest(e.rest||REST[e.n]||120);
- lsSet('duo-rest-last',{n:e.n,rest:e.rest||120});render()}
-function startRest(sec){restMax=sec;restT=sec;restEnd=Date.now()+sec*1000;clearInterval(restIv);restIv=setInterval(tick,250)}
+/* exercice affiché : celui ouvert dans Séances, sinon le premier pas fini */
+function curEx(){if(!LIVE)return -1;const L=LIVE.list;if(LIVE.cur>=0&&L[LIVE.cur])return LIVE.cur;const k=L.findIndex(e=>nextSet(e)>=0);return k<0?L.length-1:k}
+const clock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></svg>';
+function liveBar(){const L=LIVE.list,k=curEx(),e=L[k],i=nextSet(e),all=L.every(x=>nextSet(x)<0),rs=REST[e.n]||e.rest||120;
+ return`<div class="mini"><i></i><span>${all?'<b>Séance terminée</b>':`<b>${e.n}</b> · ${i>=0?`série ${i+1}/${e.s}`:'fini'}`}</span>
+  <button class="tmr${restT>0?' on':''}" id="tmr" aria-label="${restT>0?'Arrêter le repos':'Lancer le repos'}">${restT>0?`<span class="rg" id="rrg">${ring([[restT/restMax,'var(--a)',0]],{w:14})}</span>`:clock}<b class="n" id="rt">${mmss(restT>0?restT:rs)}</b></button>
+  <u id="full" role="button" tabindex="0">Ouvrir</u></div>`}
+function startRest(sec){restMax=sec;restT=sec;restEnd=Date.now()+sec*1000;clearInterval(restIv);restIv=setInterval(tick,250);
+ const e=LIVE&&LIVE.list[curEx()];if(e)lsSet('duo-rest-last',{n:e.n,rest:sec})}
 function tick(){const t=Math.max(0,Math.ceil((restEnd-Date.now())/1000));if(t===restT)return;restT=t;
  if(t<=0){clearInterval(restIv);vib([200,100,200]);toast('Repos fini, c\'est reparti');render();return}
- const g=$('#rrg'),x=$('#rt');if(g)g.innerHTML=ring([[restT/restMax,'var(--a)',1]],{w:11});if(x)x.textContent=mmss(restT)}
+ const g=$('#rrg'),x=$('#rt');if(g)g.innerHTML=ring([[restT/restMax,'var(--a)',0]],{w:14});if(x)x.textContent=mmss(restT)}
 
 /* ---------- repos hors séance ---------- */
 let tileT=0,tileEnd=0,tileIv=null;
@@ -447,9 +460,9 @@ function render(){load();RG=0;
  const m=ME(),dm=dietMe(),now=new Date(),dstr=now.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
  const placed=m&&m.placed,rr=m?m.rr:0,nm=m?m.nextMax:0;
  const rankHTML=!m?`<section class="rank"><h1 style="font-size:28px">Rank</h1><div class="pts">Ouvre Data une fois pour le calculer</div></section>`
-  :!placed?`<section class="rank">${badge(LIVE?120:150,0,'#5a5b5f','')}<h1 style="font-size:32px">Placement</h1><div class="pts" style="justify-content:center">${m.k||0} / 3 séances · ton rank de départ sort à la 3e</div></section>`
-  :`<section class="rank" aria-label="Ton rank"${LIVE?' style="margin-top:18px"':''}>
-   ${badge(LIVE?120:160,m.div,m.c,'../'+m.img)}
+  :!placed?`<section class="rank">${badge(150,0,'#5a5b5f','')}<h1 style="font-size:32px">Placement</h1><div class="pts" style="justify-content:center">${m.k||0} / 3 séances · ton rank de départ sort à la 3e</div></section>`
+  :`<section class="rank" aria-label="Rank">
+   ${badge(160,m.div,m.c,'../'+m.img)}
    <h1>${m.n} ${m.div}</h1>
    <div class="pts n"><b>${rr}</b><span>/ 100 pts</span><span>${m.next?'→ '+m.next:'Sommet'}</span></div>
    <div class="gauge"><i style="width:${rr}%"></i><u style="left:${rr}%;width:${Math.min(100-rr,nm)}%"></u></div>
@@ -460,17 +473,18 @@ function render(){load();RG=0;
  const kgToday=m&&m.kg,kg=m?(m.kg||m.kgLast):null,kgP=m&&m.target!==m.kgStart?(kg-m.kgStart)/(m.target-m.kgStart):0;
  const rc=restCfg(),rec=REC&&REC.type?REC:null;
  V.innerHTML=`
- <header class="top"><div class="hi">Salut <b>Hugo</b> · ${dstr}</div><span class="flame n" title="Flamme du jour">${flame}${m?m.streak:0}</span><button class="rb" id="gear" aria-label="Paramètres">${gear}</button></header>
- ${LIVE?liveCard():''}
+ <header class="top"><button class="lw${mine()?'':' bro'}" id="lw" aria-label="${mine()?'Voir l\'accueil de Maxime':'Revenir sur ton accueil'}"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><div class="hi">${mine()?'':'<b>Maxime</b> · '}${dstr}</div><span class="flame n" title="Flamme du jour">${flame}${m?m.streak:0}</span><button class="rb" id="gear" aria-label="Paramètres">${gear}</button></header>
+ ${LIVE&&mine()?liveBar():''}
  ${rankHTML}
 
+ ${mine()?'':'<div class="ro"><span>Tu regardes l\'accueil de Maxime</span><button id="roBack">Revenir</button></div>'}
  <div class="h2"><b>Duel avec Maxime</b><span>un seul à la fois</span></div>
  <section class="card duel" id="duel">${duelC()}</section>
 
  <div class="h2"><b>Aujourd'hui</b><span>touche pour remplir</span></div>
  <div class="tiles">
-  ${LIVE?'':`<button class="tile w2" id="launch"><div class="go2"><small>Séance du jour · recommandée</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
-  <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Calories</span><span class="plus">${ico('plus')}</span>
+  ${LIVE||!mine()?'':`<button class="tile w2" id="launch"><div class="go2"><small>Séance du jour · recommandée</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
+  <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Calories</span>${mine()?`<span class="plus">${ico('plus')}</span>`:''}
    <span class="rg">${ring([[kT?kc/kT:0,'var(--a)',1]],{w:10})}<div><b class="n">${kT?fmt(Math.max(0,kT-kc)):'—'}</b><small>kcal rest.</small></div></span><span class="s">${kT?`${fmt(kc)} / ${fmt(kT)}`:'ouvre Diet'}</span></button>
   <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Protéines</span>
    <span class="rg">${ring([[pT?pr/pT:0,'var(--a)',1]],{w:10})}<div><b class="n">${pT?fmt(pr):'—'}</b><small>${pT?'/ '+pT+' g':'g'}</small></div></span><span class="s">${pT?(pr>=pT?'<b>objectif atteint</b>':`encore <b>${fmt(pT-pr)} g</b>`):'&nbsp;'}</span></button>
@@ -478,13 +492,13 @@ function render(){load();RG=0;
    <span class="rg">${ring([[sl?sl.score/100:0,'var(--a)',1]],{w:10})}<div><b class="n">${sl?sl.score:'—'}</b><small>/ 100</small></div></span><span class="s">${sl?`${Math.floor(sl.min/60)} h ${String(sl.min%60).padStart(2,'0')}`:'pas encore importée'}</span></button>
   <button class="tile" data-q="pas"><span class="lb">${ico('pas')}Pas</span><span class="auto">auto</span>
    <span class="rg">${ring([[st/sg,'var(--a)',1]],{w:10})}<div><b class="n">${fmt(st)}</b><small>/ ${dec(sg/1000,sg%1000?1:0)} k</small></div></span><span class="s">${Math.round(st/sg*100)} %</span></button>
-  <button class="tile" data-q="poids"><span class="lb">${ico('poids')}Poids</span>${kgToday?'':`<span class="plus">${ico('plus')}</span>`}
+  <button class="tile" data-q="poids"><span class="lb">${ico('poids')}Poids</span>${kgToday||!mine()?'':`<span class="plus">${ico('plus')}</span>`}
    <span class="rg">${ring([[kgP,'var(--a)',1]],{w:10})}<div><b class="n">${kg?dec(kg):'—'}</b><small>${kgToday?'aujourd\'hui':'à peser'}</small></div></span><span class="s">${m?`obj. <b>${dec(m.target,m.target%1?1:0)} kg</b>`:'&nbsp;'}</span></button>
   <div class="tile tm"><span class="lb">${ico('timer')}Repos</span>
    <span class="rg" id="trg" data-q="timer" role="button" tabindex="0" aria-label="Lancer ou arrêter le repos">${ring([[tileT?tileT/rc.rest:1,'var(--a)',!!tileT]],{w:10})}<div><b class="n" id="tv">${mmss(tileT||rc.rest)}</b><small>${tileT?'stop':'go'}</small></div></span>
    <span class="adj"><button data-rs="-15" aria-label="Moins 15 secondes">−15</button><button data-rs="15" aria-label="Plus 15 secondes">+15</button></span></div>
  </div>
- <p class="note">${SUM&&SUM.demo?'Données d\'exemple tant que tu n\'as pas enregistré de séance. ':''}Le duel est en démo jusqu'à la synchro avec Maxime.</p>`;
+ <p class="note">${!mine()?'Données de Maxime simulées tant que la synchro n\'est pas faite. ':''}${SUM&&SUM.demo?'Données d\'exemple tant que tu n\'as pas enregistré de séance. ':''}Le duel est en démo jusqu'à la synchro avec Maxime.</p>`;
 }
 
 /* ---------- feuilles ---------- */
@@ -518,18 +532,13 @@ QS.onclick=e=>{const b=e.target.closest('button,[data-goto]');if(!b)return;e.pre
 V.onclick=e=>{const t=e.target;
  if(t.closest('#gear')){sheetSet();return}
  if(t.closest('#acc')){toast('Tu montes plus vite tant que ton rank est sous ton vrai niveau de force');return}
- if(t.closest('#fold')){fold=true;try{sessionStorage.setItem('duo-fold','1')}catch(_){}render();toast('Séance repliée, elle continue');return}
- if(t.closest('#unfold')){fold=false;try{sessionStorage.setItem('duo-fold','0')}catch(_){}render();return}
- if(t.closest('#full')||t.closest('#full2')){e.preventDefault();go('seances');return}
- const x=t.closest('[data-ex]');if(x){cx=+x.dataset.ex;render();return}
- const s=t.closest('[data-k]');if(s){const k=curEx(),ex=LIVE.list[k],i=nextSet(ex);if(i<0)return;const key=k+'.'+i,pv=i>0?ex.sets[i-1]:null,v=ed[key]||{w:pv&&pv.done?pv.w:ex.sets[i].w,r:ex.sets[i].r};
-  if(s.dataset.k==='w')v.w=Math.max(0,Math.round((v.w+ex.inc*s.dataset.d)*100)/100);else v.r=Math.max(1,v.r+ +s.dataset.d);ed[key]=v;render();return}
- if(t.closest('#val')){validate();return}
- const r=t.closest('[data-r]');if(r){const d=+r.dataset.r;if(!d){restEnd=Date.now();tick()}else{restEnd+=d*1000;restMax=Math.max(restMax,Math.ceil((restEnd-Date.now())/1000));tick()}return}
+ if(t.closest('#lw')||t.closest('#roBack')){who=mine()?'bro':'me';try{localStorage.setItem('duo-who',who)}catch(_){}vib(15);render();const l=$('#lw');l.classList.add('hop');V.scrollTo({top:0,behavior:'smooth'});toast(mine()?'Retour sur ton accueil':'Tu regardes l\'accueil de Maxime');return}
+ if(t.closest('#full')){go('seances');return}
+ if(t.closest('#tmr')){if(restT>0){clearInterval(restIv);restT=0;render()}else{const e=LIVE.list[curEx()];startRest(REST[e.n]||e.rest||120);render()}return}
  const rs=t.closest('[data-rs]');if(rs){setRest(+rs.dataset.rs);return}
- if(t.closest('#launch')){if(!REC||!REC.type){go('seances');return}lsSet('duo-cmd',{op:'start',type:REC.type,t:Date.now()});toast('Séance lancée');
-  setTimeout(()=>{if(!ls('duo-live'))go('seances')},2500);return}
+ if(t.closest('#launch')){if(REC&&REC.type)lsSet('duo-cmd',{op:'start',type:REC.type,t:Date.now()});go('seances');return}
  const q=t.closest('[data-q]');if(!q)return;const k=q.dataset.q;
+ if(!mine()&&(k==='repas'||k==='poids')){toast('Seul Maxime peut remplir ses données');return}
  if(k==='repas')sheetRepas();
  else if(k==='poids')sheetPoids();
  else if(k==='nuit'||k==='pas')go('data');
@@ -539,9 +548,9 @@ V.onclick=e=>{const t=e.target;
 addEventListener('storage',e=>{
  if(e.key==='duo-hist'){freshen();return}
  if(e.key==='duo-col'&&e.newValue){COL=e.newValue;setCol(COL);return}
+ if(e.key==='duo-who'){who=e.newValue==='bro'?'bro':'me';render();return}
  if(['duo-sum','duo-sum-diet','duo-live','duo-rec','duo-rest'].includes(e.key)){
-  if(e.key==='duo-live'&&!e.newValue){clearInterval(restIv);restT=0;cx=-1;ed={}}
-  if(e.key==='duo-live'&&e.newValue&&!e.oldValue&&!fold){V.scrollTo({top:0,behavior:'smooth'})}
+  if(e.key==='duo-live'&&!e.newValue){clearInterval(restIv);restT=0}
   render()}});
 setInterval(()=>{const d=$('#duel');if(d&&!document.hidden)d.innerHTML=duelC()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();freshen()}});
