@@ -856,7 +856,7 @@ document.querySelectorAll('.nav a')[2].addEventListener('click',e=>{e.preventDef
    duo-live : état de la séance en cours (écrit ici, lu par l'Accueil ; survit à la fermeture de l'app)
    duo-cmd  : ordres envoyés par l'Accueil (lancer une séance, valider une série) */
 function liveSnap(){if(!S.running)return null;
- return{type:S.type,name:TYPES[S.type].name,t0:S.t0,who:S.who,log:S.log,
+ return{type:S.type,name:TYPES[S.type].name,t0:S.t0,who:S.who,cur:S.ex,log:S.log,
   list:EX[S.type].map((ex,k)=>({n:ex.n,s:ex.s,inc:ex.inc,rest:restOf(ex),sets:Array.from({length:ex.s},(_,i)=>{const v=setOf(k,i,'me');return{w:v.w,r:v.r,done:!!v.done}})}))}}
 let liveLast=null;
 function pushLive(){try{const v=liveSnap(),j=v?JSON.stringify(v):'';if(j===liveLast)return;liveLast=j;if(v)localStorage.setItem('duo-live',j);else localStorage.removeItem('duo-live')}catch(e){}}
