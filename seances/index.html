@@ -571,7 +571,11 @@ body{display:grid;place-items:center;min-height:100%}
 const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 const IMG={souleve:'../img/bab847264c2a.png',encourage:'../img/628f2cbd6f6f.png',joie:'../img/516ab805c567.png',trophee:'../img/807ba70d2712.png'};
 const XPOSE=['souleve','encourage'];const TPOSE={pecs:'souleve',dos:'encourage',jambes:'joie'};
-const ME={name:N_ME,ini:N_ME[0],bw:DUO_MX?80:75}, BRO={name:N_BRO,ini:N_BRO[0],bw:DUO_MX?75:80};
+const lsj=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+/* poids du corps : dernière pesée à jeun (Data / Accueil), sinon le poids du profil Diet */
+function bwOf(w){const P=lsj('duo-poids'),a=(P&&P[w]||[]).filter(x=>x[2]!=='repas'&&x[2]!=='soir').sort((x,y)=>x[0].localeCompare(y[0]));if(a.length)return +a[a.length-1][1];
+ const D=lsj('duo-diet-v3');if(D&&D.prof&&D.prof[w]&&+D.prof[w].kg)return +D.prof[w].kg;return(w==='me')!==DUO_MX?70:88}
+const ME={name:N_ME,ini:N_ME[0],bw:bwOf('me')}, BRO={name:N_BRO,ini:N_BRO[0],bw:bwOf('bro')};
 const TIERS=[['Fer','#8d9199'],['Bronze','#d08a4a'],['Argent','#d4dbe3'],['Or','#ffd23f'],['Platine','#6ff0dc'],['Diamant','#9fb8ff'],['Élite','#ff5fd6']];
 
 /* Données simulées. Récupération en heures depuis la dernière séance du groupe. */
@@ -605,13 +609,27 @@ const EX={
   {n:'Dips assistés',m:'Machine dips, contrepoids',s:3,r:[8,10],inc:5,std:null,me:[[30,[10,9,8]],[25,[10,9,8]],[25,[10,10,10]]],bro:[[25,[10,10,9]],[20,[9,8,8]],[20,[10,9,8]]]}
  ]
 };
-const SIG={pas:11240,som:6.83,ac:1.08};
+/* signaux de forme, tirés des vraies données ; sans donnée, valeur neutre (aucun effet) */
+const HIST=lsj('duo-hist')||{me:[],bro:[]};
+const dISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function sigOf(w){const t=new Date(),td=dISO(t),y=new Date(t);y.setDate(y.getDate()-1);const yd=dISO(y);
+ const SL=lsj('duo-sommeil'),n=(SL&&SL[w]||[]).find(x=>x.d===td),som=n?Math.max(0,n.wake-n.bed-n.lat-((n.st&&n.st.aw)||0))/60:8;
+ const PS=lsj('duo-pas'),py=(PS&&PS[w]||[]).filter(x=>x[0]===yd).map(x=>+x[1]||0),pas=py.length?Math.max(...py):8000;
+ /* charge aiguë / chronique : volume des 7 derniers jours / moyenne hebdo des 28 derniers (1 = stable) */
+ const H=HIST[w]||[],vol=s=>Object.values(s.ex||{}).flat().reduce((a,[k,r])=>a+k*r,0),ago=n=>{const d=new Date(t);d.setDate(d.getDate()-n);return dISO(d)};
+ const v7=H.filter(s=>s.d>ago(7)).reduce((a,s)=>a+vol(s),0),v28=H.filter(s=>s.d>ago(28)).reduce((a,s)=>a+vol(s),0),old=H.length&&H[0].d<=ago(21);
+ return{som,pas,ac:old&&v28?v7/(v28/4):1}}
+const SIGS={me:sigOf('me'),bro:sigOf('bro')};
+/* heures depuis la dernière séance du même groupe (séance comptée à 18 h ce jour-là) ; jamais faite = reposé */
+for(const t in TYPES)for(const w of ['me','bro']){const l=(HIST[w]||[]).filter(s=>s.t===t).map(s=>s.d).sort().pop();TYPES[t].h[w]=l?Math.max(0,(Date.now()-new Date(l+'T18:00'))/36e5):96}
 
 
 const $=s=>document.querySelector(s);
 const f=n=>String(Math.round(n*10)/10).replace('.',',');
 const rd=(x,inc)=>Math.round(x/inc)*inc;
 const e1=(w,r)=>w*(1+r/30);
+const bwW=w=>w==='me'?ME.bw:BRO.bw;
+const e1x=(ex,kg,r,who)=>e1(/assist/i.test(ex.n)?Math.max(0,bwW(who)-kg):kg,r);
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></svg>';
@@ -625,22 +643,24 @@ let S={type:'pecs',running:false,t0:0,log:{},page:0,who:localStorage.getItem('du
 /* log[k][i] = {w,r,done} */
 
 function recov(t,who){return Math.min(100,Math.round(TYPES[t].h[who]/72*100/TYPES[t].vol))}
-function forme(t,who){const rc=recov(t,who),ch=SIG.ac<=1.2?90:65,pa=SIG.pas>12000?72:88,so=Math.min(100,Math.round(SIG.som/8*100));return Math.round(.45*rc+.2*ch+.15*pa+.2*so)}
-function recommend(){const last='pecs';let best=null,bs=-1;for(const t of ORDER){const s=recov(t,'me')+.6*recov(t,'bro')+(ORDER.indexOf(t)===(ORDER.indexOf(last)+1)%3?10:0);if(s>bs){bs=s;best=t}}return best}
-(()=>{try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null');if(!H)return;for(const t in EX)EX[t].forEach(e=>{for(const w of ['me','bro']){const real=(H[w]||[]).filter(x=>x.ex&&x.ex[e.n]).slice(-3).map(x=>{const ss=x.ex[e.n];return[Math.max(...ss.map(y=>y[0])),ss.map(y=>y[1])]});if(real.length)e[w]=[...e[w],...real].slice(-3)}})}catch(e){}})();
+function forme(t,who){const SIG=SIGS[who],rc=recov(t,who),ch=SIG.ac<=1.3?90:65,pa=SIG.pas>12000?72:88,so=Math.min(100,Math.round(SIG.som/8*100));return Math.round(.45*rc+.2*ch+.15*pa+.2*so)}
+function recommend(){const last=((HIST.me||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)).pop()||{}).t||'jambes';let best=null,bs=-1;for(const t of ORDER){const s=recov(t,'me')+.6*recov(t,'bro')+(ORDER.indexOf(t)===(ORDER.indexOf(last)+1)%3?10:0);if(s>bs){bs=s;best=t}}return best}
+/* sans historique réel, les 3 séances d'exemple servent seulement de point de départ : jamais de record ni de palier calculé dessus */
+for(const t in EX)EX[t].forEach(e=>e.demo={me:true,bro:true});
+(()=>{try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null');if(!H)return;for(const t in EX)EX[t].forEach(e=>{for(const w of ['me','bro']){const real=(H[w]||[]).filter(x=>x.ex&&x.ex[e.n]).slice(-3).map(x=>{const ss=x.ex[e.n];const mx=Math.max(...ss.map(y=>y[0]));return[mx,ss.filter(y=>y[0]===mx).map(y=>y[1])]});if(real.length){e[w]=real;e.demo[w]=false}}})}catch(e){}})();
 function hist(ex,who){const h=ex[who];return{last:h[h.length-1],avgW:avg(h.map(x=>x[0])),avgR:avg(h.map(x=>avg(x[1])))}}
-function estimate(ex,who){const fm=forme(S.type,who);const{last}=hist(ex,who);let w=last[0],[lo,hi]=ex.r,reps=last[1],t,why;const assist=/assist/i.test(ex.n);
+function estimate(ex,who){const fm=forme(S.type,who);if(ex.demo&&ex.demo[who]&&ex.std){const lo=ex.r[0],w=Math.max(ex.inc,rd(ex.std[1]*bwW(who)/(1+(lo+2)/30),ex.inc));return{w,t:lo}}const{last}=hist(ex,who);let w=last[0],[lo,hi]=ex.r,reps=last[1],t,why;const assist=/assist/i.test(ex.n);
   if(reps.every(r=>r>=hi)){w=assist?w-ex.inc:w+ex.inc;t=lo}else t=Math.min(hi,Math.min(...reps)+1);
   if(fm<60)w=assist?w+ex.inc:Math.max(ex.inc,rd(w*.92,ex.inc));return{w,t}}
-function rank(ex,who,extra){const bw=who==='me'?ME.bw:BRO.bw;let best=0;for(const[w,rs]of ex[who])for(const r of rs)best=Math.max(best,e1(w,r));if(extra)best=Math.max(best,extra);
-  if(!ex.std){const fr=ex[who][0];return{perso:true,pct:Math.round((best/e1(fr[0],Math.max(...fr[1]))-1)*100),best,i:-1}}
+function rank(ex,who,extra){const bw=bwW(who),hs=ex.demo&&ex.demo[who]?[]:ex[who];let best=0;for(const[w,rs]of hs)for(const r of rs)best=Math.max(best,e1x(ex,w,r,who));if(extra)best=Math.max(best,extra);
+  if(!ex.std){const fr=hs[0],b0=fr?e1x(ex,fr[0],Math.max(...fr[1]),who):0;return{perso:true,pct:b0?Math.round((best/b0-1)*100):0,best,i:-1}}
   const ratio=best/bw;let i=0;while(i<6&&ratio>=ex.std[i+1])i++;const nxt=i<6?ex.std[i+1]*bw:null,cur=ex.std[i]*bw;
   return{i,best,nxt,pct:nxt?Math.max(5,Math.min(100,(best-cur)/(nxt-cur)*100)):100}}
 function tierOf(r){return r.perso?['Perso','#7d7f7a']:TIERS[r.i]}
 function L(k,w=S.who){S.log[w]??={};S.log[w][k]??=[];return S.log[w][k]}
 const NM=w=>w==='me'?ME.name:BRO.name;const NAME=w=>w===S.who?'Toi':NM(w);const OTH=w=>w==='me'?'bro':'me';
 function setOf(k,i,w=S.who){const ex=EX[S.type][k],e=estimate(ex,w);return L(k,w)[i]||{w:e.w,r:e.t,done:false,est:true}}
-function bestLogged(k,w=S.who){return L(k,w).filter(x=>x&&x.done).reduce((m,x)=>Math.max(m,e1(x.w,x.r)),0)}
+function bestLogged(k,w=S.who){const ex=EX[S.type][k];return L(k,w).filter(x=>x&&x.done).reduce((m,x)=>Math.max(m,e1x(ex,x.w,x.r,w)),0)}
 function curRow(k){const ex=EX[S.type][k];for(let i=0;i<ex.s;i++)if(!setOf(k,i).done)return i;return -1}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
 function accent(){document.documentElement.style.setProperty('--a',TYPES[S.type].col)}
@@ -716,14 +736,14 @@ function exPage(k){
   if(r.perso)nx=`<div class="nx"><span>Pas de standard pour cette machine</span><b>+${r.pct} % depuis la 1re séance</b></div>`;
   else if(r.nxt){const[nt,nc]=TIERS[r.i+1];let nw=rd(r.nxt/(1+es.t/30),ex.inc);if(e1(nw,es.t)<r.nxt)nw+=ex.inc;
     nx=`<div class="nx"><span>Prochain palier : <span style="color:${nc}">${nt}</span></span><b class="n">${f(nw)} kg × ${es.t}</b></div><div class="bar" style="--rc:${tc}"><b style="width:${r.pct}%"></b></div>`}
-  const rows=Array.from({length:ex.s},(_,i)=>{const v=setOf(k,i),pr=v.done&&e1(v.w,v.r)>base.best;
+  const dm=ex.demo&&ex.demo[W],rows=Array.from({length:ex.s},(_,i)=>{const v=setOf(k,i),pr=v.done&&!dm&&e1x(ex,v.w,v.r,W)>base.best;
     return`<div class="tr ${v.done?'dn':''} ${i===cr?'cur':''} ${pr?'pr':''}"><span class="s">${i+1}</span>
      <button class="cell ${v.est?'':'v'}" data-c="${k},${i},0" aria-label="Charge série ${i+1}"><span class="n">${f(v.w)}</span></button>
      <button class="cell ${v.est?'':'v'}" data-c="${k},${i},1" aria-label="Reps série ${i+1}"><span class="n">${v.r}</span></button>
      <button class="ck" data-ok="${k},${i}" aria-label="Valider la série ${i+1}">${OK}</button></div>`}).join('');
   return`<div class="exh flat-card" style="--rc:${tc}" data-who="${W}"><div class="scene"><div class="ry"></div><svg viewBox="0 0 400 46" preserveAspectRatio="none"><path d="M-5 30C60 10 130 12 200 26S330 40 405 18V60H-5Z"/></svg><div class="gag" aria-hidden="true"></div><span class="who-tag">${NM(W).toUpperCase()}</span><div class="bdg">${hexa(tc)}<span>${tn}</span></div></div><div><h2>${ex.n}</h2><p>${ex.m} · ${ex.s} × ${ex.r[0]}–${ex.r[1]}</p></div></div>
    ${nx}
-   <div class="stats"><div class="st"><div class="l">Moyenne</div><b class="n">${f(rd(h.avgW,.5))} kg</b><small>× ${f(h.avgR)}</small></div><div class="st"><div class="l">Dernière</div><b class="n">${f(h.last[0])} kg</b><small>${h.last[1].join('·')}</small></div><div class="st goal"><div class="l">Objectif</div><b class="n">${f(es.w)} × ${es.t}</b><small>${ex.s} séries</small></div></div>
+   <div class="stats"><div class="st"><div class="l">Moyenne</div><b class="n">${dm?'—':f(rd(h.avgW,.5))+' kg'}</b><small>${dm?'1re fois':'× '+f(h.avgR)}</small></div><div class="st"><div class="l">Dernière</div><b class="n">${dm?'—':f(h.last[0])+' kg'}</b><small>${dm?'charge de départ':h.last[1].join('·')}</small></div><div class="st goal"><div class="l">Objectif</div><b class="n">${f(es.w)} × ${es.t}</b><small>${ex.s} séries</small></div></div>
    <div class="tbl"><div class="tr h"><span>Série</span><span>Kg</span><span>Reps</span><span>✓</span></div>${rows}</div>
    <div class="swh">Glisse vers la droite pour revenir à la liste</div>`;
 }
@@ -789,9 +809,9 @@ function voiceMode(){const pad=$('#pad');pad.classList.add('voice');pad._said=''
 /* ---------- résumé ---------- */
 function sumPage(){
   const list=EX[S.type];let vol=0,dn=0,tot=0,ups=0;const s=S.t0?Math.floor((Date.now()-S.t0)/1000):0;
-  const rows=list.map((ex,k)=>{tot+=ex.s;const lg=L(k).filter(x=>x&&x.done);dn+=lg.length;lg.forEach(x=>vol+=x.w*x.r);const b0=rank(ex,S.who),b1=rank(ex,S.who,bestLogged(k));const up=!b0.perso&&b1.i>b0.i;if(up)ups++;return{ex,b1,up,pr:b1.best>b0.best}});
+  const rows=list.map((ex,k)=>{tot+=ex.s;const lg=L(k).filter(x=>x&&x.done);dn+=lg.length;lg.forEach(x=>vol+=x.w*x.r);const b0=rank(ex,S.who),b1=rank(ex,S.who,bestLogged(k));const dm=ex.demo&&ex.demo[S.who],up=!dm&&!b0.perso&&b1.i>b0.i;if(up)ups++;return{ex,b1,up,pr:!dm&&b1.best>b0.best}});
   const ranked=rows.filter(x=>!x.b1.perso),low=ranked.length?ranked.reduce((m,x)=>x.b1.i<m.b1.i?x:m):null;
-  const meV=vol,broLog=list.reduce((a,ex,k)=>a+L(k,OTH(S.who)).filter(x=>x&&x.done).reduce((m,x)=>m+x.w*x.r,0),0),broV=broLog||list.reduce((a,ex)=>{const l=ex[OTH(S.who)][ex[OTH(S.who)].length-1];return a+l[0]*l[1].reduce((x,y)=>x+y,0)},0);
+  const meV=vol,broLog=list.reduce((a,ex,k)=>a+L(k,OTH(S.who)).filter(x=>x&&x.done).reduce((m,x)=>m+x.w*x.r,0),0),broV=broLog||list.reduce((a,ex)=>{if(ex.demo&&ex.demo[OTH(S.who)])return a;const l=ex[OTH(S.who)][ex[OTH(S.who)].length-1];return a+l[0]*l[1].reduce((x,y)=>x+y,0)},0);
   return`<div class="hd"><div class="lab">${TYPES[S.type].name}</div><h2>${dn?'Séance terminée':'Résumé de la séance'}</h2><div class="mk" style="--m:url(${IMG[ups?'trophee':'joie']})"></div></div>
    <div class="stats"><div class="st"><div class="l">Durée</div><b class="n">${Math.max(0,Math.round(s/60))} min</b></div><div class="st"><div class="l">Volume</div><b class="n">${(vol/1000).toFixed(1).replace('.',',')} t</b></div><div class="st"><div class="l">Séries</div><b class="n">${dn}/${tot}</b></div></div>
    <div class="bl">${rows.map(x=>{const[tn,tc]=tierOf(x.b1);return`<div>${hexa(tc,18,20)}<span>${x.ex.n}</span>${x.up?`<em class="up">${tn} ↑</em>`:x===low?`<em class="lo">${tn} · point faible</em>`:x.pr?`<em class="up">Record · ${tn}</em>`:`<em style="color:${x.b1.perso?'var(--mu)':tc}">${tn}</em>`}</div>`}).join('')}</div>
