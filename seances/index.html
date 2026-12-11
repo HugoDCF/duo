@@ -626,6 +626,7 @@ let S={type:'pecs',running:false,t0:0,log:{},page:0,who:localStorage.getItem('du
 function recov(t,who){return Math.min(100,Math.round(TYPES[t].h[who]/72*100/TYPES[t].vol))}
 function forme(t,who){const rc=recov(t,who),ch=SIG.ac<=1.2?90:65,pa=SIG.pas>12000?72:88,so=Math.min(100,Math.round(SIG.som/8*100));return Math.round(.45*rc+.2*ch+.15*pa+.2*so)}
 function recommend(){const last='pecs';let best=null,bs=-1;for(const t of ORDER){const s=recov(t,'me')+.6*recov(t,'bro')+(ORDER.indexOf(t)===(ORDER.indexOf(last)+1)%3?10:0);if(s>bs){bs=s;best=t}}return best}
+(()=>{try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null');if(!H)return;for(const t in EX)EX[t].forEach(e=>{for(const w of ['me','bro']){const real=(H[w]||[]).filter(x=>x.ex&&x.ex[e.n]).slice(-3).map(x=>{const ss=x.ex[e.n];return[Math.max(...ss.map(y=>y[0])),ss.map(y=>y[1])]});if(real.length)e[w]=[...e[w],...real].slice(-3)}})}catch(e){}})();
 function hist(ex,who){const h=ex[who];return{last:h[h.length-1],avgW:avg(h.map(x=>x[0])),avgR:avg(h.map(x=>avg(x[1])))}}
 function estimate(ex,who){const fm=forme(S.type,who);const{last}=hist(ex,who);let w=last[0],[lo,hi]=ex.r,reps=last[1],t,why;const assist=/assist/i.test(ex.n);
   if(reps.every(r=>r>=hi)){w=assist?w-ex.inc:w+ex.inc;t=lo}else t=Math.min(hi,Math.min(...reps)+1);
@@ -802,7 +803,12 @@ function refreshSum(){$('#pSum').innerHTML=sumPage();
   $('#closeRun').onclick=endRun}
 $('#finBtn').onclick=()=>showPane('pSum');
 (()=>{let sx=null,sy=0;const el=$('#pEx');el.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=Math.abs(e.changedTouches[0].clientY-sy);if(dx>70&&dy<50&&!P)showPane('pList');sx=null},{passive:true})})();
-function endRun(){clearInterval(tick);S.running=false;S.log={};$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00'}
+/* archive la séance terminée dans duo-hist (lu par Data : rank, records, compteurs) */
+function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null')||{me:[],bro:[]},d=new Date(),dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,dur=S.t0?Math.round((Date.now()-S.t0)/1000):0;
+ for(const w of ['me','bro']){const lg=S.log[w];if(!lg)continue;const ex={};EX[S.type].forEach((e,k)=>{const sets=(lg[k]||[]).filter(x=>x&&x.done).map(x=>[x.w,x.r]);if(sets.length)ex[e.n]=sets});
+  if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex})}
+ localStorage.setItem('duo-hist',JSON.stringify(H))}catch(e){}}
+function endRun(){archiveRun();clearInterval(tick);S.running=false;S.log={};$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00'}
 
 buildHome();
 function chipsHTML(){return COLORS.map(([n,h])=>`<button class="chip" data-col="${h}" style="--c:${h}" aria-label="${n}" aria-pressed="${h===COL}"><span>${n}</span></button>`).join('')}

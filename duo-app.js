@@ -1,3 +1,5 @@
+/* flamme du jour : on note chaque jour où l'app est ouverte */
+try{const k='duo-open',o=JSON.parse(localStorage.getItem(k)||'{}'),d=new Date(),t=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;o.me=o.me||[];if(!o.me.includes(t)){o.me.push(t);o.me=o.me.slice(-400);localStorage.setItem(k,JSON.stringify(o))}}catch(e){}
 /* DuO : barre du bas. Dans l'app (coquille), on change d'onglet sans recharger. */
 (()=>{
 const root=new URL('.',document.currentScript.src);
