@@ -521,7 +521,7 @@ let P=ls('duo-poids');if(!P){P={me:[],bro:[]};const a={me:68.4,bro:90.2},sl={me:
 let M=ls('duo-mens')||{me:[{d:iso(addD(TODAY,-86)),cou:36.5,epaules:112,poitrine:93,bras:31,taille:79,cuisse:53,mollet:35},{d:iso(addD(TODAY,-26)),cou:36.8,epaules:113,poitrine:94.5,bras:31.8,taille:79.5,cuisse:54,mollet:35.2},{d:iso(addD(TODAY,-3)),cou:37,epaules:114.5,poitrine:96,bras:32.5,taille:79.5,cuisse:55,mollet:35.5}],
  bro:[{d:iso(addD(TODAY,-80)),cou:40,epaules:120,poitrine:104,bras:35,taille:94,cuisse:60,mollet:39},{d:iso(addD(TODAY,-30)),cou:39.8,epaules:120,poitrine:103.5,bras:35.2,taille:92,cuisse:59.5,mollet:39},{d:iso(addD(TODAY,-5)),cou:39.5,epaules:120.5,poitrine:103,bras:35.5,taille:90.5,cuisse:59,mollet:38.8}]};
 const D=ls('duo-diet-v3');
-const PROF={me:{name:'Hugo',kg:70,cm:178,age:21,sex:'h',goal:'masse',target:75,ty:1},bro:{name:'Maxime',kg:88,cm:185,age:22,sex:'h',goal:'seche',target:82,ty:1}};
+const PROF={me:{name:'Hugo',kg:70,cm:178,age:21,sex:'h',goal:'masse',target:75,since:'2026-11-29'},bro:{name:'Maxime',kg:88,cm:185,age:22,sex:'h',goal:'seche',target:82,since:'2026-11-29'}};
 if(D&&D.prof)for(const w in PROF)Object.assign(PROF[w],D.prof[w]||{});
 const PK={masse:2,seche:2.2,recompo:2},ADJ={masse:300,seche:-450,recompo:0};
 
@@ -788,7 +788,7 @@ function project(w){const anchor=monday(TODAY),ak=iso(addD(anchor,-1)),tr=trend(
  const dens=s=>s*1820+(1-s)*9440;
  const sR=share(pr),sO=share(1),kcalOpt=maint+ADJ[goal],rateR=(ra.v-maint)/dens(sR),rateO=clamp((kcalOpt-maint)/dens(sO),-.01*now/7,.005*now/7); /* repères publiés : prise ≤ 0,5 %/sem, sèche ≤ 1 %/sem */
  const ffmMax=25,lean=now-FM,hM=(PROF[w].cm||178)/100;
- const KPK=24,ceil=25,TY=PROF[w].ty??1,I=ra.v,yrs=3;
+ const KPK=24,ceil=25,TY=PROF[w].since?Math.max(0,(TODAY-pd(PROF[w].since))/864e5/365):(PROF[w].ty??1),I=ra.v,yrs=3;
  /* potentiel de muscle par semaine : repères d'Aragon selon l'ancienneté (1 à 1,5 %, 0,5 à 1 %, 0,25 à 0,5 % du poids par mois), freiné près du plafond naturel FFMI ≈ 25 (Kouri 1995) */
  const potW=(ty,kg,ln)=>{const base=ty<1?.0125:ty<2?.0075:ty<3?.004:.002;return base*kg/4.345*clamp((ceil-ln/hM/hM)/3,0,1)};
  const curve=opt=>{const c=[];let kg=now,fm=FM,d=0,hit=null,ty=TY;
@@ -945,7 +945,7 @@ function openPred(){const p=PJ,w=who,gainG=p.goal!=='seche',lnEnd=p.dReal?p.cR.f
    <div class="fac"><span>Créatine</span><b class="${p.cr>=.8?'up':''}">${Math.round(p.cr*100)} % des jours</b><small>Prise tous les jours : environ +0,8 kg de masse maigre en plus sur quelques mois (méta-analyse 2024). La 1re semaine, +0,5 à 1 kg d’eau : normal.</small></div>
   </div>
   <div class="subh">Pourquoi la courbe ralentit</div>
-  <p>Sur le long terme, deux freins font plafonner la courbe. 1) Si tu manges toujours pareil, ton corps dépense environ 24 kcal de plus par jour pour chaque kilo pris, donc le surplus fond peu à peu (Hall 2011, The Lancet). En sèche c’est l’inverse, avec en plus une baisse d’environ 7 % de la dépense après 10 % de poids perdu (Rosenbaum et Leibel 2010). 2) Le muscle qu’on peut gagner baisse chaque année : environ 1 à 1,5 % du poids par mois la 1re année, 0,5 à 1 % la 2e, puis 0,25 à 0,5 %, et presque plus près d’un FFMI de 25 (Kouri 1995). Au-delà, le surplus part surtout en gras. Ancienneté prise en compte : ${p.TY} an${p.TY>1?'s':''} d’entraînement.</p>
+  <p>Sur le long terme, deux freins font plafonner la courbe. 1) Si tu manges toujours pareil, ton corps dépense environ 24 kcal de plus par jour pour chaque kilo pris, donc le surplus fond peu à peu (Hall 2011, The Lancet). En sèche c’est l’inverse, avec en plus une baisse d’environ 7 % de la dépense après 10 % de poids perdu (Rosenbaum et Leibel 2010). 2) Le muscle qu’on peut gagner baisse chaque année : environ 1 à 1,5 % du poids par mois la 1re année, 0,5 à 1 % la 2e, puis 0,25 à 0,5 %, et presque plus près d’un FFMI de 25 (Kouri 1995). Au-delà, le surplus part surtout en gras. Ancienneté prise en compte : ${p.TY<1?Math.max(1,Math.round(p.TY*52))+' semaine'+(p.TY*52>=1.5?'s':''):f1(p.TY)+' ans'} d’entraînement${p.TY<1?' (débutant : la phase où l’on progresse le plus vite)':''}.</p>
   <div class="subh">Pourquoi c’est stable</div>
   <p>Recalcul une fois par semaine. Poids : moyenne lissée, pesée du matin à jeun en référence, les autres corrigées par ton écart habituel. Un jour « malade » se marque dans Diet et sort du calcul. Il faut plusieurs semaines d’écart pour que la date bouge vraiment.</p>
   <div class="subh">Compléments, pour info</div>
