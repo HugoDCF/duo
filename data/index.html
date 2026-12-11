@@ -105,6 +105,24 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .fig.pane::before{content:"";position:absolute;inset:0;background:radial-gradient(110% 85% at 50% 0%,var(--a),transparent 70%);opacity:.07;pointer-events:none}
 .fig.pane>svg{overflow:visible}
 .pin{transition:opacity .15s}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{height:30px;padding:0 12px;border-radius:15px;background:var(--c2);font-size:12px;font-weight:600;color:var(--mu)}
+.chips button[aria-pressed=true]{background:var(--a);color:var(--ink)}
+.eff{margin-top:12px;padding:12px 14px 10px;border-radius:14px;background:var(--c2)}
+.eh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--w2)}
+.eh b{color:var(--a);font-size:17px}
+#efR{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--a) var(--p,50%),#2c2c30 var(--p,50%));margin:14px 0 6px;outline:none}
+#efR::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--a);box-shadow:0 0 12px var(--a)}
+#efR::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid var(--a);box-shadow:0 0 12px var(--a)}
+.et{position:relative;display:flex;justify-content:space-between;font-size:10.5px;color:var(--mu);height:16px;margin-top:6px}
+.et .me{position:absolute;top:0;transform:translateX(-50%);color:var(--w2);font-weight:600;cursor:pointer;white-space:nowrap}
+
+.eb{font-size:11.5px;color:var(--mu);margin-top:6px;line-height:1.55}.eb b{color:var(--w2);font-weight:600}
+.relb{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--c2)}
+.relb .rh{display:flex;justify-content:space-between;font-size:13px;color:var(--w2)}.relb .rh b{color:var(--a)}
+.relb .track{height:6px;border-radius:3px;background:#2c2c30;margin:8px 0;overflow:hidden}.relb .track i{display:block;height:100%;border-radius:3px;background:var(--a)}
+.relb small{font-size:11.5px;color:var(--mu);line-height:1.5;display:block}
+#prK{margin-top:16px}
 .fig text{font:10.5px Inter,system-ui,sans-serif;fill:var(--mu)}
 .leg{display:flex;gap:12px;font-size:11.5px;color:var(--mu);margin-top:8px;flex-wrap:wrap}
 .leg i{display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--gc);margin-right:5px}
@@ -620,7 +638,7 @@ function openRing(r,w,i){const n=SL[w][i],sc=nightScore(w,i);
 const hexSvg=(c,on=true,id='')=>`<svg viewBox="0 0 40 44"><defs><linearGradient id="hg${id}${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".45"/></linearGradient></defs><path d="M20 1.5l17 9.8v21.4L20 42.5 3 32.7V11.3z" fill="${on?`url(#hg${id}${c.slice(1)})`:'#1b1b1d'}" stroke="${c}" stroke-width="1.5" ${on?`style="filter:drop-shadow(0 0 6px ${c}88)"`:''}/></svg>`;
 const ARR={u:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',d:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>'};
 const BULB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>';
-let PRH=0;
+let PRH=0,PRK='lm';
 let who=(()=>{try{return localStorage.getItem('duo-who')==='bro'?'bro':'me'}catch(e){return 'me'}})(),RK={},PR={},PJ={};
 const STG=[['aw','Éveil'],['re','Paradoxal'],['li','Léger'],['de','Profond']];
 
@@ -779,29 +797,72 @@ function badges(w,streak,best){const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0
   b('DuO','×2','Séance le même jour que '+(w==='me'?'Maxime':'Hugo'),'High five DuO',H[w].some(s=>H[w==='me'?'bro':'me'].some(x=>x.d===s.d))),b('DuO','⚔','Battre son pote sur un même exercice','Titre « Rival »',false),
   b('Secrets','?','Séance avant 7 h','Titre « Lève-tôt »',false,true),b('Secrets','?','Séance un 25 décembre','Bonnet de Noël',false,true),b('Secrets','?','5 reps de plus sur une série','Couleur Violet',false,true),b('Secrets','?','???','???',false,true)]}
 
-/* ---------- prédictions : bilan énergétique (Hall), part maigre de Forbes, recalcul hebdo ---------- */
+/* ---------- moteur de prédiction ----------
+ Simulation semaine par semaine, d'aujourd'hui jusqu'à 70 ans.
+ · Effort : mesuré sur 28 jours (calories, protéines, séances, sommeil, pas). Le curseur va de 0 % (aucun effort : on mange à sa faim, pas de salle)
+   à 100 % (tout respecté) en passant par ton niveau réel, qui reproduit exactement tes habitudes actuelles.
+ · Énergie : à 100 %, l'app recalcule ta cible chaque semaine. Moins tu suis, plus tu restes sur tes anciennes habitudes, et la dépense qui suit
+   ton poids (≈ 24 kcal/j par kilo, Hall 2011) fait plafonner la courbe.
+ · Muscle : tend vers un plafond fixé par l'effort d'entraînement, la génétique moyenne (FFMI naturel ≈ 25, Kouri 1995) et l'âge. Vitesse calée sur
+   les repères débutant → avancé ; elle ralentit à mesure qu'on s'approche du plafond.
+ · Âge : après 30 ans, environ −5 % de muscle par décennie sans sport, −10 % après 60 ans (Volpi 2004). Les sportifs en gardent l'essentiel.
+ · Gras : le reste de l'énergie (1 kg de maigre ≈ 1 820 kcal, 1 kg de gras ≈ 9 440 kcal).
+ · Calibrage : ta maintenance vient de ton poids et de tes calories ; ta vitesse de progression vient de ta force et de tes mensurations. */
+const ENG={k:.0087,kd:.003,ffmi:{h:25,f:21.5}};
+let PEF=null;                                   /* effort choisi au curseur (null = ton niveau réel) */
+function strengthRate(w){const by={},from=iso(addD(TODAY,-56));H[w].filter(s=>s.d>=from).forEach(s=>{for(const n in s.ex){const v=sBest(s,n);if(v>0)(by[n]=by[n]||[]).push([(pd(s.d)-TODAY)/864e5/7,Math.log(v)])}});
+ const sl=Object.values(by).filter(a=>a.length>=3).map(a=>linreg(a).m);return sl.length?{m:avg(sl),n:sl.length}:null}
+function effortOf(w,it,kcalT,pr){const cal=it.s.length?avg(it.s.slice(-28).map(([d,k])=>clamp(1-Math.abs(k-kcalT)/450,0,1))):.5;
+ const ses=H[w].filter(s=>s.d>=iso(addD(TODAY,-28))&&s.d<TK).length,tr=clamp(ses/(4*MIN),0,1);
+ const n14=SL[w].slice(-14),off=SL[w].length-n14.length,sl=n14.length?n14.filter((x,i)=>slept(x)>=sleepNeed(w,off+i)-30).length/n14.length:.5;
+ const st=stepsAvg(w,14)||0,stp=clamp(st/STEPGOAL[w],0,1);
+ return{A:.25*cal+.15*pr+.4*tr+.1*sl+.1*stp,cal,tr,sl,stp,pr,st,ses}}
 function project(w){const anchor=monday(TODAY),ak=iso(addD(anchor,-1)),tr=trend(w,ak),pts=tr.map(([d,kg])=>[(pd(d)-anchor)/864e5,kg]),rg=linreg(pts.filter(p=>p[0]>=-28));
- const now=tr.length?tr[tr.length-1][1]:PROF[w].kg,tgt=PROF[w].target,goal=PROF[w].goal,it=intakeSeries(w),last14=it.s.slice(-14).map(x=>x[1]),ra=robustAvg(last14),all28=avg(it.s.map(x=>x[1]));
- const maint=Math.round((all28-rg.m*7700)/10)*10,mL=[...M[w]].reverse().find(m=>m.taille&&m.cou),bf=navy(mL,PROF[w].cm||178),FM=bf!=null?bf/100*now:now*.18,pr=protRate(w),cr=creaRate(w);
- const forbes=10.4/(10.4+FM),gain=Math.sign(tgt-now)>=0;
- const share=(p,fm=FM)=>{const fb=10.4/(10.4+fm);return gain?Math.min(.7,fb*(.85+.3*p)):fb*(1-.7*p)};          /* part de masse maigre dans le changement */
- const dens=s=>s*1820+(1-s)*9440;
- const sR=share(pr),sO=share(1),kcalOpt=maint+ADJ[goal],rateR=(ra.v-maint)/dens(sR),rateO=clamp((kcalOpt-maint)/dens(sO),-.01*now/7,.005*now/7); /* repères publiés : prise ≤ 0,5 %/sem, sèche ≤ 1 %/sem */
- const ffmMax=25,lean=now-FM,hM=(PROF[w].cm||178)/100;
- const KPK=24,ceil=25,TY=PROF[w].since?Math.max(0,(TODAY-pd(PROF[w].since))/864e5/365):(PROF[w].ty??1),I=ra.v,yrs=3;
- /* potentiel de muscle par semaine : repères d'Aragon selon l'ancienneté (1 à 1,5 %, 0,5 à 1 %, 0,25 à 0,5 % du poids par mois), freiné près du plafond naturel FFMI ≈ 25 (Kouri 1995) */
- const potW=(ty,kg,ln)=>{const base=ty<1?.0125:ty<2?.0075:ty<3?.004:.002;return base*kg/4.345*clamp((ceil-ln/hM/hM)/3,0,1)};
- const curve=opt=>{const c=[];let kg=now,fm=FM,d=0,hit=null,ty=TY;
-  while(d<=7*52*yrs){c.push([d,kg,fm/kg*100]);if(hit==null&&d>0&&(gain?kg>=tgt:kg<=tgt))hit=d;
-   const ln=kg-fm,pot=potW(ty,kg,ln)*(opt?1:(.6+.4*pr)),sr=share(pr,fm),so=share(1,fm);let dL=0,dF=0;   /* part maigre recalculée chaque semaine (Forbes) */
-   if(opt){if(hit==null){if(gain){const r=Math.min(.005*kg,pot/so);dL=Math.min(pot,r);dF=r-dL}else{const r=rateO*7*kg/now;dL=r*so;dF=r*(1-so)}}else if(fm/kg>.1){dL=pot*.5;dF=-dL}}   /* à 100 % : surplus ajusté chaque semaine ; objectif atteint : maintien avec recomposition lente (Barakat 2020) */
-   else{const at=kg<now?maint*.075*clamp((now-kg)/now/.1,0,1.5):0,E=(I-(maint+KPK*(kg-now)-at))*7;   /* en perte : adaptation métabolique en plus (Rosenbaum et Leibel 2010) */if(E>=0){const r=E/dens(sr);dL=Math.min(sr*r,pot);dF=(E-dL*1820)/9440}else{const r=E/dens(sr);dL=r*sr;dF=r*(1-sr)}}  /* à ton rythme : mêmes calories, la dépense suit le poids */
-   kg+=dL+dF;fm+=dF;d+=7;ty+=7/365}
+ const pf=PROF[w],now=tr.length?tr[tr.length-1][1]:pf.kg,tgt=pf.target,goal=pf.goal,it=intakeSeries(w),ra=robustAvg(it.s.slice(-14).map(x=>x[1])),all28=avg(it.s.map(x=>x[1]));
+ const maint=Math.round((all28-rg.m*7700)/10)*10,mL=[...M[w]].reverse().find(m=>m.taille&&m.cou),bf=navy(mL,pf.cm||178),FM=bf!=null?bf/100*now:now*.18,pr=protRate(w),cr=creaRate(w);
+ const gain=Math.sign(tgt-now)>=0,hM=(pf.cm||178)/100,sex=pf.sex||'h',lean=now-FM,age0=pf.age||25;
+ const TY=pf.since?Math.max(0,(TODAY-pd(pf.since))/864e5/365):(pf.ty??1);
+ const share=(p,fm=FM)=>{const fb=10.4/(10.4+fm);return gain?Math.min(.7,fb*(.85+.3*p)):fb*(1-.7*p)},dens=s=>s*1820+(1-s)*9440;
+ const sR=share(pr),sO=share(1),kcalOpt=maint+ADJ[goal],rateR=(ra.v-maint)/dens(sR),rateO=clamp(ADJ[goal]/dens(sO),-.01*now/7,.005*now/7);
+ const ef=effortOf(w,it,kcalOpt,pr),lmMax0=(ENG.ffmi[sex]||25)*hM*hM,lmBase0=lean*(1-Math.min(.12,.08*TY));
+ /* calibrage perso : vitesse de progression (1 = moyenne). Force sur 8 semaines, puis masse maigre mesurée sur plusieurs mois */
+ let rr=1,calib=[];const sr=strengthRate(w);
+ if(sr){const exp=.02/(1+3*TY),wS=Math.min(1,H[w].length/24)*.5;rr+=wS*(clamp(sr.m/exp,.5,1.6)-1);calib.push('force')}
+ const ms=M[w].filter(m=>m.taille&&m.cou).sort((a,b)=>a.d.localeCompare(b.d));
+ if(ms.length>=2){const a=ms[0],b=ms[ms.length-1],wk=(pd(b.d)-pd(a.d))/864e5/7;if(wk>=4){const la=bwAt(w,a.d)*(1-navy(a,pf.cm||178)/100),lb=bwAt(w,b.d)*(1-navy(b,pf.cm||178)/100),exp=ENG.k*(lmMax0-la)*Math.max(.2,ef.tr);
+   rr+=Math.min(1,wk/26)*.6*(clamp((lb-la)/wk/exp,.3,2)-1);calib.push('mensurations')}}
+ rr=clamp(rr,.5,1.7);
+ /* fiabilité : monte avec les semaines de pesées, les jours de Diet, les séances et les mensurations */
+ const wkW=new Set(daily(w).map(x=>iso(monday(pd(x[0]))))).size,dietD=it.real?it.s.length:0;
+ const rel=clamp(.35*Math.min(1,wkW/12)+.25*Math.min(1,dietD/28)+.2*Math.min(1,H[w].length/24)+.2*Math.min(1,ms.length/3),0,1);
+ const yrs=Math.max(2,70-age0),NW=Math.round(yrs*52.18),st0=ef.st;
+ const xA={off:ra.v-maint,dose:ef.tr,p:pr,sl:ef.sl,st:st0,hab:1-ef.A,smart:0},x100={off:ADJ[goal],dose:1,p:1,sl:1,st:Math.max(st0,STEPGOAL[w]),hab:0,smart:1},x0={off:0,dose:0,p:.3,sl:Math.min(ef.sl,.5),st:Math.min(st0,5000),hab:1,smart:0};
+ const lerp=(a,b,t)=>{const o={};for(const k in a)o[k]=a[k]+(b[k]-a[k])*t;return o};
+ const scen=a=>a>=ef.A?lerp(xA,x100,ef.A>=1?1:(a-ef.A)/(1-ef.A)):lerp(x0,xA,ef.A?a/ef.A:1);
+ const agMax=a=>a<35?1:a<60?1-.003*(a-35):.925-.007*(a-60),agBase=a=>a<30?1:a<60?1-.005*(a-30):.85-.01*(a-60);
+ const sim=x=>{const c=[];let kg=now,fm=FM,lm=lean,hit=null,bfH=null,fmH=FM,tdH=0;
+  const tdee=(k,l,f,age)=>1.5*(13*(l-lean)+4.5*(f-FM))+8*(k-now)+.04*(x.st-st0)*now/70-(age>60?maint*.007*(age-60):0);
+  for(let i=0;i<=NW;i++){const age=age0+i/52.18,rel_i=1-rel;
+   const dKg=Math.abs(kg-now),hw=.3+dKg*(.06+.35*rel_i)+.12*Math.sqrt(i)*rel_i;
+   c.push([i*7,kg,fm/kg*100,lm,hw]);
+   if(hit==null&&i>0&&(gain?kg>=tgt:kg<=tgt)){hit=i*7;bfH=fm/kg;fmH=fm;tdH=tdee(kg,lm,fm,age)}
+   const mx=lmMax0*agMax(age),bs=lmBase0*agBase(age),T=bs+(mx-bs)*Math.pow(clamp(x.dose,0,1),.7)*(.9+.1*x.sl);
+   let E=(hit==null?x.off-x.hab*(tdee(kg,lm,fm,age)+30*(fm-FM)):-x.hab*(tdee(kg,lm,fm,age)-tdH+30*(fm-fmH)));   /* sans effort, l'appétit freine en partie les écarts de gras (hypothèse prudente : 30 kcal/j par kg) */
+   const fE=clamp(.65+E/700,.25,1),pq=.75+.25*x.p;
+   let g=T>lm?ENG.k*rr*(T-lm)*pq*fE:-ENG.kd*(lm-T);
+   if(hit==null&&gain&&x.smart>0){const cap=Math.max(60,Math.max(g,0)*11260/7);E=E-x.smart*Math.max(0,E-cap)}   /* à 100 % : pas plus de surplus que ce que le muscle peut utiliser */
+   const sF=10.4/(10.4+fm),E7=E*7,dn=sF*1820+(1-sF)*9440;
+   const eL=E7>0?(1-x.dose)*sF*.6*E7/dn:sF*E7/dn*(1-.75*x.dose*(.6+.4*x.p))*(x.sl<.6?1.3:1);
+   const dL=g+eL;let dF=(E7-dL*1820)/9440;
+   if(hit!=null){const keep=bfH*(lm+dL)/(1-bfH)-fm;dF=(1-x.hab)*keep+x.hab*dF}     /* objectif atteint : à 100 %, on garde son % de gras */
+   const floor=(sex==='f'?.15:.07)*kg;if(fm+dF<floor)dF=floor-fm;
+   lm+=dL;fm+=dF;kg=lm+fm}
   return{c,hit}};
- const cR=curve(false),cO=curve(true),mk=d=>d!=null?addD(anchor,d):null;
- const dReal=Math.sign(rateR)===Math.sign(tgt-now)&&cR.hit!=null?mk(cR.hit):null,dOpt=cO.hit!=null?mk(cO.hit):null;
- const endC=dReal?cR.c.find(x=>x[0]===cR.hit):null;
- return{TY,anchor,now,tgt,goal,rate:rg.m,maint,intake:ra.v,out:ra.out,real:it.real,kcalOpt,bf,FM,lean,pr,cr,sR,sO,rateR,rateO,cR:cR.c,cO:cO.c,dReal,dOpt,bfEnd:endC?endC[2]:null,lastW:tr.length?tr[tr.length-1][1]:now,hM}}
+ const cA=sim(xA),cO=sim(x100),mk=d=>d!=null?addD(anchor,d):null,a0=PEF==null?ef.A:PEF,cS=PEF==null?cA:sim(scen(PEF));
+ const dReal=cA.hit!=null?mk(cA.hit):null,dOpt=cO.hit!=null?mk(cO.hit):null,endC=dReal?cA.c[cA.hit/7]:null;
+ return{TY,age0,anchor,now,tgt,goal,rate:rg.m,maint,intake:ra.v,out:ra.out,real:it.real,kcalOpt,bf,FM,lean,pr,cr,sR,sO,rateR,rateO,ef,rr,calib,rel,wkW,dietD,
+  cR:cS.c,cA:cA.c,cO:cO.c,dReal,dOpt,dSel:cS.hit!=null?mk(cS.hit):null,aSel:a0,bfEnd:endC?endC[2]:null,lastW:tr.length?tr[tr.length-1][1]:now,hM,
+  sim:a=>{PEF=a;const r=a==null?cA:sim(scen(a));PJ.cR=r.c;PJ.aSel=a==null?ef.A:a;PJ.dSel=r.hit!=null?mk(r.hit):null}}}
 
 /* ---------- graphiques néon interactifs ---------- */
 function axes(W,Hh,L,B,y0,y1,fmt,n=3){let g='';for(let k=0;k<=n;k++){const v=y0+(y1-y0)*k/n,y=6+(Hh-B-6)*(1-k/n);g+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#18181a"/><text x="${L-6}" y="${y+3.5}" text-anchor="end">${fmt(v)}</text>`}return g}
@@ -862,30 +923,38 @@ function drawPast(){const s=$('#figW');if(!s)return;const W=s.clientWidth,Hh=s.c
  g+=`<text x="${L}" y="${Hh-2}">${dd(tr[0][0])}</text><text x="${W-R}" y="${Hh-2}" text-anchor="end">Auj.</text>`;
  g+=pin(last[0],last[1],f1(tr[tr.length-1][1])+' kg','var(--a)',W);
  s.innerHTML=g;scrub(s,pts.map((q,i)=>({x:p[i][0],y:p[i][1],t:[f1(q[1])+' kg',dd(q[2])]})))}
-function drawWeight(sel,kind){const s=$(sel);if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const w=who,pc=kind==='bf',id=sel.slice(1),A=PJ.anchor;
- const auto=Math.min(7*52,Math.max(42,((PJ.dReal||PJ.dOpt||addD(A,70))-A)/864e5+14)),horizon=sel==='#figW'?auto:(PRH||auto),long=horizon>300,cR=PJ.cR.filter(x=>x[0]<=horizon),cO=PJ.cO.filter(x=>x[0]<=horizon),val=x=>pc?x[2]:x[1];
- const past=pc?[]:trend(w).filter(x=>x[0]>=iso(addD(TODAY,-56)));
+function drawWeight(sel,kind){const s=$(sel);if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const w=who,pc=kind==='bf',lmK=kind==='lm',id=sel.slice(1),A=PJ.anchor,u=pc?' %':' kg';
+ const dS=PJ.dSel,auto=Math.min(7*52,Math.max(42,((dS||PJ.dOpt||addD(A,70))-A)/864e5+14)),horizon=PRH||auto,long=horizon>300;
+ const thin=a=>{const f=a.filter(x=>x[0]<=horizon),st=Math.max(1,Math.ceil(f.length/150));return f.filter((x,i)=>i%st===0||i===f.length-1)};
+ const cR=thin(PJ.cR),cO=thin(PJ.cO),val=x=>pc?x[2]:lmK?x[3]:x[1],band=x=>pc?0:lmK?x[4]*.6:x[4];
+ const past=pc||lmK?[]:trend(w).filter(x=>x[0]>=iso(addD(TODAY,long?-28:-56)));
  const t0=past.length?+pd(past[0][0]):+A,tEnd=+addD(A,horizon),L=14,R=14,T=22,B=24,Xt=t=>L+(t-t0)/(tEnd-t0)*(W-L-R);
- const pp=bucket(past.map(([d,k])=>[Xt(+pd(d)),k,d]),8),fr=cR.map(x=>[Xt(+addD(A,x[0])),val(x),iso(addD(A,x[0]))]),fo=cO.map(x=>[Xt(+addD(A,x[0])),val(x),iso(addD(A,x[0]))]);
- const vs=[...pp,...fr,...fo].map(q=>q[1]).concat(pc?[]:[PJ.tgt]),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.18+.2,Y=v=>T+(Hh-B-T)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
+ const pp=bucket(past.map(([d,k])=>[Xt(+pd(d)),k,d]),8),fr=cR.map(x=>[Xt(+addD(A,x[0])),val(x),iso(addD(A,x[0])),band(x)]),fo=cO.map(x=>[Xt(+addD(A,x[0])),val(x),iso(addD(A,x[0]))]);
+ const vs=[...pp.map(q=>q[1]),...fr.map(q=>q[1]+q[3]),...fr.map(q=>q[1]-q[3]),...fo.map(q=>q[1])].concat(pc||lmK?[]:[PJ.tgt]),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.12+.2,Y=v=>T+(Hh-B-T)*(1-(v-(lo-pad))/((hi+pad)-(lo-pad)));
  const P=a=>a.map(q=>[q[0],Y(q[1])]),pP=P(pp),pR=P(fr),pO=P(fo),xT=Xt(+TODAY);
  let g=paneDefs(id,W,Hh)+ticks(W,Hh,L,R,B,Math.round((W-L-R)/9));
+ if(!pc){const up=fr.map(q=>[q[0],Y(q[1]+q[3])]),dn=fr.map(q=>[q[0],Y(q[1]-q[3])]).reverse();g+=`<path d="${smooth(up)}L${dn.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')}Z" fill="var(--a)" opacity=".1"/>`}  /* zone probable */
  if(pP.length>1){g+=`<path d="${smooth(pP)}L${pP[pP.length-1][0].toFixed(1)},${Hh-B}L${pP[0][0].toFixed(1)},${Hh-B}Z" fill="url(#pa${id})"/><path d="${smooth(pP)}" fill="none" stroke="var(--a)" stroke-width="3" stroke-linecap="round" filter="url(#pg${id})"/>`}
  g+=`<path d="${smooth(pR)}L${pR[pR.length-1][0].toFixed(1)},${Hh-B}L${pR[0][0].toFixed(1)},${Hh-B}Z" fill="url(#pl${id})"/>`;
- g+=`<path d="${smooth(pO)}" fill="none" stroke="var(--a-lt)" stroke-opacity=".55" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>`;
+ g+=`<path d="${smooth(pO)}" fill="none" stroke="var(--a-lt)" stroke-opacity=".6" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>`;
  g+=`<path d="${smooth(pR)}" fill="none" stroke="var(--a)" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" filter="url(#pg${id})"/>`;
  g+=`<line x1="${xT}" x2="${xT}" y1="${T-6}" y2="${Hh-B}" stroke="#fff" stroke-opacity=".14"/>`;
- if(!pc){const yT=Y(PJ.tgt);g+=`<line x1="${L}" x2="${W-R}" y1="${yT}" y2="${yT}" stroke="var(--a)" stroke-opacity=".22" stroke-dasharray="1 5" stroke-linecap="round"/>`;
-  if(PJ.dReal&&+PJ.dReal<=tEnd)g+=pin(Xt(+PJ.dReal),yT,`${f1(PJ.tgt)} kg · ${dd(iso(PJ.dReal))}`,'var(--a)',W);
+ const e=pR[pR.length-1],ev=fr[fr.length-1][1];
+ if(!pc&&!lmK){const yT=Y(PJ.tgt);g+=`<line x1="${L}" x2="${W-R}" y1="${yT}" y2="${yT}" stroke="var(--a)" stroke-opacity=".22" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+  if(dS&&+dS<=tEnd)g+=pin(Xt(+dS),yT,`${f1(PJ.tgt)} kg · ${dd(iso(dS))}`,'var(--a)',W);
   if(PJ.dOpt&&+PJ.dOpt<=tEnd)g+=`<circle cx="${Xt(+PJ.dOpt)}" cy="${yT}" r="4.5" fill="var(--bg)" stroke="var(--a-lt)" stroke-width="2"/>`;
   const lp=pP[pP.length-1];if(lp)g+=`<circle cx="${lp[0]}" cy="${lp[1]}" r="5" fill="#fff" stroke="var(--bg)" stroke-width="2"/>`;
-  const e=pR[pR.length-1],far=!PJ.dReal||Xt(+PJ.dReal)<e[0]-90;if(PRH&&far)g+=pin(e[0],e[1],'≈ '+f1(fr[fr.length-1][1])+' kg','var(--a)',W)}
- else{const e=pR[pR.length-1];g+=pin(e[0],e[1],f1(fr[fr.length-1][1])+' %','var(--a)',W)}
- const endL=new Date(tEnd).toLocaleDateString('fr-FR',long?{month:'short',year:'numeric'}:{day:'numeric',month:'short'});
- if(long){for(let y=new Date(t0).getFullYear()+1;+new Date(y,0,1)<tEnd;y++){const x=Xt(+new Date(y,0,1));if(x>xT+40&&x<W-R-70)g+=`<line x1="${x}" x2="${x}" y1="${T-6}" y2="${Hh-B}" stroke="#fff" stroke-opacity=".06"/><text x="${x}" y="${Hh-2}" text-anchor="middle">${y}</text>`}}
- g+=`${long&&!pc?'':`<text x="${L}" y="${Hh-2}">${pc?dd(iso(A)):dd(past[0]?past[0][0]:iso(A))}</text>`}${pc?'':`<text x="${xT}" y="${Hh-2}" text-anchor="${long?'start':'middle'}" style="fill:var(--w2);font-weight:600">Auj.</text>`}<text x="${W-R}" y="${Hh-2}" text-anchor="end">${endL}</text>`;
+  const far=!dS||+dS>tEnd||Xt(+dS)<e[0]-90;if(PRH&&far)g+=pin(e[0],e[1],'≈ '+f1(ev)+u,'var(--a)',W)}
+ else g+=pin(e[0],e[1],(lmK?'≈ ':'')+f1(ev)+u,'var(--a)',W);
+ const endL=long&&(tEnd-TODAY)/864e5/365.25>8&&PJ.age0?`${Math.round(PJ.age0+(tEnd-TODAY)/864e5/365.25)} ans`:new Date(tEnd).toLocaleDateString('fr-FR',long?{month:'short',year:'numeric'}:{day:'numeric',month:'short'});
+ if(long){const yrsV=(tEnd-TODAY)/864e5/365.25;
+  if(yrsV>8&&PJ.age0){for(let ag=Math.ceil((PJ.age0+.5)/10)*10;ag<PJ.age0+yrsV;ag+=10){const x=Xt(+TODAY+(ag-PJ.age0)*365.25*864e5);if(x>xT+40&&x<W-R-62)g+=`<line x1="${x}" x2="${x}" y1="${T-6}" y2="${Hh-B}" stroke="#fff" stroke-opacity=".06"/><text x="${x}" y="${Hh-2}" text-anchor="middle">${ag} ans</text>`}}
+  else{const y0=new Date(t0).getFullYear()+1;for(let y=y0;+new Date(y,0,1)<tEnd;y++){const x=Xt(+new Date(y,0,1));if((y-y0)%(yrsV>4?2:1))continue;if(x>xT+40&&x<W-R-62)g+=`<line x1="${x}" x2="${x}" y1="${T-6}" y2="${Hh-B}" stroke="#fff" stroke-opacity=".06"/><text x="${x}" y="${Hh-2}" text-anchor="middle">${y}</text>`}}}
+ const first=pc||lmK?dd(iso(A)):dd(past[0]?past[0][0]:iso(A));
+ g+=`${long&&!(pc||lmK)?'':`<text x="${L}" y="${Hh-2}">${first}</text>`}${pc||lmK?'':`<text x="${xT}" y="${Hh-2}" text-anchor="${long?'start':'middle'}" style="fill:var(--w2);font-weight:600">Auj.</text>`}<text x="${W-R}" y="${Hh-2}" text-anchor="end">${endL}</text>`;
  s.innerHTML=g;
- const sp2=[...pp.map((q,i)=>({x:pP[i][0],y:pP[i][1],t:[f1(q[1])+' kg',dd(q[2])+' · tendance']})),...fr.map((q,i)=>i%(long?4:2)?null:({x:pR[i][0],y:pR[i][1],t:[`${f1(q[1])}${pc?' %':' kg'} à ton rythme`,`${dd(q[2])} · si 100 % : ${fo[i]?f1(fo[i][1])+(pc?' %':' kg'):'—'}`]})).filter(Boolean)];
+ const lab=PEF==null?'à ton rythme':`à ${Math.round(PEF*100)} %`,stp2=Math.max(1,Math.round(fr.length/40));
+ const sp2=[...pp.map((q,i)=>({x:pP[i][0],y:pP[i][1],t:[f1(q[1])+' kg',dd(q[2])+' · tendance']})),...fr.map((q,i)=>i%stp2&&i!==fr.length-1?null:({x:pR[i][0],y:pR[i][1],t:[`${f1(q[1])}${u} ${lab}`,`${long?new Date(pd(q[2])).toLocaleDateString('fr-FR',{month:'short',year:'numeric'}):dd(q[2])} · 100 % : ${fo[i]?f1(fo[i][1])+u:'—'}`]})).filter(Boolean)];
  scrub(s,sp2.sort((a,b)=>a.x-b.x))}
 function drawBody(L1,R1){const s=$('#figB');if(!s)return;const c='#3a3d38',a='var(--a)';
  const body=`<g fill="#141415" stroke="${c}" stroke-width="1.5"><circle cx="150" cy="28" r="17"/><rect x="142" y="43" width="16" height="12" rx="4"/><path d="M114 60Q150 52 186 60L192 74 182 150 178 182H122L118 150 108 74Z"/><rect x="186" y="62" width="17" height="62" rx="8.5" transform="rotate(-12 194 64)"/><rect x="97" y="62" width="17" height="62" rx="8.5" transform="rotate(12 106 64)"/><rect x="200" y="118" width="14" height="58" rx="7" transform="rotate(-6 207 120)"/><rect x="86" y="118" width="14" height="58" rx="7" transform="rotate(6 93 120)"/><rect x="122" y="178" width="27" height="78" rx="12"/><rect x="151" y="178" width="27" height="78" rx="12"/><rect x="125" y="252" width="21" height="66" rx="10"/><rect x="154" y="252" width="21" height="66" rx="10"/></g>`;
@@ -898,7 +967,7 @@ function drawZ(k){const s=$('#figZ');if(!s)return;const W=s.clientWidth,Hh=s.cli
  const lo=Math.min(...a.map(x=>x[1]))-1,hi=Math.max(...a.map(x=>x[1]))+1,L=30,B=16,t0=+pd(a[0][0]),t1=+pd(a[a.length-1][0]),X=d=>L+(+pd(d)-t0)/(t1-t0||1)*(W-L-10),Y=v=>6+(Hh-B-6)*(1-(v-lo)/(hi-lo)),p=a.map(([d,v])=>[X(d),Y(v)]);
  s.innerHTML=ndefs('z','var(--a)')+axes(W,Hh,L,B,lo,hi,v=>f1(v),2)+neonArea('z',p,Hh-B)+neonLine('z',p,'var(--a)')+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="var(--a)"/>`).join('')+`<text x="${L}" y="${Hh-2}">${dd(a[0][0])}</text><text x="${W}" y="${Hh-2}" text-anchor="end">${dd(a[a.length-1][0])}</text>`;
  scrub(s,a.map(([d,v],i)=>({x:p[i][0],y:p[i][1],t:[f1(v)+' cm',dd(d)]})))}
-function drawAll(){drawR();drawS();drawH();drawP();drawPast();drawWeight('#figW2');drawWeight('#figF','bf')}
+function drawAll(){drawR();drawS();drawH();drawP();drawPast();drawWeight('#figW2');drawWeight('#figF',PRK)}
 const ro=new ResizeObserver(drawAll);ro.observe($('#view'));
 
 /* ---------- feuilles ---------- */
@@ -926,13 +995,15 @@ function openSession(e){const s=e.s,parts=e.parts||[];
   <div class="box">${parts.length?parts.map(p=>`<div class="exr"><div class="h"><span>${esc(p.n)}</span><b class="${p.p>=0?'up':'dn'}">${sgi(p.p)}</b></div><div class="sub">1RM estimé ${f1(p.v)} kg${p.v>p.rec&&p.rec?' · record !':''}</div>${sc(p)}</div>`).join(''):'<div class="row"><span>Pas encore assez d’historique sur ces exercices</span></div>'}</div>
   ${e.type==='seance'?`<div class="box"><div class="row"><span>Moyenne des exercices</span><b>${sgi(avg(parts.map(p=>p.p)))}</b></div>${e.conv!==1?`<div class="row"><span>Ajustement indice <em>(×${f1(e.conv)})</em></span><b>${e.conv>1?'gains ↑':'gains ↓'}</b></div>`:''}${e.shortN?'<div class="row"><span>Nuit courte <em>objectif baissé</em></span><b>✓</b></div>':''}<div class="row"><span>Total de la séance</span><b class="${e.delta>=0?'up':'dn'}">${sgi(e.delta)} pts</b></div></div>`:''}`)}
 
-function openPred(){const p=PJ,w=who,gainG=p.goal!=='seche',lnEnd=p.dReal?p.cR.find(x=>+addD(p.anchor,x[0])>=+p.dReal):p.cR[p.cR.length-1],kgE=lnEnd?lnEnd[1]:p.now,fmE=kgE*(lnEnd?lnEnd[2]:p.bf||18)/100;
+function openPred(){const p=PJ,w=who,gainG=p.goal!=='seche',lnEnd=p.dReal?p.cA.find(x=>+addD(p.anchor,x[0])>=+p.dReal):p.cA[52],kgE=lnEnd?lnEnd[1]:p.now,fmE=kgE*(lnEnd?lnEnd[2]:p.bf||18)/100;
  const ffmi=(kg,fm)=>(kg-fm)/p.hM/p.hM+6.1*(1.8-p.hM),slA=avg(SL[w].slice(-14).map(slept)),a7=stepsAvg(w,14),tg=STEPGOAL[w],kcalSteps=Math.round(2000*.04*bw(w)/70),days2k=p.rateR&&gainG?null:Math.round(kcalSteps*7*7/(1820*p.sR+9440*(1-p.sR))/Math.abs(p.rateR*7)*7);
  sheet(`<h3>Prédictions</h3><p>Mises à jour le lundi ${dL(p.anchor)}. Elles partent de ton poids tendance et de tes apports moyens sur 14 jours${p.out?` (${p.out} jour${p.out>1?'s':''} hors norme compté${p.out>1?'s':''} à moitié)`:''}.</p>
-  <div class="segc" id="prH">${[[0,"Objectif"],[182,"6 mois"],[365,"1 an"],[1095,"3 ans"]].map(([v,l])=>`<button data-h="${v}" aria-pressed="${v===PRH}">${l}</button>`).join("")}</div>
-  <div class="subh">Poids</div><div class="fig pane" style="height:200px"><svg id="figW2"></svg></div>
-  <div class="leg"><span><svg width="22" height="8" style="margin-right:6px;vertical-align:middle"><line x1="2" x2="20" y1="4" y2="4" stroke-linecap="round" stroke="var(--a)" stroke-width="3"/></svg>Passé</span><span><svg width="22" height="8" style="margin-right:6px;vertical-align:middle"><line x1="2" x2="20" y1="4" y2="4" stroke-linecap="round" stroke="var(--a)" stroke-width="3" stroke-dasharray="5 4"/></svg>À ton rythme</span><span><svg width="22" height="8" style="margin-right:6px;vertical-align:middle"><line x1="2" x2="20" y1="4" y2="4" stroke-linecap="round" stroke="var(--a-lt)" stroke-width="2.4" stroke-dasharray="1 4"/></svg>Si 100 %</span></div>
-  <div class="subh">Masse grasse (%)</div><div class="fig pane" style="height:150px"><svg id="figF"></svg></div>
+  <div class="chips" id="prH">${[[0,"Objectif"],[14,"2 sem."],[91,"3 mois"],[365,"1 an"],[1095,"3 ans"],[1826,"5 ans"],[Math.round((70-p.age0)*365.25),"70 ans"]].map(([v,l])=>`<button data-h="${v}" aria-pressed="${v===PRH}">${l}</button>`).join("")}</div>
+  <div class="eff"><div class="eh"><span>Effort maintenu</span><b id="efV"></b></div><input type="range" id="efR" min="0" max="100" step="1" aria-label="Effort maintenu"><div class="et"><span style="${p.ef.A<.18?'visibility:hidden':''}">0 %</span><span class="me" id="efMe" style="left:${clamp(Math.round(p.ef.A*100),9,91)}%">ton niveau ${Math.round(p.ef.A*100)} %</span><span style="${p.ef.A>.72?'visibility:hidden':''}">100 %</span></div>
+   <div class="eb">Ce mois-ci : ${[["calories",p.ef.cal],["protéines",p.ef.pr],["séances",p.ef.tr],["sommeil",p.ef.sl],["pas",p.ef.stp]].map(([n,v])=>`<span style="white-space:nowrap">${n} <b>${Math.round(v*100)} %</b></span>`).join(" · ")}</div></div>
+  <div class="subh">Poids</div><div class="fig pane" style="height:210px"><svg id="figW2"></svg></div>
+  <div class="leg"><span><svg width="22" height="8" style="margin-right:6px;vertical-align:middle"><line x1="2" x2="20" y1="4" y2="4" stroke-linecap="round" stroke="var(--a)" stroke-width="3"/></svg>Passé</span><span><svg width="22" height="8" style="margin-right:6px;vertical-align:middle"><line x1="2" x2="20" y1="4" y2="4" stroke-linecap="round" stroke="var(--a)" stroke-width="3" stroke-dasharray="5 4"/></svg><i id="legS" style="all:unset">À ton rythme</i></span><span><svg width="22" height="8" style="margin-right:6px;vertical-align:middle"><line x1="2" x2="20" y1="4" y2="4" stroke-linecap="round" stroke="var(--a-lt)" stroke-width="2.4" stroke-dasharray="1 4"/></svg>Si 100 %</span><span><b style="display:inline-block;width:18px;height:9px;border-radius:3px;background:var(--a);opacity:.25;margin-right:6px;vertical-align:middle"></b>Marge</span></div>
+  <div class="segc" id="prK"><button data-k="lm">Masse maigre</button><button data-k="bf">% de gras</button></div><div class="fig pane" style="height:160px"><svg id="figF"></svg></div>
   <div id="prEnd"></div>
   <div class="subh">Aujourd’hui → à l’objectif</div>
   <div class="box"><div class="row"><span>Poids</span><b>${f1(p.now)} → ${f1(kgE)} kg</b></div><div class="row"><span>Masse grasse</span><b>${f1(p.FM)} → ${f1(fmE)} kg</b></div><div class="row"><span>Masse maigre</span><b>${f1(p.now-p.FM)} → ${f1(kgE-fmE)} kg</b></div><div class="row"><span>% de gras</span><b>${p.bf!=null?f1(p.bf):'—'} → ${f1(fmE/kgE*100)} %</b></div><div class="row"><span>FFMI <em>(plafond naturel ≈ 25)</em></span><b>${f1(ffmi(p.now,p.FM))} → ${f1(ffmi(kgE,fmE))}</b></div><div class="row"><span>Date</span><b>${p.dReal?dL(p.dReal):'—'} <em>(100 % : ${p.dOpt?dL(p.dOpt):'—'})</em></b></div></div>
@@ -944,16 +1015,24 @@ function openPred(){const p=PJ,w=who,gainG=p.goal!=='seche',lnEnd=p.dReal?p.cR.f
    <div class="fac"><span>Pas</span><b class="${a7>=tg?'up':'dn'}">${sp(a7)} / ${sp(tg)}</b><small>+2 000 pas par jour ≈ +${kcalSteps} kcal de dépense${!gainG&&days2k?`, soit environ ${days2k} jours de gagnés`:''}.</small></div>
    <div class="fac"><span>Créatine</span><b class="${p.cr>=.8?'up':''}">${Math.round(p.cr*100)} % des jours</b><small>Prise tous les jours : environ +0,8 kg de masse maigre en plus sur quelques mois (méta-analyse 2024). La 1re semaine, +0,5 à 1 kg d’eau : normal.</small></div>
   </div>
-  <div class="subh">Pourquoi la courbe ralentit</div>
-  <p>Sur le long terme, deux freins font plafonner la courbe. 1) Si tu manges toujours pareil, ton corps dépense environ 24 kcal de plus par jour pour chaque kilo pris, donc le surplus fond peu à peu (Hall 2011, The Lancet). En sèche c’est l’inverse, avec en plus une baisse d’environ 7 % de la dépense après 10 % de poids perdu (Rosenbaum et Leibel 2010). 2) Le muscle qu’on peut gagner baisse chaque année : environ 1 à 1,5 % du poids par mois la 1re année, 0,5 à 1 % la 2e, puis 0,25 à 0,5 %, et presque plus près d’un FFMI de 25 (Kouri 1995). Au-delà, le surplus part surtout en gras. Ancienneté prise en compte : ${p.TY<1?Math.max(1,Math.round(p.TY*52))+' semaine'+(p.TY*52>=1.5?'s':''):f1(p.TY)+' ans'} d’entraînement${p.TY<1?' (débutant : la phase où l’on progresse le plus vite)':''}.</p>
+  <div class="subh">Comment c’est calculé</div>
+  <p>Une simulation semaine par semaine jusqu’à tes 70 ans. <b>Effort</b> : mesuré sur 28 jours (calories 25 %, protéines 15 %, séances 40 %, sommeil 10 %, pas 10 %). À ton niveau, la courbe reproduit tes habitudes ; à 100 %, tu suis les cibles que l’app recalcule chaque semaine. <b>Énergie</b> : moins tu suis, plus tu restes sur tes anciennes calories, et comme ta dépense monte d’environ 24 kcal par jour pour chaque kilo pris, la courbe plafonne (Hall 2011, The Lancet). <b>Muscle</b> : il tend vers un plafond fixé par ton entraînement et la génétique moyenne (FFMI naturel ≈ 25, Kouri 1995). Plus tu t’en approches, plus ça ralentit : en gros 1 % du poids par mois la 1re année, moitié moins la 2e, puis encore moitié moins. Au-delà de ce que le muscle peut utiliser, le surplus part en gras. <b>Âge</b> : après 30 ans, environ −5 % de muscle par décennie sans sport et −10 % après 60 ans (Volpi 2004) ; continuer la muscu en garde l’essentiel. Après 60 ans, la dépense baisse aussi d’environ 0,7 % par an (Pontzer 2021). <b>Calibrage</b> : ta maintenance vient de ton poids et de tes calories, ta vitesse de progression de ta force et de tes mensurations. Ancienneté : ${p.TY<1?Math.max(1,Math.round(p.TY*52))+' semaine'+(p.TY*52>=1.5?'s':''):f1(p.TY)+' ans'} d’entraînement.</p>
   <div class="subh">Pourquoi c’est stable</div>
   <p>Recalcul une fois par semaine. Poids : moyenne lissée, pesée du matin à jeun en référence, les autres corrigées par ton écart habituel. Un jour « malade » se marque dans Diet et sort du calcul. Il faut plusieurs semaines d’écart pour que la date bouge vraiment.</p>
   <div class="subh">Compléments, pour info</div>
   <div class="box"><div class="row"><span>Prouvés et comptés</span><b>Whey, créatine</b></div><div class="row"><span>Utiles pour la perf. <em>(pas comptés)</em></span><b>Caféine, bêta-alanine</b></div><div class="row"><span>Inutiles si protéines OK</span><b style="color:var(--mu)">BCAA, glutamine</b></div></div>
   <p style="margin-top:8px">Classement selon les positions de l’ISSN. Rien à acheter : manger assez de protéines fait l’essentiel.</p>`,true);
- const endBox=()=>{const el=$('#prEnd');if(!el)return;if(!PRH){el.innerHTML='';return}const k=Math.min(p.cR.length-1,Math.round(PRH/7)),r=p.cR[k],o=p.cO[k],lb={182:'Dans 6 mois',365:'Dans 1 an',1095:'Dans 3 ans'}[PRH],fr=x=>x[1]*x[2]/100;
-  el.innerHTML=`<div class="subh">${lb} <em style="text-transform:none;letter-spacing:0;font-weight:500">· à ton rythme (si 100 %)</em></div><div class="box"><div class="row"><span>Poids</span><b>${f1(r[1])} kg <em>(${f1(o[1])})</em></b></div><div class="row"><span>Masse maigre</span><b>${f1(r[1]-fr(r))} kg <em>(${f1(o[1]-fr(o))})</em></b></div><div class="row"><span>% de gras</span><b>${f1(r[2])} % <em>(${f1(o[2])})</em></b></div><div class="row"><span>FFMI <em>(plafond ≈ 25)</em></span><b>${f1(ffmi(r[1],fr(r)))} <em>(${f1(ffmi(o[1],fr(o)))})</em></b></div></div>`};
- endBox();$$('#prH button').forEach(b=>b.onclick=()=>{PRH=+b.dataset.h;$$('#prH button').forEach(x=>x.setAttribute('aria-pressed',x===b));endBox();drawWeight('#figW2');drawWeight('#figF','bf')});
+ const relT=p.rel<.35?'faible':p.rel<.7?'moyenne':'bonne';
+ const endBox=()=>{const el=$('#prEnd');if(!el)return;const P2=PJ,H2=PRH||Math.round(((P2.dSel||P2.dOpt||addD(P2.anchor,70))-P2.anchor)/864e5),k=Math.min(P2.cR.length-1,Math.round(H2/7)),r=P2.cR[k],o=P2.cO[k],fr=x=>x[1]*x[2]/100,yr=H2/365.25;
+  const lb=!PRH?'À l’objectif':H2<60?`Dans ${Math.round(H2/7)} semaines`:H2<330?`Dans ${Math.round(H2/30.4)} mois`:`Dans ${Math.round(yr)} an${yr>=1.5?'s':''}`,ag=Math.floor(P2.age0+yr+.02),el2=P2.aSel;
+  el.innerHTML=`<div class="subh">${lb} <em style="text-transform:none;letter-spacing:0;font-weight:500">· ${ag} ans · à ${Math.round(el2*100)} % (si 100 %)</em></div><div class="box"><div class="row"><span>Poids</span><b>${f1(r[1])} kg <em>(${f1(o[1])})</em></b></div><div class="row"><span>Masse maigre</span><b>${f1(r[3])} kg <em>(${f1(o[3])})</em></b></div><div class="row"><span>% de gras</span><b>${f1(r[2])} % <em>(${f1(o[2])})</em></b></div><div class="row"><span>FFMI <em>(plafond naturel ≈ 25)</em></span><b>${f1(ffmi(r[1],fr(r)))} <em>(${f1(ffmi(o[1],fr(o)))})</em></b></div><div class="row"><span>Marge d’erreur</span><b>± ${f1(r[4])} kg</b></div></div>
+  <div class="relb"><div class="rh"><span>Fiabilité <b>${relT}</b></span><span>${Math.round(P2.rel*100)} %</span></div><div class="track"><i style="width:${Math.max(4,P2.rel*100)}%"></i></div><small>${P2.wkW} semaine${P2.wkW>1?'s':''} de pesées · ${P2.dietD} jours de Diet · ${H[w].length} séances · ${M[w].length} mensuration${M[w].length>1?'s':''}. Plus tu remplis, plus la zone probable se resserre.${P2.calib.length?` Vitesse de progression calée sur ta ${P2.calib.join(' et tes ')} : ×${f1(P2.rr)} par rapport à la moyenne.`:''}</small></div>`};
+ const redraw=()=>{endBox();drawWeight('#figW2');drawWeight('#figF',PRK)};
+ const efR=$('#efR'),setEf=v=>{const a=v/100,me=Math.abs(a-p.ef.A)<.006;PJ.sim(me?null:a);efR.value=v;efR.style.setProperty('--p',v+'%');$('#efV').textContent=v+' %';$('#legS').textContent=me?'À ton rythme':`À ${v} %`;redraw()};
+ efR.oninput=()=>setEf(+efR.value);$('#efMe').onclick=()=>setEf(Math.round(p.ef.A*100));
+ $$('#prH button').forEach(b=>b.onclick=()=>{PRH=+b.dataset.h;$$('#prH button').forEach(x=>x.setAttribute('aria-pressed',x===b));redraw()});
+ $$('#prK button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.k===PRK);b.onclick=()=>{PRK=b.dataset.k;$$('#prK button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawWeight('#figF',PRK)}});
+ const v0=Math.round((PEF==null?p.ef.A:PEF)*100);efR.value=v0;efR.style.setProperty('--p',v0+'%');$('#efV').textContent=v0+' %';$('#legS').textContent=PEF==null?'À ton rythme':`À ${v0} %`;endBox();
  requestAnimationFrame(drawAll)}
 
 const MK=[['cou','Cou'],['epaules','Épaules'],['poitrine','Poitrine'],['bras','Bras contracté'],['taille','Taille (nombril)'],['cuisse','Cuisse'],['mollet','Mollet']];
