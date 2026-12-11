@@ -846,11 +846,29 @@ function proposeRest(k,i){const ex=EX[S.type][k],v=setOf(k,i),nx=setOf(k,i+1),rs
 }
 $('#scrim').addEventListener('click',()=>$('#rprop').classList.remove('on'));
 document.querySelectorAll('.nav a')[2].addEventListener('click',e=>{e.preventDefault();goTimer(null)});
-(()=>{let r=null;try{r=JSON.parse(localStorage.getItem('duo-run')||'null');localStorage.removeItem('duo-run')}catch(e){}if(!r||!EX[r.type])return;
+(()=>{let r=null;try{r=JSON.parse(localStorage.getItem('duo-run')||'null');localStorage.removeItem('duo-run');if(!r)r=JSON.parse(localStorage.getItem('duo-live')||'null')}catch(e){}if(!r||!EX[r.type])return;
   Object.assign(S,{type:r.type,t0:r.t0,log:r.log||{},who:r.who||S.who,running:true,ex:-1});accent();updWho();
   $('#home').classList.add('off');$('#run').classList.remove('off');
   if(r.ex>=0)openEx(r.ex);else showPane('pList');
   clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-S.t0)/1000);$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)})();
+
+/* ---------- séance partagée avec l'Accueil ----------
+   duo-live : état de la séance en cours (écrit ici, lu par l'Accueil ; survit à la fermeture de l'app)
+   duo-cmd  : ordres envoyés par l'Accueil (lancer une séance, valider une série) */
+function liveSnap(){if(!S.running)return null;
+ return{type:S.type,name:TYPES[S.type].name,t0:S.t0,who:S.who,log:S.log,
+  list:EX[S.type].map((ex,k)=>({n:ex.n,s:ex.s,inc:ex.inc,rest:restOf(ex),sets:Array.from({length:ex.s},(_,i)=>{const v=setOf(k,i,'me');return{w:v.w,r:v.r,done:!!v.done}})}))}}
+let liveLast=null;
+function pushLive(){try{const v=liveSnap(),j=v?JSON.stringify(v):'';if(j===liveLast)return;liveLast=j;if(v)localStorage.setItem('duo-live',j);else localStorage.removeItem('duo-live')}catch(e){}}
+setInterval(pushLive,1000);
+/* séance recommandée, affichée sur l'Accueil */
+try{localStorage.setItem('duo-rec',JSON.stringify({type:rec,name:TYPES[rec].name,n:EX[rec].length,d:new Date().toDateString()}))}catch(e){}
+/* un « Lancer » envoyé depuis l'Accueil avant que cette page ait fini de charger */
+try{const c=JSON.parse(localStorage.getItem('duo-cmd')||'null');if(c&&c.op==='start'&&Date.now()-c.t<15000&&!S.running&&EX[c.type]){S.type=c.type;accent();startRun();pushLive()}}catch(e){}
+function refreshAny(k){const on=document.querySelector('.pane.on');if(!on)return;if(on.id==='pEx')refreshPage(S.ex);else if(on.id==='pList')showPane('pList');else if(on.id==='pSum')refreshSum()}
+addEventListener('storage',e=>{if(e.key!=='duo-cmd'||!e.newValue)return;let c=null;try{c=JSON.parse(e.newValue)}catch(_){}if(!c)return;
+ if(c.op==='start'&&!S.running&&EX[c.type]){S.type=c.type;accent();startRun();pushLive();return}
+ if(c.op==='set'&&S.running&&c.type===S.type&&EX[S.type][c.k]){L(c.k,'me')[c.i]={w:c.w,r:c.r,done:true};refreshAny(c.k);pushLive()}});
 </script>
 </body>
 </html>
