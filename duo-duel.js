@@ -22,10 +22,18 @@ function weights(p){const P=ls('duo-poids'),a=P&&P[slot(p)]||[];return a.filter(
 const GOALS={masse:[300,2],seche:[-450,2.2],recompo:[0,2]};
 function prof(p){const D=ls('duo-diet-v3');return D&&D.prof&&D.prof[slot(p)]||null}
 function dir(p){const g=(prof(p)||{}).goal;return g==='seche'?-1:g==='masse'?1:0}
-/* journée de macros parfaite : calories à ±10 %, protéines ≥ 95 %, glucides et lipides à ±20 % de l'objectif du jour */
+/* journée de macros parfaite : calories à ±10 %, protéines ≥ 95 %, glucides et lipides à ±20 % de l'objectif du jour
+   (l'objectif du jour = celui affiché dans Diet, quota de la semaine compris) */
 function macroTargets(pr){const bmr=10*pr.kg+6.25*pr.cm-5*pr.age+(pr.sex==='h'?5:-161),[dk,pk]=GOALS[pr.goal]||GOALS.recompo,k=Math.round((bmr*(pr.act||1.55)+dk)/50)*50,pp=Math.round(pr.kg*pk/5)*5,l=Math.round(pr.kg*.9/5)*5,g=Math.max(0,Math.round((k-pp*4-l*9)/4/5)*5);return{k,p:pp,g,l}}
-function perfectBy(p){const D=ls('duo-diet-v3'),s=slot(p),days=D&&D.days&&D.days[s]||{},pr=prof(p),by={};if(!pr)return by;const T=macroTargets(pr);
- for(const d in days){const t={k:0,p:0,g:0,l:0};Object.values(days[d].m||{}).flat().forEach(x=>{for(const n in t)t[n]+=+x[n]||0});
+function dayTot(v){const t={k:0,p:0,g:0,l:0};if(v)Object.values(v.m||{}).flat().forEach(x=>{for(const n in t)t[n]+=+x[n]||0});return t}
+/* même calcul que Diet : les écarts des jours déjà passés de la semaine sont lissés sur les jours restants (±15 % au plus) */
+function dayTarget(pr,days,d){const T=macroTargets(pr);if(pr.wk===false)return T;
+ const s=pd(d);s.setDate(s.getDate()-(s.getDay()+6)%7);let gap=0,idx=0;
+ for(let i=0;i<7;i++){const x=new Date(s);x.setDate(s.getDate()+i);const ky=iso(x);if(ky===d){idx=i;break}const t=dayTot(days[ky]);if(t.k>0)gap+=t.k-T.k}
+ let adj=Math.max(-T.k*.15,Math.min(T.k*.15,-gap/(7-idx)));adj=Math.abs(adj)<50?0:Math.round(adj/10)*10;if(!adj)return T;
+ const kg=T.g*4,kl=T.l*9,sh=(kg+kl)||1;return{k:T.k+adj,p:T.p,g:Math.max(0,Math.round(T.g+adj*kg/sh/4)),l:Math.max(0,Math.round(T.l+adj*kl/sh/9))}}
+function perfectBy(p){const D=ls('duo-diet-v3'),s=slot(p),days=D&&D.days&&D.days[s]||{},pr=prof(p),by={};if(!pr)return by;
+ for(const d in days){const t=dayTot(days[d]),T=dayTarget(pr,days,d);
   if(!t.k)continue;const ok=Math.abs(t.k-T.k)<=T.k*.1&&t.p>=T.p*.95&&Math.abs(t.g-T.g)<=T.g*.2+5&&Math.abs(t.l-T.l)<=T.l*.2+3;by[d]=ok?1:0}
  return by}
 
@@ -90,5 +98,5 @@ function delta(d,p){if(d.status==='expired')return FAIL;if(d.winner===p||d.winne
 /* les duels terminés vus depuis une case (me/bro) : lu par Data pour le rank */
 function ledgerFor(s){const L=ls('duo-duels')||[],p=s==='me'?self():other(self());return L.map(d=>({d:d.at||d.end,delta:delta(d,p),duel:d,won:d.winner===p||d.winner==='both'})).filter(e=>e.delta)}
 
-window.DuoDuel={PEOPLE,NAME,KINDS,DAYS,FAIL,iso,addD,today,self,slot,other,progress,calibrate,create,judge,delta,ledgerFor,macroTargets,perfectBy,fmt,dec};
+window.DuoDuel={PEOPLE,NAME,KINDS,DAYS,FAIL,iso,addD,today,self,slot,other,progress,calibrate,create,judge,delta,ledgerFor,macroTargets,dayTarget,perfectBy,fmt,dec};
 })();

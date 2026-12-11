@@ -529,15 +529,15 @@ function sheetDuels(){const L=(ls('duo-duels')||[]).slice().reverse(),self=DD.se
 const V=$('#view');
 function render(){load();RG=0;
  const m=ME(),dm=dietMe(),now=new Date(),dstr=now.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
- const placed=m&&m.placed,rr=m?m.rr:0,nm=m?m.nextMax:0;
+ const placed=m&&m.placed,rr=m?m.rr:0,nm=m?m.nextMax:0,ng=m?(m.nextGoal??Math.round(nm*15/35)):0;
  const rankHTML=!m?`<section class="rank"><h1 style="font-size:28px">Rank</h1><div class="pts">Ouvre Data une fois pour le calculer</div></section>`
   :!placed?`<section class="rank">${badge(150,0,'#5a5b5f','')}<h1 style="font-size:32px">Placement</h1><div class="pts" style="justify-content:center">${m.k||0} / 3 séances · ton rank de départ sort à la 3e</div></section>`
   :`<section class="rank" aria-label="Rank">
    ${badge(160,m.div,m.c,'../'+m.img)}
    <h1>${m.n} ${m.div}</h1>
    <div class="pts n"><b>${rr}</b><span>/ 100 pts</span><span>${m.next?'→ '+m.next:'Sommet'}</span></div>
-   <div class="gauge"><i style="width:${rr}%"></i><u style="left:${rr}%;width:${Math.min(100-rr,nm)}%"></u></div>
-   <div class="sub"><span class="pill a">Prochaine séance : jusqu'à +${nm} pts</span>${m.mult>1?`<span class="pill acc" id="acc">Montée accélérée ×${dec(m.mult)}</span>`:''}</div>
+   <div class="gauge"><i style="width:${rr}%"></i><u style="left:${rr}%;width:${Math.min(100-rr,ng)}%"></u></div>
+   <div class="sub"><span class="pill a">Prochaine séance : +${ng} pts (max +${nm} avec records)</span>${m.mult>1?`<span class="pill acc" id="acc">Montée accélérée ×${dec(m.mult)}</span>`:''}</div>
   </section>`;
  const kT=dm?dm.kT:null,kc=dm?dm.k:0,pT=dm?dm.pT:null,pr=dm?dm.p:0;
  const sl=m&&m.sleep,st=m?m.steps:0,sg=m?m.stepGoal:8000;
@@ -616,7 +616,7 @@ QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount(
  if(b.dataset.meal){closeSheet();lsSet('duo-diet-go',{m:b.dataset.meal,t:Date.now()});go('diet');return}
  if(b.dataset.kg){tmpKg=Math.round((tmpKg+ +b.dataset.kg)*10)/10;$('#pv').innerHTML=`${dec(tmpKg)}<em> kg</em>`;return}
  if(b.id==='kgSave'){const P=ls('duo-poids')||{me:[],bro:[]};P.me=(P.me||[]).concat([[TK,tmpKg,new Date().getHours()<11?'jeun':'repas']]);lsSet('duo-poids',P);
-  try{const dt=ls('duo-diet-v3');if(dt&&dt.prof&&dt.prof.me){dt.prof.me.kg=tmpKg;lsSet('duo-diet-v3',dt)}}catch(_){}
+  if(new Date().getHours()<11)try{const dt=ls('duo-diet-v3');if(dt&&dt.prof&&dt.prof.me){dt.prof.me.kg=tmpKg;lsSet('duo-diet-v3',dt)}}catch(_){}
   if(SUM&&SUM.me){SUM.me.kg=tmpKg;SUM.me.kgLast=tmpKg;lsSet('duo-sum',SUM)}closeSheet();render();toast('Pesée enregistrée');try{parent.duoWarm&&parent.duoWarm('data')}catch(_){}return}
  if(b.dataset.col){COL=b.dataset.col;setCol(COL);try{localStorage.setItem('duo-col',COL)}catch(_){}QS.querySelectorAll('[data-col]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
  if(b.id==='logout'){try{localStorage.removeItem('duo-login')}catch(_){}try{(parent!==window?parent:window).location.reload()}catch(_){location.reload()}}};

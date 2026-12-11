@@ -530,13 +530,18 @@ function demoSleep(){const S={me:[],bro:[]};for(const w in S)for(let i=27;i>=0;i
  S[w].push({d:iso(d),bed,wake,lat,wk,st:{aw,li:tot-aw-de-re,de,re},q:Math.round(58+R()*36)})}return S}
 function demoSteps(){const S={me:[],bro:[]};for(const w in S)for(let i=27;i>=1;i--){const d=addD(TODAY,-i);S[w].push([iso(d),Math.round((w==='me'?7600:9400)+(R()-.5)*6000),'21:00'])}
  S.me.push([TK,4180,'12:30']);S.bro.push([TK,5320,'12:30']);return S}
-let H=ls('duo-hist');if(!H||!(H.me?.length||H.bro?.length)){H=demoHist();demo=true}
+/* compte connecté (synchro) : jamais de données d'exemple dans les calculs, on part de zéro */
+const ACC=(()=>{try{return!!localStorage.getItem('duo-me')}catch(e){return false}})();
+let H=ls('duo-hist');if(!H||!(H.me?.length||H.bro?.length)){if(ACC)H={me:[],bro:[]};else{H=demoHist();demo=true}}H.me=H.me||[];H.bro=H.bro||[];
 const SLDEMO=!ls('duo-sommeil');let SL=ls('duo-sommeil')||demoSleep();
 const STDEMO=!ls('duo-pas');
 let ST=ls('duo-pas')||demoSteps();
-let P=ls('duo-poids');if(!P){P={me:[],bro:[]};const a={me:68.4,bro:90.2},sl={me:.03,bro:-.05};for(const w in a)for(let i=55;i>=0;i-=1+(R()<.4?1:0)){const base=a[w]+sl[w]*(55-i)+(R()-.5)*.8;P[w].push([iso(addD(TODAY,-i)),Math.round(base*10)/10,'jeun']);if(R()<.2)P[w].push([iso(addD(TODAY,-i)),Math.round((base+.6+R()*.4)*10)/10,R()<.5?'repas':'soir'])}}
-let M=ls('duo-mens')||{me:[{d:iso(addD(TODAY,-86)),cou:36.5,epaules:112,poitrine:93,bras:31,taille:79,cuisse:53,mollet:35},{d:iso(addD(TODAY,-26)),cou:36.8,epaules:113,poitrine:94.5,bras:31.8,taille:79.5,cuisse:54,mollet:35.2},{d:iso(addD(TODAY,-3)),cou:37,epaules:114.5,poitrine:96,bras:32.5,taille:79.5,cuisse:55,mollet:35.5}],
+let P=ls('duo-poids');if(!P&&ACC)P={me:[],bro:[]};if(!P){P={me:[],bro:[]};const a={me:68.4,bro:90.2},sl={me:.03,bro:-.05};for(const w in a)for(let i=55;i>=0;i-=1+(R()<.4?1:0)){const base=a[w]+sl[w]*(55-i)+(R()-.5)*.8;P[w].push([iso(addD(TODAY,-i)),Math.round(base*10)/10,'jeun']);if(R()<.2)P[w].push([iso(addD(TODAY,-i)),Math.round((base+.6+R()*.4)*10)/10,R()<.5?'repas':'soir'])}}
+let M=ls('duo-mens')||(ACC?{me:[],bro:[]}:null)||{me:[{d:iso(addD(TODAY,-86)),cou:36.5,epaules:112,poitrine:93,bras:31,taille:79,cuisse:53,mollet:35},{d:iso(addD(TODAY,-26)),cou:36.8,epaules:113,poitrine:94.5,bras:31.8,taille:79.5,cuisse:54,mollet:35.2},{d:iso(addD(TODAY,-3)),cou:37,epaules:114.5,poitrine:96,bras:32.5,taille:79.5,cuisse:55,mollet:35.5}],
  bro:[{d:iso(addD(TODAY,-80)),cou:40,epaules:120,poitrine:104,bras:35,taille:94,cuisse:60,mollet:39},{d:iso(addD(TODAY,-30)),cou:39.8,epaules:120,poitrine:103.5,bras:35.2,taille:92,cuisse:59.5,mollet:39},{d:iso(addD(TODAY,-5)),cou:39.5,epaules:120.5,poitrine:103,bras:35.5,taille:90.5,cuisse:59,mollet:38.8}]};
+for(const o of [P,M,SL,ST]){o.me=o.me||[];o.bro=o.bro||[]}
+/* sommeil et pas d'exemple : affichés tant qu'il n'y a rien, mais jamais comptés pour un vrai compte */
+const hasSL=w=>!(SLDEMO&&ACC)&&SL[w].length>0,hasST=w=>!(STDEMO&&ACC)&&ST[w].length>0;
 const D=ls('duo-diet-v3');
 const PROF={me:{name:'Hugo',kg:70,cm:178,age:21,sex:'h',goal:'masse',target:75,since:'2026-11-29'},bro:{name:'Maxime',kg:88,cm:185,age:22,sex:'h',goal:'seche',target:82,since:'2026-11-29'}};
 if(DUO_MX)[PROF.me,PROF.bro]=[PROF.bro,PROF.me];
@@ -544,7 +549,9 @@ if(D&&D.prof)for(const w in PROF)Object.assign(PROF[w],D.prof[w]||{});
 const PK={masse:2,seche:2.2,recompo:2},ADJ={masse:300,seche:-450,recompo:0};
 
 /* ---------- calculs de base ---------- */
-const sBest=(s,n)=>s.ex[n]?Math.max(...s.ex[n].map(([k,r])=>e1(k,r))):0;
+/* machine assistée (dips) : la charge réellement soulevée est le poids du corps moins le contrepoids */
+const isAssist=n=>/assist/i.test(n);
+const sBest=(s,n,w)=>{const a=s.ex[n];if(!a)return 0;const b=isAssist(n)?(w?bwAt(w,s.d):70):0;return Math.max(...a.map(([k,r])=>e1(isAssist(n)?Math.max(0,b-k):k,r)))};
 const sVol=s=>Object.values(s.ex).flat().reduce((x,[k,r])=>x+k*r,0);
 /* pesées : référence = matin à jeun ; les autres corrigées par ton écart habituel */
 function offsets(w){const by={};(P[w]||[]).forEach(([d,kg,t])=>{(by[d]=by[d]||{})[t||'jeun']=kg});const o={repas:.6,soir:.8,toilettes:.2};
@@ -554,17 +561,18 @@ function daily(w){const by={},o=offsets(w);(P[w]||[]).forEach(([d,kg,t])=>{t=t||
 function trend(w,upTo){let t=null;return daily(w).filter(x=>!upTo||x[0]<=upTo).map(([d,kg])=>{t=t==null?kg:t+.15*(kg-t);return[d,t]})}
 const bwAt=(w,d)=>{const t=trend(w,d);return t.length?t[t.length-1][1]:PROF[w].kg};
 const bw=w=>bwAt(w,TK);
-function exLevel(e,v,w){const r=v/bw(w);let i=0;while(i<6&&r>=e.std[i+1])i++;const lo=e.std[i],hi=e.std[i+1]||lo*1.2;return i+Math.min(.99,(r-lo)/(hi-lo))}
-function strengthLevel(w,best,zone){const lv=EX.filter(e=>best[e.n]&&(!zone||e.g===zone)).map(e=>exLevel(e,best[e.n],w));return avg(lv)}
+function exLevel(e,v,w,b){const r=v/(b||bw(w));let i=0;while(i<6&&r>=e.std[i+1])i++;const lo=e.std[i],hi=e.std[i+1]||lo*1.2;return i+Math.min(.99,(r-lo)/(hi-lo))}
+function strengthLevel(w,best,zone,b){const lv=EX.filter(e=>best[e.n]&&(!zone||e.g===zone)).map(e=>exLevel(e,best[e.n],w,b));return avg(lv)}
 const slept=n=>n.wake-n.bed-n.lat-n.st.aw;
 function sleepNeed(w,i){const n=SL[w][i];if(!n)return 480;const had=H[w].some(s=>s.d===iso(addD(pd(n.d),-1)));
  const debt=SL[w].slice(Math.max(0,i-7),i).reduce((a,x)=>a+Math.max(0,480-slept(x)),0);return Math.round(480+(had?25:0)+Math.min(60,debt*.15))}
-const nightOf=(w,d)=>SL[w].find(x=>x.d===d);
+const nightOf=(w,d)=>hasSL(w)?SL[w].find(x=>x.d===d):undefined;
 const stepsAvg=(w,n)=>avg(ST[w].filter(x=>x[0]<TK).slice(-n).map(x=>x[1]));
-function protRate(w){if(!D||!D.days||!D.days[w])return w==='me'?.71:.86;const tp=Math.round(PROF[w].kg*(PK[PROF[w].goal]||2)/5)*5;let ok=0,n=0;for(let i=1;i<=28;i++){const d=D.days[w][iso(addD(TODAY,-i))];if(!d)continue;n++;if(Object.values(d.m||{}).flat().reduce((x,y)=>x+(y.p||0),0)>=tp*.95)ok++}return n?ok/n:(w==='me'?.71:.86)}
-function creaRate(w){if(!D||!D.days||!D.days[w])return w==='me'?.82:.4;let ok=0,n=0;for(let i=1;i<=28;i++){const d=D.days[w][iso(addD(TODAY,-i))];if(!d)continue;n++;if(d.s&&d.s.crea)ok++}return n?ok/n:(w==='me'?.82:.4)}
+function protRate(w){if(!D||!D.days||!D.days[w])return ACC?.5:w==='me'?.71:.86;const tp=Math.round(PROF[w].kg*(PK[PROF[w].goal]||2)/5)*5;let ok=0,n=0;for(let i=1;i<=28;i++){const d=D.days[w][iso(addD(TODAY,-i))];if(!d)continue;n++;if(Object.values(d.m||{}).flat().reduce((x,y)=>x+(y.p||0),0)>=tp*.95)ok++}return n?ok/n:(ACC?.5:w==='me'?.71:.86)}
+function creaRate(w){if(!D||!D.days||!D.days[w])return ACC?.5:w==='me'?.82:.4;let ok=0,n=0;for(let i=1;i<=28;i++){const d=D.days[w][iso(addD(TODAY,-i))];if(!d)continue;n++;if(d.s&&d.s.crea)ok++}return n?ok/n:(ACC?.5:w==='me'?.82:.4)}
 /* apports : moyenne 14 j, un jour à plus de 2 écarts-types compte à moitié, les jours « malade » sont exclus */
 function intakeSeries(w){if(D&&D.days&&D.days[w]){const k=Object.entries(D.days[w]).filter(([d,x])=>d<TK&&d>=iso(addD(TODAY,-28))&&!x.sick).map(([d,x])=>[d,Object.values(x.m||{}).flat().reduce((a,y)=>a+(y.k||0),0)]).filter(v=>v[1]>800);if(k.length>=7)return{s:k,real:true}}
+ if(ACC)return{s:[],real:false};
  const b=w==='me'?2880:2420,s=[];for(let i=28;i>=1;i--)s.push([iso(addD(TODAY,-i)),Math.round(b+(R()-.5)*360+(i===9?1400:0))]);return{s,real:false}}
 function robustAvg(vals){const m=avg(vals),sd=Math.sqrt(avg(vals.map(v=>(v-m)**2)))||1;let a=0,n=0;vals.forEach(v=>{const wt=Math.abs(v-m)>2*sd?.5:1;a+=v*wt;n+=wt});return{v:a/n,out:vals.filter(v=>Math.abs(v-m)>2*sd).length}}
 function linreg(pts){const n=pts.length;if(n<2)return{m:0,b:pts[0]?pts[0][1]:0};const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mx=avg(xs),my=avg(ys);let a=0,b=0;for(let i=0;i<n;i++){a+=(xs[i]-mx)*(ys[i]-my);b+=(xs[i]-mx)**2}const m=b?a/b:0;return{m,b:my-m*mx}}
@@ -572,8 +580,8 @@ const navy=(m,cm)=>m?495/(1.0324-.19077*Math.log10(m.taille-m.cou)+.15456*Math.l
 
 /* ---------- moteur de rank v3 ----------
  points d'un exercice : plancher → −20, moyenne → 0, objectif → +15, record au-dessus de l'objectif → jusqu'à +35 */
-function exPts(v,hist,rec,adj){if(hist.length<2)return null;const mn=avg(hist),fl=Math.min(Math.min(...hist),mn*.97),tg=Math.max(mn,hist[hist.length-1])*1.02*adj;let p;
- if(v<=fl)p=-20;else if(v<mn)p=-20+20*(v-fl)/(mn-fl);else if(v<tg)p=12*(v-mn)/(tg-mn);else if(v>rec*1.005)p=25+Math.min(10,(v/tg-1)*300);else p=15+Math.min(10,(v/tg-1)*300);
+function exPts(v,hist,rec,adj){if(hist.length<2)return null;const mn=avg(hist)*adj,fl=Math.min(Math.min(...hist)*adj,mn*.97),tg=Math.max(mn,hist[hist.length-1]*adj)*1.02;let p;
+ if(v<=fl)p=-20;else if(v<mn)p=-20+20*(v-fl)/(mn-fl);else if(v<tg)p=15*(v-mn)/(tg-mn);else if(v>rec*1.005)p=25+Math.min(10,(v/tg-1)*300);else p=15+Math.min(10,(v/tg-1)*300);
  return{p:Math.round(p),fl,mn,tg,rec}}
 /* montée accélérée (MMR caché) : tant que le rank affiché est sous le vrai niveau de force, les gains sont multipliés (jusqu'à ×2) et les pertes divisées ; au-dessus, l'inverse (×0,8) */
 const boost=(L,f)=>f>L?Math.min(2,1+(f-L)*.25):L>f+2?.8:1;
@@ -590,19 +598,19 @@ function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best=
  const closeWeeks=upTo=>{while(addD(wk,7)<=upTo){const a=iso(wk),b=iso(addD(wk,6)),n=ss.filter(s=>s.d>=a&&s.d<=b).length;
   if(placed){const miss=MIN-n;if(miss>=2)apply(b,-30,'semaine',{n});else if(miss===1)apply(b,-10,'semaine',{n});else if(n>MIN)apply(b,BONUS[Math.min(4,n-MIN)],'semaine',{n})}wk=addD(wk,7)}};
  ss.forEach((s,i)=>{duels(s.d);closeWeeks(pd(s.d));const prevN=nightOf(w,s.d),shortN=prevN&&slept(prevN)<360,parts=[];
-  for(const n in s.ex){const v=sBest(s,n),adj=shortN?(EXG[n]==='jambes'?.966:.984):1,h=(seen[n]||[]).slice(-4),r=exPts(v,h,best[n]||0,adj);if(r)parts.push({n,v,...r});(seen[n]=seen[n]||[]).push(v);best[n]=Math.max(best[n]||0,v)}
-  forceL=f2L(strengthLevel(w,best));
+  for(const n in s.ex){const v=sBest(s,n,w),adj=shortN?(EXG[n]==='jambes'?.966:.984):1,h=(seen[n]||[]).slice(-4),r=exPts(v,h,best[n]||0,adj);if(r)parts.push({n,v,...r});(seen[n]=seen[n]||[]).push(v);best[n]=Math.max(best[n]||0,v)}
+  forceL=f2L(strengthLevel(w,best,null,bwAt(w,s.d)));
   if(!placed){if(i===2){placed=true;L=Math.min(MAXL-1,forceL);rr=clamp(50+bank,0,99);ev.push({d:s.d,delta:0,type:'placement',L,rr,s,parts})}else ev.push({d:s.d,delta:0,type:'placement-en-cours',L:0,rr:0,s,parts,k:i+1});return}
   let raw=parts.length?avg(parts.map(p=>p.p)):0;const conv=boost(L,forceL);raw=raw>=0?raw*conv:raw/conv;
   apply(s.d,clamp(Math.round(raw),-20,Math.round(35*Math.max(1,conv))),'seance',{s,parts,shortN,conv,pr:parts.filter(p=>p.v>p.rec*1.005&&p.rec).length})});
  closeWeeks(TODAY);duels(TK,1);
  const mult=boost(L,forceL);
- return{L,rr,shield,ev,best,placed,forceL,mult,nextMax:placed?Math.round(15*Math.max(1,mult)):0}}
+ return{L,rr,shield,ev,best,placed,forceL,mult,nextMax:placed?Math.round(35*mult):0,nextGoal:placed?Math.round(15*mult):0}}
 /* les 4 piliers (indice DuO caché) */
 function pillars(w,rk){const force=clamp(strengthLevel(w,rk.best)/7*100,0,100);
  const ses=rk.ev.filter(e=>e.type==='seance').slice(-8),pp=ses.flatMap(e=>e.parts),prog=pp.length?clamp(50+avg(pp.map(p=>p.p))*2.2,0,100):50;
  let reg=0;for(let o=1;o<=4;o++){const m=addD(monday(TODAY),-o*7),n=H[w].filter(s=>s.d>=iso(m)&&s.d<=iso(addD(m,6))).length;reg+=Math.min(1,n/(MIN+1))}reg=reg/4*100;
- const sl=SL[w].slice(-7),slS=avg(sl.map(x=>Math.min(1,slept(x)/480))),stS=Math.min(1,stepsAvg(w,7)/STEPGOAL[w]),hyg=(slS*.4+protRate(w)*.35+stS*.25)*100;
+ const sl=SL[w].slice(-7),slS=hasSL(w)?avg(sl.map(x=>Math.min(1,slept(x)/480))):null,stS=hasST(w)?Math.min(1,stepsAvg(w,7)/STEPGOAL[w]):null,hp=[[slS,.4],[protRate(w),.35],[stS,.25]].filter(x=>x[0]!=null),hyg=hp.reduce((a,x)=>a+x[0]*x[1],0)/hp.reduce((a,x)=>a+x[1],0)*100;
  const P4=[['Force',force,40,'points de force (poids + sexe)'],['Régularité',reg,25,`séances vs minimum de ${MIN}`],['Progression',prog,20,'tes 8 dernières séances'],['Hygiène',hyg,15,'sommeil, protéines, pas']];
  return{P4,idx:P4.reduce((a,p)=>a+p[1]*p[2]/100,0)}}
 
@@ -671,7 +679,7 @@ function render(){
  const v=lvl(RK.L),lastS=[...RK.ev].reverse().find(e=>e.type==='seance');
  $('#rank').style.setProperty('--tc',v.c);
  $('#rank').innerHTML=RK.placed?`<div class="hex">${octBadge(RK.L,118)}</div><div><div class="lb">Rank</div><h2>${v.n}${v.d?' '+v.d:''}</h2>
-  <div class="rr"><span><b class="n">${RK.rr}</b> / 100 pts</span><span>${RK.L<MAXL?'→ '+lname(RK.L+1):'Sommet'}</span></div><div class="bar" style="--rc:${v.c}"><i style="width:${Math.max(3,RK.rr)}%"></i><u style="left:${Math.max(3,RK.rr)}%;width:${Math.min(100-RK.rr,RK.nextMax)}%"></u></div>
+  <div class="rr"><span><b class="n">${RK.rr}</b> / 100 pts</span><span>${RK.L<MAXL?'→ '+lname(RK.L+1):'Sommet'}</span></div><div class="bar" style="--rc:${v.c}"><i style="width:${Math.max(3,RK.rr)}%"></i><u style="left:${Math.max(3,RK.rr)}%;width:${Math.min(100-RK.rr,RK.nextGoal)}%"></u></div>
   <div class="last">${RK.mult>1?`<span class="pill up">Montée accélérée ×${String(Math.round(RK.mult*10)/10).replace('.',',')}</span>`:''}${lastS?`<span class="pill ${lastS.delta>=0?'up':'dn'}">${lastS.delta>=0?ARR.u:ARR.d}${sgi(lastS.delta)} dernière séance</span>`:''}${RK.L%3===0&&RK.shield?`<span class="pill">🛡 ${RK.shield} bouclier${RK.shield>1?'s':''}</span>`:''}<span class="pill">Indice ${Math.round(PR.idx)}</span></div></div>`
   :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.filter(e=>e.type!=='duel').length}/3 séances</h2><div class="sub" style="margin-top:8px">Ton rank de départ sort après 3 séances, d’après ta force.</div></div>`;
 
@@ -700,6 +708,8 @@ function render(){
   <div class="sub" style="margin-top:8px">${DS.meals>=3?'Journée validée : ta flamme continue demain.':`Encore ${3-DS.meals} repas à noter avant minuit pour garder ta flamme.`}</div>`;
 
  /* sommeil façon Whoop : 7 nuits, 3 anneaux, détail du score, phases vs ta plage habituelle */
+ /* pas encore de nuit (compte tout neuf) : message au lieu d'un plantage qui bloquait tout Data et le rank de l'Accueil */
+ if(!SL[w].length)$('#sleep').innerHTML=`<div class="sub">Pas encore de nuit enregistrée. Elles arriveront avec le Raccourci iPhone (Santé).</div>`;else{
  const nIdx=SEL==null?SL[w].length-1:SEL,n0=SL[w][nIdx],sc=nightScore(w,nIdx),sl0=slept(n0),need=sc.need,rec=recovery(w,nIdx),eff=effort(w,iso(addD(pd(n0.d),-1)));
  const RC=2*Math.PI*30,ring=(id,v,max,c1,c2,lab,txt)=>`<button class="r3" data-r="${id}"><svg viewBox="0 0 72 72"><defs><linearGradient id="rg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${c1}"/><stop offset="1" style="stop-color:${c2}"/></linearGradient><filter id="rf${id}" filterUnits="userSpaceOnUse" x="-30" y="-30" width="132" height="132"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="36" cy="36" r="30" fill="none" stroke="#1f1f22" stroke-width="7"/><circle cx="36" cy="36" r="30" fill="none" stroke="url(#rg${id})" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RC*Math.min(1,v/max)} ${RC}" filter="url(#rf${id})"/></svg><b class="n">${txt}</b><span>${lab} ›</span></button>`;
  const l7=SL[w].slice(-7);
@@ -724,6 +734,7 @@ function render(){
   <div class="src">${SLDEMO?'Nuits de démo : les vraies arrivent avec le Raccourci iPhone.':'Source : Santé (app de sommeil sur iPhone). Phases affichées seulement si l’app les envoie.'}</div>`;
  $$('#sleep [data-n]').forEach(b=>b.onclick=()=>{SEL=+b.dataset.n;render();drawAll()});
  $$('#sleep [data-r]').forEach(b=>b.onclick=()=>openRing(b.dataset.r,w,nIdx));
+ }
 
  /* pas */
  const today=ST[w].find(x=>x[0]===TK),tg=STEPGOAL[w],a7=stepsAvg(w,7),a28=stepsAvg(w,28),days7=ST[w].filter(x=>x[0]<TK).slice(-7),hit=days7.filter(x=>x[1]>=tg).length,kc=Math.round((a7-a28)*.04*bw(w)/70);
@@ -759,7 +770,8 @@ function render(){
  $('#cmp').innerHTML='<span></span><span class="r">J−30</span><span class="r">Auj.</span><span class="r">Écart</span>'+rows.map(r=>`<span>${r[0]}</span><span class="r" style="color:var(--mu)">${r[1]}</span><span class="r">${r[2]}</span><span class="dlt ${Math.abs(r[3])<.05?'':good(r)?'up':'dn'}">${Math.abs(r[3])<.05?'=':(r[4]==='min'||r[4]===''&&r[0]==='Pas / jour'?(r[0]==='Pas / jour'?sgi(r[3]):sgi(r[3])+' min'):sg(r[3]).replace(/,0$/,'')+(r[4]&&r[4]!=='div.'?' '+r[4]:''))}</span>`).join('');
 
  /* mensurations : silhouette */
- const mF=M[w][0],next=addD(pd(mL.d),90),left=Math.round((next-TODAY)/864e5),tn=addD(pd([...M[w]].reverse().find(m=>m.taille).d),30),leftT=Math.round((tn-TODAY)/864e5);
+ if(!mL){$('#measSub').textContent='';$('#meas').innerHTML=`<div class="sub">Pas encore de mensurations.</div>${mine?'<div class="remind"><span>Taille + cou <b>à faire</b></span><button class="go" id="measGo">Mesurer</button></div>':''}`;if(mine)$('#measGo').onclick=openMeas}else{
+ const mF=M[w][0],next=addD(pd(mL.d),90),left=Math.round((next-TODAY)/864e5),tn=addD(pd(([...M[w]].reverse().find(m=>m.taille)||mL).d),30),leftT=Math.round((tn-TODAY)/864e5);
  $('#measSub').textContent=`dernière : ${dd(mL.d)}`;
  const L1=[['cou','Cou',14],['poitrine','Poitrine',30],['taille','Taille',47],['cuisse','Cuisse',66]],R1=[['epaules','Épaules',22],['bras','Bras',38],['mollet','Mollet',84]];
  const lab=(k,l,y,side)=>{const dv=mL[k]-mF[k],gd=k==='taille'?dv<=0:dv>=0;return`<div class="lab ${side}" data-z="${k}" role="button" style="top:${y}%;${side==='r'?'right:0':'left:0'};translate:0 -50%"><b class="n">${mL[k]!=null?f1(mL[k]):'—'}</b>${l} <span class="${gd?'up':'dn'}">${mL[k]!=null?sg(dv):''}</span></div>`};
@@ -769,6 +781,7 @@ function render(){
  drawBody(L1,R1);
  $$('#meas [data-z]').forEach(b=>b.onclick=()=>openZone(b.dataset.z));
  if(mine)$('#measGo').onclick=openMeas;
+ }
 
  /* compteurs */
  const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0),hours=all.reduce((a,s)=>a+s.dur,0)/3600;
@@ -818,16 +831,17 @@ function badges(w,streak,best){const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0
  · Calibrage : ta maintenance vient de ton poids et de tes calories ; ta vitesse de progression vient de ta force et de tes mensurations. */
 const ENG={k:.011,kd:.003,ffmi:{h:23.5,f:20}};   /* plafond moyen à 100 % ; 25 = meilleures génétiques naturelles (Kouri 1995) */
 let PEF=null;                                   /* effort choisi au curseur (null = ton niveau réel) */
-function strengthRate(w){const by={},from=iso(addD(TODAY,-56));H[w].filter(s=>s.d>=from).forEach(s=>{for(const n in s.ex){const v=sBest(s,n);if(v>0)(by[n]=by[n]||[]).push([(pd(s.d)-TODAY)/864e5/7,Math.log(v)])}});
+function strengthRate(w){const by={},from=iso(addD(TODAY,-56));H[w].filter(s=>s.d>=from).forEach(s=>{for(const n in s.ex){const v=sBest(s,n,w);if(v>0)(by[n]=by[n]||[]).push([(pd(s.d)-TODAY)/864e5/7,Math.log(v)])}});
  const sl=Object.values(by).filter(a=>a.length>=3).map(a=>linreg(a).m);return sl.length?{m:avg(sl),n:sl.length}:null}
 function effortOf(w,it,kcalT,pr){const cal=it.s.length?avg(it.s.slice(-28).map(([d,k])=>clamp(1-Math.abs(k-kcalT)/450,0,1))):.5;
  const ses=H[w].filter(s=>s.d>=iso(addD(TODAY,-28))&&s.d<TK).length,tr=clamp(ses/(4*MIN),0,1);
- const n14=SL[w].slice(-14),off=SL[w].length-n14.length,sl=n14.length?n14.filter((x,i)=>slept(x)>=sleepNeed(w,off+i)-30).length/n14.length:.5;
- const st=stepsAvg(w,14)||0,stp=clamp(st/STEPGOAL[w],0,1);
+ const n14=hasSL(w)?SL[w].slice(-14):[],off=SL[w].length-n14.length,sl=n14.length?n14.filter((x,i)=>slept(x)>=sleepNeed(w,off+i)-30).length/n14.length:.5;
+ const st=hasST(w)?stepsAvg(w,14)||0:STEPGOAL[w],stp=hasST(w)?clamp(st/STEPGOAL[w],0,1):.5;
  return{A:.25*cal+.15*pr+.4*tr+.1*sl+.1*stp,cal,tr,sl,stp,pr,st,ses}}
 function project(w){const anchor=monday(TODAY),ak=iso(addD(anchor,-1)),tr=trend(w,ak),pts=tr.map(([d,kg])=>[(pd(d)-anchor)/864e5,kg]),rg=linreg(pts.filter(p=>p[0]>=-28));
  const pf=PROF[w],now=tr.length?tr[tr.length-1][1]:pf.kg,tgt=pf.target,goal=pf.goal,it=intakeSeries(w),ra=robustAvg(it.s.slice(-14).map(x=>x[1])),all28=avg(it.s.map(x=>x[1]));
- const maint=Math.round((all28-rg.m*7700)/10)*10,mL=[...M[w]].reverse().find(m=>m.taille&&m.cou),bf=navy(mL,pf.cm||178),FM=bf!=null?bf/100*now:now*.18,pr=protRate(w),cr=creaRate(w);
+ const maint=it.s.length?Math.round((all28-rg.m*7700)/10)*10:Math.round((10*pf.kg+6.25*(pf.cm||178)-5*(pf.age||25)+((pf.sex||'h')==='h'?5:-161))*(pf.act||1.55)/10)*10,mL=[...M[w]].reverse().find(m=>m.taille&&m.cou),bf=navy(mL,pf.cm||178),FM=bf!=null?bf/100*now:now*.18,pr=protRate(w),cr=creaRate(w);
+ if(!it.s.length){ra.v=maint+rg.m*7700;ra.out=0}
  const gain=Math.sign(tgt-now)>=0,hM=(pf.cm||178)/100,sex=pf.sex||'h',lean=now-FM,age0=pf.age||25;
  const TY=pf.since?Math.max(0,(TODAY-pd(pf.since))/864e5/365):(pf.ty??1);
  const share=(p,fm=FM)=>{const fb=10.4/(10.4+fm);return gain?Math.min(.7,fb*(.85+.3*p)):fb*(1-.7*p)},dens=s=>s*1820+(1-s)*9440;
@@ -1007,7 +1021,7 @@ function openSession(e){const s=e.s,parts=e.parts||[];
   ${e.type==='seance'?`<div class="box"><div class="row"><span>Moyenne des exercices</span><b>${sgi(avg(parts.map(p=>p.p)))}</b></div>${e.conv!==1?`<div class="row"><span>Ajustement indice <em>(×${f1(e.conv)})</em></span><b>${e.conv>1?'gains ↑':'gains ↓'}</b></div>`:''}${e.shortN?'<div class="row"><span>Nuit courte <em>objectif baissé</em></span><b>✓</b></div>':''}<div class="row"><span>Total de la séance</span><b class="${e.delta>=0?'up':'dn'}">${sgi(e.delta)} pts</b></div></div>`:''}`)}
 
 function openPred(){const p=PJ,w=who,gainG=p.goal!=='seche',lnEnd=p.dReal?p.cA.find(x=>+addD(p.anchor,x[0])>=+p.dReal):p.cA[52],kgE=lnEnd?lnEnd[1]:p.now,fmE=kgE*(lnEnd?lnEnd[2]:p.bf||18)/100;
- const ffmi=(kg,fm)=>(kg-fm)/p.hM/p.hM+6.1*(1.8-p.hM),slA=avg(SL[w].slice(-14).map(slept)),a7=stepsAvg(w,14),tg=STEPGOAL[w],kcalSteps=Math.round(2000*.04*bw(w)/70),days2k=p.rateR&&gainG?null:Math.round(kcalSteps*7*7/(1820*p.sR+9440*(1-p.sR))/Math.abs(p.rateR*7)*7);
+ const ffmi=(kg,fm)=>(kg-fm)/p.hM/p.hM+6.1*(1.8-p.hM),slA=avg(SL[w].slice(-14).map(slept)),a7=stepsAvg(w,14),tg=STEPGOAL[w],kcalSteps=Math.round(2000*.04*bw(w)/70),eK=kcalSteps/(1820*p.sR+9440*(1-p.sR)),dist=Math.abs(p.now-p.tgt),days2k=!gainG&&p.rateR<0&&dist>0?Math.round(dist/-p.rateR-dist/(-p.rateR+eK)):null;
  sheet(`<h3>Prédictions</h3><p>Mises à jour le lundi ${dL(p.anchor)}. Elles partent de ton poids tendance et de tes apports moyens sur 14 jours${p.out?` (${p.out} jour${p.out>1?'s':''} hors norme compté${p.out>1?'s':''} à moitié)`:''}.</p>
   <div class="tl"><div class="th"><b id="tlW"></b><span id="tlD"></span></div><input type="range" class="rng" id="tlR" min="0" max="1000" step="1" aria-label="Date de la prédiction"><div class="tk">${TLT.filter(([d])=>d<tlMax(p)*.8).map(([d,l])=>`<span style="left:${tlU(d,p)*100}%">${l}</span>`).join("")}<span style="left:100%">70 ans</span></div><small>Fais glisser pour voyager dans le temps, jusqu’à tes 70 ans.</small></div>
   <div class="subh">Poids</div><div class="fig pane" style="height:210px"><svg id="figW2"></svg></div>
@@ -1101,7 +1115,7 @@ $$('.chip').forEach(b=>b.onclick=()=>setCol(b.dataset.c));setCol(COL);
 function writeSum(){try{const out={t:Date.now(),d:TK,demo,hl:(localStorage.getItem('duo-hist')||'').length};
  for(const w of ['me','bro']){const rk=w===who?RK:rankSim(w),v=lvl(rk.L),st=dailyStreak(w),ni=SL[w].findIndex(x=>x.d===TK),ns=ni>=0?nightScore(w,ni):null,n=ni>=0?SL[w][ni]:null,
    stp=ST[w].filter(x=>x[0]===TK).map(x=>x[1]),pw=(P[w]||[]).filter(x=>x[0]===TK),pa=(P[w]||[]);
-   out[w]={placed:rk.placed,L:rk.L,rr:rk.rr,n:v.n,div:v.d,c:v.c,img:v.img.replace('../',''),next:rk.L<MAXL?lname(rk.L+1):'',mult:Math.round(rk.mult*10)/10,nextMax:rk.nextMax,k:rk.ev.filter(e=>e.type==='placement-en-cours').length,
+   out[w]={placed:rk.placed,L:rk.L,rr:rk.rr,n:v.n,div:v.d,c:v.c,img:v.img.replace('../',''),next:rk.L<MAXL?lname(rk.L+1):'',mult:Math.round(rk.mult*10)/10,nextMax:rk.nextMax,nextGoal:rk.nextGoal,k:rk.ev.filter(e=>e.type==='placement-en-cours').length,
     streak:st.n,meals:st.meals,sleep:n?{score:ns.score,min:slept(n),demo:SLDEMO}:null,steps:stp.length?Math.max(...stp):0,stepGoal:STEPGOAL[w],stepsDemo:STDEMO,
     kg:pw.length?pw[pw.length-1][1]:null,kgLast:pa.length?pa[pa.length-1][1]:PROF[w].kg,kgStart:pa.length?pa[0][1]:PROF[w].kg,target:PROF[w].target,goal:PROF[w].goal}}
  localStorage.setItem('duo-sum',JSON.stringify(out))}catch(e){console.warn('duo-sum',e)}}

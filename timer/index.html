@@ -396,7 +396,7 @@ const PROG=[
 ];
 /* Données simulées : chacun son timer, son exercice, ses repos de la séance. */
 const P={
- me:{name:N_ME,short:'Toi',ini:N_ME[0],ex:0,set:2,st:'idle',t0:0,why:null,hist:[{ex:0,s:1,real:208,tg:150}]},
+ me:{name:N_ME,short:'Toi',ini:N_ME[0],ex:0,set:1,st:'idle',t0:0,why:null,hist:[]},
  bro:{name:N_BRO,short:N_BRO,ini:N_BRO[0],ex:2,set:1,st:'idle',t0:0,why:null,hist:[]}
 };
 const saveRest=()=>{try{const m=JSON.parse(localStorage.getItem('duo-rest')||'{}');PROG.forEach(e=>m[e.n]=e.rest);localStorage.setItem('duo-rest',JSON.stringify(m))}catch(e){}};
