@@ -568,9 +568,10 @@ body{display:grid;place-items:center;min-height:100%}
 
 
 <script>
+const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 const IMG={souleve:'../img/bab847264c2a.png',encourage:'../img/628f2cbd6f6f.png',joie:'../img/516ab805c567.png',trophee:'../img/807ba70d2712.png'};
 const XPOSE=['souleve','encourage'];const TPOSE={pecs:'souleve',dos:'encourage',jambes:'joie'};
-const ME={name:'Hugo',ini:'H',bw:75}, BRO={name:'Maxime',ini:'M',bw:80};
+const ME={name:N_ME,ini:N_ME[0],bw:DUO_MX?80:75}, BRO={name:N_BRO,ini:N_BRO[0],bw:DUO_MX?75:80};
 const TIERS=[['Fer','#8d9199'],['Bronze','#d08a4a'],['Argent','#d4dbe3'],['Or','#ffd23f'],['Platine','#6ff0dc'],['Diamant','#9fb8ff'],['Élite','#ff5fd6']];
 
 /* Données simulées. Récupération en heures depuis la dernière séance du groupe. */

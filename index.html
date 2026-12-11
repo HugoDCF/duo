@@ -20,14 +20,18 @@ iframe{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;border:0
 iframe.on{visibility:visible;z-index:2}
 iframe.login{z-index:3;visibility:visible;transition:opacity .35s}
 iframe.login.bye{opacity:0;pointer-events:none}
+iframe.acct{z-index:4}
 </style>
 </head>
 <body>
 <div id="safe"></div>
+<script src="duo-config.js"></script>
+<script src="duo-duel.js"></script>
+<script src="duo-sync.js"></script>
 <script>
 (()=>{
 const TABS=['accueil','seances','timer','data','diet'];
-const KEYS=['duo-who','duo-col'];
+const KEYS=['duo-who','duo-col','duo-me','duo-sync-v'];
 const F={},snap={};let cur=null;
 /* Marges de l'encoche et de la barre du bas : mesurées ici (les pages intégrées ne les voient pas), puis transmises */
 const safe=document.getElementById('safe');
@@ -66,6 +70,13 @@ let start='accueil';try{start=sessionStorage.getItem('duo-tab')||'accueil'}catch
 frame('accueil');
 if(Date.now()-last>6*3600e3){const l=document.createElement('iframe');l.className='login';l.title='Connexion';l.src='login/';l.addEventListener('load',()=>apply(l));document.body.appendChild(l);size()}
 else{duoShow(start);warm()}
+/* Compte DuO (synchro avec l'autre) : demandé une fois, tant que la synchro est prête et que personne n'est connecté */
+const SY=window.duoSync;
+function acct(){if(!SY||!SY.ready||document.querySelector('iframe.acct'))return;try{if(sessionStorage.getItem('duo-acct-later'))return}catch(e){}
+  const a=document.createElement('iframe');a.className='login acct';a.title='Compte';a.src='compte/';a.addEventListener('load',()=>apply(a));document.body.appendChild(a);size()}
+window.duoAccount=()=>{try{sessionStorage.removeItem('duo-acct-later')}catch(e){}acct()};
+window.duoAccountDone=skip=>{const a=document.querySelector('iframe.acct');if(skip){if(a){a.classList.add('bye');setTimeout(()=>a.remove(),400)}return}location.reload()};
+if(SY&&SY.ready){let had=null;try{had=localStorage.getItem('duo-me')}catch(e){}if(!had)acct();SY.onChange(s=>{if(s.authKnown&&!s.me)acct()})}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
