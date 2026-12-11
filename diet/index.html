@@ -564,7 +564,11 @@ function weekInfo(k=who,key=dkey()){const pr=S.prof[k],T=targets(pr),s=wkStart(k
  const left=7-idx;let adj=on?Math.max(-T.k*WCAP,Math.min(T.k*WCAP,-gap/left)):0;adj=Math.abs(adj)<50?0:Math.round(adj/10)*10;
  return{T,days,idx,gap,adj,left,on}}
 function dayT(k=who,key=dkey()){const W=weekInfo(k,key),T={...W.T};if(W.adj){const kg=T.g*4,kl=T.l*9,sh=(kg+kl)||1;T.k+=W.adj;T.g=Math.max(0,Math.round(T.g+W.adj*kg/sh/4));T.l=Math.max(0,Math.round(T.l+W.adj*kl/sh/9));T.ags=Math.round(T.k*.1/9)}return T}
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}sumOut()};
+/* résumé du jour lu par l'Accueil : calories et protéines mangées / objectif du jour (quota de la semaine compris) */
+function sumOut(){try{const td=iso(new Date()),o={d:td,t:Date.now()};for(const w of ['me','bro']){const v=S.days[w]&&S.days[w][td],t=v?sum(v):{k:0,p:0},T=dayT(w,td);
+ o[w]={k:Math.round(t.k||0),p:Math.round(t.p||0),kT:T.k,pT:T.p,meals:v?Object.values(v.m||{}).filter(a=>a&&a.length).length:0,mealsBy:v?Object.fromEntries(Object.entries(v.m||{}).map(([m,a])=>[m,a.length])):{}}}
+ localStorage.setItem('duo-sum-diet',JSON.stringify(o))}catch(e){}}
 let who=localStorage.getItem('duo-who')==='bro'?'bro':'me',off=0,open={},focus='k';
 const dkey=()=>{const d=new Date();d.setDate(d.getDate()+off);return iso(d)};
 const day=(k=who,key=dkey())=>{const D=S.days[k];D[key]??={m:{pdj:[],midi:[],col:[],soir:[]},w:0,s:{}};return D[key]};
@@ -962,7 +966,12 @@ let COL=(()=>{try{return localStorage.getItem('duo-col')||'#c8f04a'}catch(e){ret
 function setCol(c){COL=c;document.documentElement.style.setProperty('--a',c);try{localStorage.setItem('duo-col',c)}catch(e){}$$('.chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===c))}
 $('#chips').innerHTML=COLORS.map(c=>`<button class="chip" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('');
 $$('.chip').forEach(b=>b.onclick=()=>setCol(b.dataset.c));setCol(COL);
-render();
+render();sumOut();
+/* depuis l'Accueil : « + repas » ouvre directement l'ajout sur le bon repas */
+function dietGo(v){let g=null;try{g=JSON.parse(v||'null')}catch(e){}if(!g||Date.now()-g.t>60000||!MEALS.some(m=>m[0]===g.m))return;try{localStorage.removeItem('duo-diet-go')}catch(e){}
+ if(who!=='me'){who='me';try{localStorage.setItem('duo-who','me')}catch(e){}}off=0;render();addSheet(g.m)}
+addEventListener('storage',e=>{if(e.key==='duo-diet-go'&&e.newValue)dietGo(e.newValue)});
+dietGo(localStorage.getItem('duo-diet-go'));
 </script>
 </body>
 </html>

@@ -56,12 +56,14 @@ window.duoShow=(name,reload)=>{
   for(const k in F)F[k].classList.toggle('on',k===name);
   cur=name;try{sessionStorage.setItem('duo-tab',name)}catch(e){}
 };
-const warm=()=>{['timer','diet'].forEach((n,i)=>setTimeout(()=>frame(n),800+i*900))};
-window.duoLoggedIn=()=>{duoShow('seances');const l=document.querySelector('iframe.login');if(l){l.classList.add('bye');setTimeout(()=>l.remove(),400)}warm()};
-/* Login : une fois toutes les 6 h, sinon on ouvre directement */
+const warm=()=>{['seances','diet','data','timer'].forEach((n,i)=>setTimeout(()=>frame(n),600+i*700))};
+/* recharge un onglet en arrière-plan (ex. Data après une séance, pour remettre le rank à jour sur l'Accueil) */
+window.duoWarm=name=>{if(!TABS.includes(name))return;const f=F[name];if(!f){frame(name);return}if(name===cur)return;try{f.contentWindow.location.reload()}catch(e){f.src=name+'/'}};
+window.duoLoggedIn=()=>{duoShow('accueil');const l=document.querySelector('iframe.login');if(l){l.classList.add('bye');setTimeout(()=>l.remove(),400)}warm()};
+/* Login : une fois toutes les 6 h, sinon on ouvre directement. L'app s'ouvre sur l'Accueil. */
 let last=0;try{last=+localStorage.getItem('duo-login')||0}catch(e){}
-let start='seances';try{start=sessionStorage.getItem('duo-tab')||'seances'}catch(e){}
-frame('seances');
+let start='accueil';try{start=sessionStorage.getItem('duo-tab')||'accueil'}catch(e){}
+frame('accueil');
 if(Date.now()-last>6*3600e3){const l=document.createElement('iframe');l.className='login';l.title='Connexion';l.src='login/';l.addEventListener('load',()=>apply(l));document.body.appendChild(l);size()}
 else{duoShow(start);warm()}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

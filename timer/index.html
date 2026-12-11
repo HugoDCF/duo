@@ -400,6 +400,8 @@ const P={
 };
 const saveRest=()=>{try{const m=JSON.parse(localStorage.getItem('duo-rest')||'{}');PROG.forEach(e=>m[e.n]=e.rest);localStorage.setItem('duo-rest',JSON.stringify(m))}catch(e){}};
 (()=>{try{const m=JSON.parse(localStorage.getItem('duo-rest')||'{}');PROG.forEach(e=>{if(m[e.n])e.rest=m[e.n]})}catch(e){}})();
+/* repos réglé depuis l'Accueil ou Séances : appliqué tout de suite */
+addEventListener('storage',e=>{if(e.key!=='duo-rest'||!e.newValue)return;try{const m=JSON.parse(e.newValue);PROG.forEach(x=>{if(m[x.n])x.rest=m[x.n]})}catch(_){}});
 let PLACE=(()=>{try{return +localStorage.getItem('duo-place')||15}catch(e){return 15}})();
 let GRACE=(()=>{try{return +localStorage.getItem('duo-grace')||10}catch(e){return 10}})();
 let ARM=null;

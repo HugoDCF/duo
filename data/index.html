@@ -79,6 +79,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .rr{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:12px;color:var(--mu)}
 .rr b{font-size:15px;color:var(--w);font-weight:700}
 .bar{height:6px;border-radius:6px;background:#232325;overflow:hidden;margin-top:6px}
+.bar{position:relative}.bar u{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--rc,var(--a)) 55%,transparent) 0 3px,transparent 3px 6px)}
 .bar i{display:block;height:100%;border-radius:6px;background:var(--rc,var(--a));box-shadow:0 0 8px var(--rc,var(--a));transition:width .6s}
 .rank .last{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;background:var(--c2);font-size:11.5px;font-weight:600;color:var(--w2);white-space:nowrap}
@@ -571,6 +572,8 @@ const navy=(m,cm)=>m?495/(1.0324-.19077*Math.log10(m.taille-m.cou)+.15456*Math.l
 function exPts(v,hist,rec,adj){if(hist.length<2)return null;const mn=avg(hist),fl=Math.min(Math.min(...hist),mn*.97),tg=Math.max(mn,hist[hist.length-1])*1.02*adj;let p;
  if(v<=fl)p=-20;else if(v<mn)p=-20+20*(v-fl)/(mn-fl);else if(v<tg)p=12*(v-mn)/(tg-mn);else if(v>rec*1.005)p=25+Math.min(10,(v/tg-1)*300);else p=15+Math.min(10,(v/tg-1)*300);
  return{p:Math.round(p),fl,mn,tg,rec}}
+/* montée accélérée (MMR caché) : tant que le rank affiché est sous le vrai niveau de force, les gains sont multipliés (jusqu'à ×2) et les pertes divisées ; au-dessus, l'inverse (×0,8) */
+const boost=(L,f)=>f>L?Math.min(2,1+(f-L)*.25):L>f+2?.8:1;
 function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best={},seen={},ev=[];let L=0,rr=0,shield=0,placed=false,forceL=0;
  const apply=(d,delta,type,info)=>{rr+=delta;let note='';
   while(rr>=100&&L<MAXL){L++;rr=Math.max(10,rr-100);note='promo';if(L%3===0)shield=2}
@@ -584,10 +587,11 @@ function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best=
   for(const n in s.ex){const v=sBest(s,n),adj=shortN?(EXG[n]==='jambes'?.966:.984):1,h=(seen[n]||[]).slice(-4),r=exPts(v,h,best[n]||0,adj);if(r)parts.push({n,v,...r});(seen[n]=seen[n]||[]).push(v);best[n]=Math.max(best[n]||0,v)}
   forceL=f2L(strengthLevel(w,best));
   if(!placed){if(i===2){placed=true;L=Math.min(MAXL-1,forceL);rr=50;ev.push({d:s.d,delta:0,type:'placement',L,rr,s,parts})}else ev.push({d:s.d,delta:0,type:'placement-en-cours',L:0,rr:0,s,parts,k:i+1});return}
-  let raw=parts.length?avg(parts.map(p=>p.p)):0;const conv=L<forceL-1?1.2:L>forceL+2?.8:1;raw=raw>=0?raw*conv:raw/conv;
-  apply(s.d,clamp(Math.round(raw),-20,35),'seance',{s,parts,shortN,conv,pr:parts.filter(p=>p.v>p.rec*1.005&&p.rec).length})});
+  let raw=parts.length?avg(parts.map(p=>p.p)):0;const conv=boost(L,forceL);raw=raw>=0?raw*conv:raw/conv;
+  apply(s.d,clamp(Math.round(raw),-20,Math.round(35*Math.max(1,conv))),'seance',{s,parts,shortN,conv,pr:parts.filter(p=>p.v>p.rec*1.005&&p.rec).length})});
  closeWeeks(TODAY);
- return{L,rr,shield,ev,best,placed,forceL}}
+ const mult=boost(L,forceL);
+ return{L,rr,shield,ev,best,placed,forceL,mult,nextMax:placed?Math.round(15*Math.max(1,mult)):0}}
 /* les 4 piliers (indice DuO caché) */
 function pillars(w,rk){const force=clamp(strengthLevel(w,rk.best)/7*100,0,100);
  const ses=rk.ev.filter(e=>e.type==='seance').slice(-8),pp=ses.flatMap(e=>e.parts),prog=pp.length?clamp(50+avg(pp.map(p=>p.p))*2.2,0,100):50;
@@ -661,8 +665,8 @@ function render(){
  const v=lvl(RK.L),lastS=[...RK.ev].reverse().find(e=>e.type==='seance');
  $('#rank').style.setProperty('--tc',v.c);
  $('#rank').innerHTML=RK.placed?`<div class="hex">${octBadge(RK.L,118)}</div><div><div class="lb">Rank</div><h2>${v.n}${v.d?' '+v.d:''}</h2>
-  <div class="rr"><span><b class="n">${RK.rr}</b> / 100 pts</span><span>${RK.L<MAXL?'→ '+lname(RK.L+1):'Sommet'}</span></div><div class="bar" style="--rc:${v.c}"><i style="width:${Math.max(3,RK.rr)}%"></i></div>
-  <div class="last">${lastS?`<span class="pill ${lastS.delta>=0?'up':'dn'}">${lastS.delta>=0?ARR.u:ARR.d}${sgi(lastS.delta)} dernière séance</span>`:''}${RK.L%3===0&&RK.shield?`<span class="pill">🛡 ${RK.shield} bouclier${RK.shield>1?'s':''}</span>`:''}<span class="pill">Indice ${Math.round(PR.idx)}</span></div></div>`
+  <div class="rr"><span><b class="n">${RK.rr}</b> / 100 pts</span><span>${RK.L<MAXL?'→ '+lname(RK.L+1):'Sommet'}</span></div><div class="bar" style="--rc:${v.c}"><i style="width:${Math.max(3,RK.rr)}%"></i><u style="left:${Math.max(3,RK.rr)}%;width:${Math.min(100-RK.rr,RK.nextMax)}%"></u></div>
+  <div class="last">${RK.mult>1?`<span class="pill up">Montée accélérée ×${String(Math.round(RK.mult*10)/10).replace('.',',')}</span>`:''}${lastS?`<span class="pill ${lastS.delta>=0?'up':'dn'}">${lastS.delta>=0?ARR.u:ARR.d}${sgi(lastS.delta)} dernière séance</span>`:''}${RK.L%3===0&&RK.shield?`<span class="pill">🛡 ${RK.shield} bouclier${RK.shield>1?'s':''}</span>`:''}<span class="pill">Indice ${Math.round(PR.idx)}</span></div></div>`
   :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.length}/3 séances</h2><div class="sub" style="margin-top:8px">Ton rank de départ sort après 3 séances, d’après ta force.</div></div>`;
 
  /* historique */
@@ -1057,7 +1061,7 @@ function openWeigh(){let kg=Math.round(((P.me||[]).slice(-1)[0]?.[1]||PROF.me.kg
   <div class="sub" id="wnote" style="margin-top:10px"></div><button class="btn" id="wSave">Enregistrer</button>`);draw();
  $('#wm').onclick=()=>{kg=Math.round((kg-.1)*10)/10;draw()};$('#wp').onclick=()=>{kg=Math.round((kg+.1)*10)/10;draw()};
  $$('#sheet .tag').forEach(b=>b.onclick=()=>{tag=b.dataset.t;draw()});
- $('#wSave').onclick=()=>{P.me=(P.me||[]).concat([[TK,kg,tag]]);lsSet('duo-poids',P);try{const dt=ls('duo-diet-v3');if(dt&&dt.prof&&dt.prof.me){dt.prof.me.kg=Math.round(bw('me')*10)/10;lsSet('duo-diet-v3',dt)}}catch(e){}close();render();drawAll();toast('Pesée enregistrée')}}
+ $('#wSave').onclick=()=>{P.me=(P.me||[]).concat([[TK,kg,tag]]);lsSet('duo-poids',P);try{const dt=ls('duo-diet-v3');if(dt&&dt.prof&&dt.prof.me){dt.prof.me.kg=Math.round(bw('me')*10)/10;lsSet('duo-diet-v3',dt)}}catch(e){}close();render();drawAll();writeSum();toast('Pesée enregistrée')}}
 $('#weighBtn').onclick=openWeigh;
 function openBadges(BD){const cats=[...new Set(BD.map(b=>b.c))];
  sheet(`<h3>Tous les succès</h3><p>${BD.filter(b=>b.on).length} débloqués sur ${BD.length}. Les « ? » sont des succès secrets : ils se débloquent par surprise.</p>${cats.map(c=>`<div class="subh">${c}</div><div class="bgrid">${BD.filter(b=>b.c===c).map(b=>b.secret&&!b.on?`<div class="badge"><div class="o">?</div>Secret</div>`:`<div class="badge ${b.on?'on':''}"><div class="o">${esc(b.i)}</div>${esc(b.n)}<div style="font-size:9.5px;margin-top:3px;color:${b.on?'var(--a)':'var(--mu2)'}">🎁 ${esc(b.r)}</div></div>`).join('')}</div>`).join('')}<p style="margin-top:14px">Les défis entre vous deux arrivent dans une prochaine version.</p>`,true)}
@@ -1087,7 +1091,15 @@ const mixC=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(
 let READY=false;
 function setCol(c){COL=c;const r=document.documentElement.style;r.setProperty('--a',c);r.setProperty('--a-lt',mixC(c,'#ffffff',.5));r.setProperty('--a-dk',mixC(c,'#000000',.5));r.setProperty('--a-mid',mixC(c,'#ffffff',.22));r.setProperty('--a-dim',mixC(c,'#2b2b2e',.62));if(READY){render();drawAll()}try{localStorage.setItem('duo-col',c)}catch(e){}$$('.chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===c))}
 $$('.chip').forEach(b=>b.onclick=()=>setCol(b.dataset.c));setCol(COL);
-render();drawAll();READY=true;
+/* résumé lu par l'Accueil : rank, flamme, nuit, pas, poids (recalculé à chaque ouverture de Data) */
+function writeSum(){try{const out={t:Date.now(),d:TK,demo,hl:(localStorage.getItem('duo-hist')||'').length};
+ for(const w of ['me','bro']){const rk=w===who?RK:rankSim(w),v=lvl(rk.L),st=dailyStreak(w),ni=SL[w].findIndex(x=>x.d===TK),ns=ni>=0?nightScore(w,ni):null,n=ni>=0?SL[w][ni]:null,
+   stp=ST[w].filter(x=>x[0]===TK).map(x=>x[1]),pw=(P[w]||[]).filter(x=>x[0]===TK),pa=(P[w]||[]);
+   out[w]={placed:rk.placed,L:rk.L,rr:rk.rr,n:v.n,div:v.d,c:v.c,img:v.img.replace('../',''),next:rk.L<MAXL?lname(rk.L+1):'',mult:Math.round(rk.mult*10)/10,nextMax:rk.nextMax,k:rk.ev.filter(e=>e.type==='placement-en-cours').length,
+    streak:st.n,meals:st.meals,sleep:n?{score:ns.score,min:slept(n),demo:SLDEMO}:null,steps:stp.length?Math.max(...stp):0,stepGoal:STEPGOAL[w],stepsDemo:STDEMO,
+    kg:pw.length?pw[pw.length-1][1]:null,kgLast:pa.length?pa[pa.length-1][1]:PROF[w].kg,kgStart:pa.length?pa[0][1]:PROF[w].kg,target:PROF[w].target,goal:PROF[w].goal}}
+ localStorage.setItem('duo-sum',JSON.stringify(out))}catch(e){console.warn('duo-sum',e)}}
+render();drawAll();READY=true;writeSum();
 }
 </script>
 <script src="../duo-app.js" defer></script>
