@@ -127,6 +127,16 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .mini .pw b{display:block;font-size:16px;font-weight:900;color:var(--w);letter-spacing:-.01em}
 .mini .ok{height:36px;padding:0 11px;border-radius:12px;background:var(--a);color:var(--ink);font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;flex:none}
 .mini .ok svg{width:15px;height:15px}
+.mini .stp{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:40px;border-radius:12px;background:#141416;padding:0 3px}
+.mini .stp button{width:34px;height:34px;border-radius:10px;background:#232327;color:var(--w);font-size:20px;font-weight:700;display:grid;place-items:center;flex:none}
+.mini .stp div{flex:1;text-align:center;white-space:nowrap;line-height:1}
+.mini .stp div b{font-size:17px;font-weight:900;color:var(--w)}
+.mini .stp div small{font-size:12px;color:var(--w2);font-weight:600}
+.mini .stp div b.ed{color:var(--a)}
+.mini .ok.ic{width:44px;padding:0;justify-content:center;height:40px}
+.mini .ok.ic svg{width:20px;height:20px}
+.mini .nx{flex:1;min-width:0;height:40px;border-radius:12px;background:var(--a);color:var(--ink);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap;overflow:hidden}
+.mini .nx em{color:var(--ink);font-size:13px;overflow:hidden;text-overflow:ellipsis}
 .mini .fd{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--w2);flex:none}
 .mini .fd svg{width:18px;height:18px;transition:transform .2s}
 .mini.fold .fd svg{transform:rotate(180deg)}
@@ -431,11 +441,18 @@ const chevFold='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const okIc='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 let fold=localStorage.getItem('duo-live-fold')==='1';
 const kgS=w=>(Math.round(w*10)/10).toString().replace('.',',');
+let wEd=null;/* {key,w} : poids modifié ici avant de valider */
+function nextEx(k){const L=LIVE.list;for(let j=1;j<=L.length;j++){const x=(k+j)%L.length;if(nextSet(L[x])>=0)return x}return -1}
 function liveBar(){const L=LIVE.list,k=curEx(),e=L[k],i=nextSet(e),all=L.every(x=>nextSet(x)<0),rs=REST[e.n]||e.rest||120,v=i>=0?e.sets[i]:null;
+ const key=k+','+i;if(wEd&&wEd.key!==key)wEd=null;const w=wEd?wEd.w:v&&v.w;
  const tmr=`<button class="tmr${restT>0?' on':''}" id="tmr" aria-label="${restT>0?'Arrêter le repos':'Lancer le repos'}">${restT>0?`<span class="rg" id="rrg">${ring([[restT/restMax,'var(--a)',0]],{w:14})}</span>`:clock}<b class="n" id="rt">${mmss(restT>0?restT:rs)}</b></button>`;
- const head=all?'<b>Séance terminée</b>':`<b>${e.n}</b> · ${i>=0?`série ${i+1}/${e.s}`:'fini'}`;
- return`<div class="mini${fold?' fold':''}"><div class="r1"><i></i><span>${head}</span>${fold?tmr:''}<button class="fd" id="fd" aria-label="${fold?'Déplier la séance':'Replier la séance'}">${chevFold}</button></div>
- ${fold?'':`<div class="r2">${v?`<div class="pw">Proposé<b>${kgS(v.w)} kg × ${v.r}</b></div><button class="ok" id="okset">${okIc}Valider</button>`:`<div class="pw">${all?'Toutes les séries sont faites':'Exercice fini'}</div>`}${tmr}<u id="full" role="button" tabindex="0">Ouvrir</u></div>`}</div>`}
+ const head=all?'<b>Séance terminée</b>':`<b>${e.n}</b> · ${i>=0?`série ${i+1}/${e.s}`:'terminé'}`;
+ const nx=i<0&&!all?nextEx(k):-1;
+ const r2=v?`<div class="stp"><button id="wm" aria-label="Moins lourd">−</button><div><b class="${wEd?'ed':''}">${kgS(w)}</b><small> kg × ${v.r}</small></div><button id="wp" aria-label="Plus lourd">+</button></div><button class="ok ic" id="okset" aria-label="Valider la série">${okIc}</button>`
+  :nx>=0?`<button class="nx" id="nxex" data-k="${nx}">Exercice suivant · <em>${L[nx].n}</em></button>`
+  :`<div class="pw">${all?'Toutes les séries sont faites':'Exercice terminé'}</div>`;
+ return`<div class="mini${fold?' fold':''}"><div class="r1"><i></i><span>${head}</span>${tmr}<button class="fd" id="fd" aria-label="${fold?'Déplier la séance':'Replier la séance'}">${chevFold}</button></div>
+ ${fold?'':`<div class="r2">${r2}<u id="full" role="button" tabindex="0">Ouvrir</u></div>`}</div>`}
 function startRest(sec){restMax=sec;restT=sec;restEnd=Date.now()+sec*1000;clearInterval(restIv);restIv=setInterval(tick,250);
  const e=LIVE&&LIVE.list[curEx()];if(e)lsSet('duo-rest-last',{n:e.n,rest:sec})}
 function tick(){const t=Math.max(0,Math.ceil((restEnd-Date.now())/1000));if(t===restT)return;restT=t;
@@ -552,9 +569,13 @@ V.onclick=e=>{const t=e.target;
  if(t.closest('#lw')||t.closest('#roBack')){who=mine()?'bro':'me';try{localStorage.setItem('duo-who',who)}catch(_){}vib(15);render();const l=$('#lw');l.classList.add('hop');V.scrollTo({top:0,behavior:'smooth'});toast(mine()?'Retour sur ton accueil':'Tu regardes l\'accueil de Maxime');return}
  if(t.closest('#fd')){fold=!fold;try{localStorage.setItem('duo-live-fold',fold?'1':'0')}catch(_){}vib(8);render();return}
  if(t.closest('#full')){const k=curEx();if(LIVE&&k>=0)lsSet('duo-cmd',{op:'open',type:LIVE.type,k,t:Date.now()});go('seances');return}
- if(t.closest('#okset')){const k=curEx(),e=LIVE.list[k],i=nextSet(e);if(i<0)return;const v=e.sets[i];
-  lsSet('duo-cmd',{op:'set',type:LIVE.type,k,i,w:v.w,r:v.r,t:Date.now()});v.done=true;vib(12);
-  toast(`${e.n} · série ${i+1} validée`);startRest(REST[e.n]||e.rest||120);render();return}
+ const wb=t.closest('#wm')||t.closest('#wp');if(wb){const k=curEx(),e=LIVE.list[k],i=nextSet(e);if(i<0)return;const st=e.inc||2.5,cur=wEd?wEd.w:e.sets[i].w;
+  wEd={key:k+','+i,w:Math.max(0,Math.round((cur+(wb.id==='wp'?st:-st))*100)/100)};if(wEd.w===e.sets[i].w)wEd=null;vib(8);render();return}
+ const nb=t.closest('#nxex');if(nb){const k=+nb.dataset.k;lsSet('duo-cmd',{op:'open',type:LIVE.type,k,t:Date.now()});LIVE.cur=k;vib(12);render();return}
+ if(t.closest('#okset')){const k=curEx(),e=LIVE.list[k],i=nextSet(e);if(i<0)return;const v=e.sets[i],w=wEd?wEd.w:v.w;
+  lsSet('duo-cmd',{op:'set',type:LIVE.type,k,i,w,r:v.r,t:Date.now()});v.w=w;v.done=true;wEd=null;vib(12);
+  for(let j=i+1;j<e.sets.length;j++)if(!e.sets[j].done&&e.sets[j].w<w)e.sets[j].w=w;
+  toast(nextSet(e)>=0?`Série ${i+1} validée · ${kgS(w)} kg`:`${e.n} terminé`);startRest(REST[e.n]||e.rest||120);render();return}
  if(t.closest('#tmr')){if(restT>0){clearInterval(restIv);restT=0;render()}else{const e=LIVE.list[curEx()];startRest(REST[e.n]||e.rest||120);render()}return}
  const rs=t.closest('[data-rs]');if(rs){setRest(+rs.dataset.rs);return}
  if(t.closest('#launch')){if(REC&&REC.type)lsSet('duo-cmd',{op:'start',type:REC.type,t:Date.now()});go('seances');return}

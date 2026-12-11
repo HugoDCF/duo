@@ -870,7 +870,7 @@ function refreshAny(k){const on=document.querySelector('.pane.on');if(!on)return
 addEventListener('storage',e=>{if(e.key!=='duo-cmd'||!e.newValue)return;let c=null;try{c=JSON.parse(e.newValue)}catch(_){}if(!c)return;
  if(c.op==='start'&&!S.running&&EX[c.type]){S.type=c.type;accent();startRun();pushLive();return}
  if(c.op==='open'&&S.running&&c.type===S.type&&EX[S.type][c.k]){openEx(c.k);pushLive();return}
- if(c.op==='set'&&S.running&&c.type===S.type&&EX[S.type][c.k]){L(c.k,'me')[c.i]={w:c.w,r:c.r,done:true};refreshAny(c.k);pushLive()}});
+ if(c.op==='set'&&S.running&&c.type===S.type&&EX[S.type][c.k]){L(c.k,'me')[c.i]={w:c.w,r:c.r,done:true};for(let j=c.i+1;j<EX[S.type][c.k].s;j++){const x=L(c.k,'me')[j];if(!x){const v=setOf(c.k,j,'me');L(c.k,'me')[j]={w:c.w,r:v.r,done:false}}else if(!x.done)x.w=c.w}refreshAny(c.k);pushLive()}});
 </script>
 </body>
 </html>
