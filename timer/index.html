@@ -379,6 +379,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 </div>
 
 <script>
+const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 const IMG={"neutre": "../img/0c524daabce0.png", "souleve": "../img/bab847264c2a.png", "encourage": "../img/628f2cbd6f6f.png", "epuises": "../img/fd283fa05781.png", "joie": "../img/516ab805c567.png", "dodo": "../img/b07fe47b7f5b.png", "retard": "../img/6c7e96a82c46.png"};
 const $=s=>document.querySelector(s);
 const C=2*Math.PI*118;
@@ -395,8 +396,8 @@ const PROG=[
 ];
 /* Données simulées : chacun son timer, son exercice, ses repos de la séance. */
 const P={
- me:{name:'Hugo',short:'Toi',ini:'H',ex:0,set:2,st:'idle',t0:0,why:null,hist:[{ex:0,s:1,real:208,tg:150}]},
- bro:{name:'Maxime',short:'Maxime',ini:'M',ex:2,set:1,st:'idle',t0:0,why:null,hist:[]}
+ me:{name:N_ME,short:'Toi',ini:N_ME[0],ex:0,set:2,st:'idle',t0:0,why:null,hist:[{ex:0,s:1,real:208,tg:150}]},
+ bro:{name:N_BRO,short:N_BRO,ini:N_BRO[0],ex:2,set:1,st:'idle',t0:0,why:null,hist:[]}
 };
 const saveRest=()=>{try{const m=JSON.parse(localStorage.getItem('duo-rest')||'{}');PROG.forEach(e=>m[e.n]=e.rest);localStorage.setItem('duo-rest',JSON.stringify(m))}catch(e){}};
 (()=>{try{const m=JSON.parse(localStorage.getItem('duo-rest')||'{}');PROG.forEach(e=>{if(m[e.n])e.rest=m[e.n]})}catch(e){}})();
@@ -653,7 +654,7 @@ $('#setBtn').onclick=()=>sheet(true);$('#sOk').onclick=()=>sheet(false);$('#scri
 
 /* ---------- démo ---------- */
 $('#dMe').onclick=()=>propose('me');
-$('#dBro').onclick=()=>{if(P.bro.st!=='idle')endRest('bro');startRest('bro',false);toast('Maxime a lancé son repos')};
+$('#dBro').onclick=()=>{if(P.bro.st!=='idle')endRest('bro');startRest('bro',false);toast(N_BRO+' a lancé son repos')};
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 const COLORS=['#c8f04a','#ffe600','#ff8a1f','#ff3b4e','#ff2fb4','#a24bff','#2f8bff','#19e6ff'];
 let COL=(()=>{try{return localStorage.getItem('duo-col')||'#c8f04a'}catch(e){return '#c8f04a'}})();

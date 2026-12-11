@@ -480,6 +480,7 @@ input{-webkit-user-select:text;user-select:text}
 </div>
 
 <script>
+const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 const IMG={"joie": "../img/516ab805c567.png", "encourage": "../img/628f2cbd6f6f.png", "trophee": "../img/807ba70d2712.png"};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const r0=n=>Math.round(n),r1=n=>Math.round(n*10)/10;
@@ -538,6 +539,7 @@ const SUPS=[['crea','Créatine 5 g'],['whey','Whey'],['omega','Oméga-3']];
 
 /* Profils et objectifs (valeurs d'exemple, réglables) */
 const PROF0={me:{name:'Hugo',goal:'masse',kg:70,cm:178,age:21,sex:'h',act:1.55,split:'pdj',cap:.35},bro:{name:'Maxime',goal:'seche',kg:88,cm:185,age:22,sex:'h',act:1.55,split:'equi',cap:.35}};
+if(DUO_MX)[PROF0.me,PROF0.bro]=[PROF0.bro,PROF0.me];
 const GOALS={masse:['Prise de masse',+300,2],seche:['Sèche',-450,2.2],recompo:['Recompo',0,2]};
 function targets(pr){
  const bmr=10*pr.kg+6.25*pr.cm-5*pr.age+(pr.sex==='h'?5:-161),[,dk,pk]=GOALS[pr.goal],k=Math.round((bmr*pr.act+dk)/50)*50,p=Math.round(pr.kg*pk/5)*5,l=Math.round(pr.kg*.9/5)*5,g=Math.max(0,Math.round((k-p*4-l*9)/4/5)*5);
@@ -548,7 +550,9 @@ function targets(pr){
 const LS='duo-diet-v3';
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let S=(()=>{try{return JSON.parse(localStorage.getItem(LS))||null}catch(e){return null}})();
-function fresh(){S={prof:structuredClone(PROF0),fav:structuredClone(FAV0),rec:{me:[],bro:[]},days:{me:{},bro:{}}};const t=iso(new Date()),D=S.days,c=(a,b)=>({...a,q:a.q});
+function fresh(){S={prof:structuredClone(PROF0),fav:structuredClone(FAV0),rec:{me:[],bro:[]},days:{me:{},bro:{}}};
+ /* compte synchronisé : pas de journées d'exemple (elles partiraient sur le serveur) */
+ if(localStorage.getItem('duo-me'))return;const t=iso(new Date()),D=S.days,c=(a,b)=>({...a,q:a.q});
  D.me[t]={m:{pdj:[FAV0.me[2]],midi:[],col:[],soir:[]},w:3,s:{crea:1}};
  D.bro[t]={m:{pdj:[FAV0.bro[3]],midi:[FAV0.bro[1]],col:[FAV0.bro[0]],soir:[]},w:6,s:{crea:1,whey:1,omega:1}};
  for(let i=1;i<=6;i++){const d=new Date();d.setDate(d.getDate()-i);const k=iso(d);
@@ -583,7 +587,7 @@ const STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function render(){
  const pr=S.prof[who],T=dayT(who),d=day(),t=sum(d),mine=who==='me';
  $('#app').classList.toggle('bro',!mine);
- const lw=$('#lw');lw.classList.toggle('bro',!mine);lw.setAttribute('aria-label',mine?'Voir la diet de Maxime':'Revenir sur ta diet');
+ const lw=$('#lw');lw.classList.toggle('bro',!mine);lw.setAttribute('aria-label',mine?'Voir la diet de '+S.prof.bro.name:'Revenir sur ta diet');
  $('#ro').innerHTML=`<span>Tu regardes la diet de ${pr.name}</span><button id="roBack">Revenir sur la mienne</button>`;$('#roBack').onclick=()=>$('#lw').click();
  $('#dLbl').textContent=off===0?'Aujourd’hui':off===-1?'Hier':new Date(dkey()).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
  $('#dNext').disabled=off>=0;
@@ -628,7 +632,7 @@ function render(){
  $('#glasses').innerHTML=Array.from({length:Math.min(15,nG)},(_,i)=>`<button class="${i<d.w?'on':''}" data-w="${i}" aria-label="${i+1} verre${i?'s':''}"></button>`).join('');
  $('#sup').innerHTML=SUPS.map(([k,n])=>`<button class="${d.s[k]?'on':''}" data-s="${k}"><i></i>${n}</button>`).join('');
  const st=k=>{let n=0;const T2=targets(S.prof[k]);for(let i=sum(day(k,iso(new Date()))).p<T2.p?1:0;i<60;i++){const dd=new Date();dd.setDate(dd.getDate()-i);const v=S.days[k][iso(dd)];if(v&&sum(v).p>=T2.p*.95)n++;else break}return n};
- $('#streak').innerHTML=`🔥 Protéines tenues <b>${st(who)} j</b> d’affilée · ${mine?'Maxime':'Hugo'} ${st(mine?'bro':'me')} j`;
+ $('#streak').innerHTML=`🔥 Protéines tenues <b>${st(who)} j</b> d’affilée · ${S.prof[mine?'bro':'me'].name} ${st(mine?'bro':'me')} j`;
  bind();
 }
 function wkRender(T,mine){const W=weekInfo(),B=W.T,L=['L','M','M','J','V','S','D'];
@@ -647,7 +651,7 @@ function bind(){
  $$('[data-day]').forEach(b=>b.onclick=()=>{const a=new Date(b.dataset.day+'T12:00'),t=new Date();t.setHours(12,0,0,0);off=Math.round((a-t)/864e5);open={};render()});
  $$('[data-o]').forEach(b=>b.onclick=()=>{open[b.dataset.o]=!open[b.dataset.o];render()});
  $$('[data-fo]').forEach(b=>b.onclick=()=>{focus=b.dataset.fo;render()});
- if(who!=='me'){$$('[data-w],[data-s]').forEach(b=>b.onclick=()=>toast('Seul Maxime peut remplir sa diet'));return}
+ if(who!=='me'){$$('[data-w],[data-s]').forEach(b=>b.onclick=()=>toast('Seul '+S.prof.bro.name+' peut remplir sa diet'));return}
  $$('[data-a]').forEach(b=>b.onclick=()=>addSheet(b.dataset.a));
  $$('[data-sk]').forEach(b=>b.onclick=()=>{const d=day(),k=b.dataset.sk;d.skip??={};d.skip[k]=!d.skip[k];save();render();toast(d.skip[k]?'Repas sauté : son quota est réparti sur la suite':'Repas remis au programme')});
  $$('[data-ed]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.ed.split(':');editItem(k,+i)});

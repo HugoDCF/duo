@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DuO · Compte</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--a:#c8f04a;--bg:#050505;--w:#f2f2f0;--w2:#c9cac6;--mu:#8a8d86;--ln:rgba(255,255,255,.08);--c1:#121213;--c2:#18181a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{color:var(--w);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center}
+button,input{font:inherit;color:inherit;border:0;background:none}
+.app{width:100%;max-width:440px;min-height:100%;padding:calc(36px + var(--st)) 22px calc(28px + var(--sb));display:flex;flex-direction:column;position:relative;overflow:hidden}
+.glow{position:absolute;left:50%;top:-120px;width:520px;height:420px;translate:-50% 0;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 22%,transparent),transparent);pointer-events:none}
+.logo{width:150px;height:auto;position:relative;align-self:flex-start;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--a) 35%,transparent))}
+h1{margin:22px 0 6px;font-size:26px;letter-spacing:-.03em;line-height:1.15}
+p.l{margin:0;color:var(--mu);font-size:14px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}
+.who button{height:112px;border-radius:24px;background:var(--c1);border:1.5px solid var(--ln);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:14px 16px;cursor:pointer;transition:border-color .2s,background .2s}
+.who .av{width:40px;height:40px;border-radius:99px;display:grid;place-items:center;background:var(--c2);font-weight:900;font-size:17px}
+.who b{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.who button[aria-pressed=true]{border-color:var(--a);background:color-mix(in srgb,var(--a) 9%,var(--c1))}
+.who button[aria-pressed=true] .av{background:var(--a);color:#050505}
+.code{margin-top:22px}
+.code label{display:block;font-size:12px;font-weight:800;color:var(--w2);letter-spacing:.05em;text-transform:uppercase;margin:0 4px 8px}
+.code input{width:100%;height:58px;border-radius:18px;background:var(--c1);border:1.5px solid var(--ln);padding:0 18px;font-size:22px;font-weight:700;letter-spacing:.3em;outline:none}
+.code input:focus{border-color:var(--a)}
+.code small{display:block;margin:8px 4px 0;color:var(--mu);font-size:12.5px}
+.tabs{display:flex;gap:6px;margin-top:22px;background:var(--c1);border-radius:99px;padding:4px}
+.tabs button{flex:1;height:40px;border-radius:99px;font-weight:700;font-size:14px;color:var(--mu);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--c2);color:var(--w)}
+.go{margin-top:18px;height:58px;border-radius:99px;background:var(--a);color:#050505;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 0 30px -6px var(--a)}
+.go:disabled{opacity:.35;box-shadow:none}
+.err{min-height:22px;margin-top:12px;color:#ff6b6b;font-size:13.5px;font-weight:600;text-align:center}
+.foot{margin-top:auto;padding-top:20px;color:var(--mu);font-size:12.5px;display:grid;gap:8px}
+.foot div{display:flex;gap:10px;align-items:flex-start}
+.foot svg{flex:none;width:16px;height:16px;margin-top:1px;color:var(--a)}
+.skip{margin-top:6px;color:var(--mu);font-size:13px;text-decoration:underline;cursor:pointer;align-self:center}
+</style></head><body>
+<div class="app"><div class="glow"></div>
+ <img class="logo" src="../login/duo-logo-mascotte.png" alt="DuO">
+ <h1>Ton compte DuO</h1>
+ <p class="l">Une fois connecté, Maxime et Hugo voient les progrès de l’autre en direct, et le duel compte pour de vrai.</p>
+ <div class="who" id="who"><button data-p="hugo" aria-pressed="false"><span class="av">H</span><b>Hugo</b></button><button data-p="maxime" aria-pressed="false"><span class="av">M</span><b>Maxime</b></button></div>
+ <div class="tabs" id="mode"><button data-m="new" aria-pressed="true">Première fois</button><button data-m="old" aria-pressed="false">J’ai déjà un compte</button></div>
+ <div class="code"><label for="c">Ton code secret</label><input id="c" type="password" inputmode="numeric" autocomplete="current-password" maxlength="20" placeholder="••••••"><small id="hint">Choisis 6 chiffres ou plus. Il te servira si tu changes de téléphone.</small></div>
+ <button class="go" id="go" disabled>Créer mon compte</button>
+ <div class="err" id="err" role="alert"></div>
+ <div class="foot">
+  <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Tu ne te connectes qu’une fois : le téléphone s’en souvient.</span></div>
+  <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Sans réseau à la salle, l’app marche pareil et envoie tout au retour du réseau.</span></div>
+  <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Seuls vos deux comptes peuvent lire vos données.</span></div>
+ </div>
+ <button class="skip" id="skip">Plus tard</button>
+</div>
+<script>
+(()=>{const $=s=>document.querySelector(s);let who=null,mode='new',busy=false;
+const S=(()=>{try{return parent!==window&&parent.duoSync}catch(e){return null}})();
+const prev=(()=>{try{return localStorage.getItem('duo-me')}catch(e){return null}})();
+if(prev){pick(prev);setMode('old')}
+function pick(p){who=p;document.querySelectorAll('#who button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));upd()}
+function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ $('#go').textContent=m==='new'?'Créer mon compte':'Me connecter';$('#hint').textContent=m==='new'?'Choisis 6 chiffres ou plus. Il te servira si tu changes de téléphone.':'Le code choisi à la création du compte.';upd()}
+function upd(){$('#go').disabled=busy||!who||$('#c').value.length<6;$('#err').textContent=''}
+$('#who').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.p)};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+$('#c').oninput=upd;
+$('#c').onkeydown=e=>{if(e.key==='Enter'&&!$('#go').disabled)$('#go').click()};
+$('#go').onclick=async()=>{if(!S){$('#err').textContent='Ouvre l’app DuO depuis l’écran d’accueil';return}
+ busy=true;upd();$('#go').textContent='Connexion…';
+ try{await S.login(who,$('#c').value,mode==='new');try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}parent.duoAccountDone&&parent.duoAccountDone()}
+ catch(e){busy=false;setMode(mode);$('#err').textContent=e.message||'Erreur, réessaie'}};
+$('#skip').onclick=()=>{try{sessionStorage.setItem('duo-acct-later','1')}catch(e){}parent.duoAccountDone&&parent.duoAccountDone(true)};
+})();
+</script>
+</body></html>

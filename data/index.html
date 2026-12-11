@@ -454,7 +454,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
  <div class="homei" aria-hidden="true"></div>
 </div>
 
+<script src="../duo-duel.js"></script>
 <script>
+const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const sp=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
@@ -478,9 +480,9 @@ const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let rnd=11;const R=()=>(rnd=(rnd*16807)%2147483647)/2147483647;
 const TODAY=new Date();TODAY.setHours(0,0,0,0);const TK=iso(TODAY);
-const NAMES={me:'Hugo',bro:'Maxime'};
+const NAMES={me:N_ME,bro:N_BRO};
 const MIN=2;                       /* séances minimum par semaine, réglable (3 bientôt) */
-const STEPGOAL={me:8000,bro:10000}; /* modifiable par personne */
+const STEPGOAL=DUO_MX?{me:10000,bro:8000}:{me:8000,bro:10000}; /* modifiable par personne */
 const BONUS=[0,5,12,20,30];        /* séances au-delà du minimum : +1, +2, +3, +4 */
 
 /* 10 rangs en matières × 3 divisions ; Météorite = rang ultime */
@@ -537,6 +539,7 @@ let M=ls('duo-mens')||{me:[{d:iso(addD(TODAY,-86)),cou:36.5,epaules:112,poitrine
  bro:[{d:iso(addD(TODAY,-80)),cou:40,epaules:120,poitrine:104,bras:35,taille:94,cuisse:60,mollet:39},{d:iso(addD(TODAY,-30)),cou:39.8,epaules:120,poitrine:103.5,bras:35.2,taille:92,cuisse:59.5,mollet:39},{d:iso(addD(TODAY,-5)),cou:39.5,epaules:120.5,poitrine:103,bras:35.5,taille:90.5,cuisse:59,mollet:38.8}]};
 const D=ls('duo-diet-v3');
 const PROF={me:{name:'Hugo',kg:70,cm:178,age:21,sex:'h',goal:'masse',target:75,since:'2026-11-29'},bro:{name:'Maxime',kg:88,cm:185,age:22,sex:'h',goal:'seche',target:82,since:'2026-11-29'}};
+if(DUO_MX)[PROF.me,PROF.bro]=[PROF.bro,PROF.me];
 if(D&&D.prof)for(const w in PROF)Object.assign(PROF[w],D.prof[w]||{});
 const PK={masse:2,seche:2.2,recompo:2},ADJ={masse:300,seche:-450,recompo:0};
 
@@ -575,6 +578,9 @@ function exPts(v,hist,rec,adj){if(hist.length<2)return null;const mn=avg(hist),f
 /* montée accélérée (MMR caché) : tant que le rank affiché est sous le vrai niveau de force, les gains sont multipliés (jusqu'à ×2) et les pertes divisées ; au-dessus, l'inverse (×0,8) */
 const boost=(L,f)=>f>L?Math.min(2,1+(f-L)*.25):L>f+2?.8:1;
 function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best={},seen={},ev=[];let L=0,rr=0,shield=0,placed=false,forceL=0;
+ /* duels terminés avec l'autre (synchro) : points gagnés, ou −20 chacun si personne n'a réussi */
+ const DU=(window.DuoDuel&&localStorage.getItem('duo-me')?DuoDuel.ledgerFor(w):[]).sort((a,b)=>a.d.localeCompare(b.d));let di=0;
+ const duels=(upTo,incl)=>{while(di<DU.length&&(incl?DU[di].d<=upTo:DU[di].d<upTo)){const e=DU[di++],info={n:e.duel.title,won:e.won,expired:e.duel.status==='expired'};if(placed)apply(e.d,e.delta,'duel',info);else{bank+=e.delta;ev.push({d:e.d,delta:e.delta,type:'duel',L:0,rr:0,note:'banque',...info})}}};let bank=0;
  const apply=(d,delta,type,info)=>{rr+=delta;let note='';
   while(rr>=100&&L<MAXL){L++;rr=Math.max(10,rr-100);note='promo';if(L%3===0)shield=2}
   if(L>=MAXL)rr=Math.min(rr,100);
@@ -583,13 +589,13 @@ function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best=
  let wk=ss.length?monday(pd(ss[0].d)):monday(TODAY);
  const closeWeeks=upTo=>{while(addD(wk,7)<=upTo){const a=iso(wk),b=iso(addD(wk,6)),n=ss.filter(s=>s.d>=a&&s.d<=b).length;
   if(placed){const miss=MIN-n;if(miss>=2)apply(b,-30,'semaine',{n});else if(miss===1)apply(b,-10,'semaine',{n});else if(n>MIN)apply(b,BONUS[Math.min(4,n-MIN)],'semaine',{n})}wk=addD(wk,7)}};
- ss.forEach((s,i)=>{closeWeeks(pd(s.d));const prevN=nightOf(w,s.d),shortN=prevN&&slept(prevN)<360,parts=[];
+ ss.forEach((s,i)=>{duels(s.d);closeWeeks(pd(s.d));const prevN=nightOf(w,s.d),shortN=prevN&&slept(prevN)<360,parts=[];
   for(const n in s.ex){const v=sBest(s,n),adj=shortN?(EXG[n]==='jambes'?.966:.984):1,h=(seen[n]||[]).slice(-4),r=exPts(v,h,best[n]||0,adj);if(r)parts.push({n,v,...r});(seen[n]=seen[n]||[]).push(v);best[n]=Math.max(best[n]||0,v)}
   forceL=f2L(strengthLevel(w,best));
-  if(!placed){if(i===2){placed=true;L=Math.min(MAXL-1,forceL);rr=50;ev.push({d:s.d,delta:0,type:'placement',L,rr,s,parts})}else ev.push({d:s.d,delta:0,type:'placement-en-cours',L:0,rr:0,s,parts,k:i+1});return}
+  if(!placed){if(i===2){placed=true;L=Math.min(MAXL-1,forceL);rr=clamp(50+bank,0,99);ev.push({d:s.d,delta:0,type:'placement',L,rr,s,parts})}else ev.push({d:s.d,delta:0,type:'placement-en-cours',L:0,rr:0,s,parts,k:i+1});return}
   let raw=parts.length?avg(parts.map(p=>p.p)):0;const conv=boost(L,forceL);raw=raw>=0?raw*conv:raw/conv;
   apply(s.d,clamp(Math.round(raw),-20,Math.round(35*Math.max(1,conv))),'seance',{s,parts,shortN,conv,pr:parts.filter(p=>p.v>p.rec*1.005&&p.rec).length})});
- closeWeeks(TODAY);
+ closeWeeks(TODAY);duels(TK,1);
  const mult=boost(L,forceL);
  return{L,rr,shield,ev,best,placed,forceL,mult,nextMax:placed?Math.round(15*Math.max(1,mult)):0}}
 /* les 4 piliers (indice DuO caché) */
@@ -606,10 +612,10 @@ const FLAME='<svg viewBox="0 0 24 24" class="fsvg"><defs><linearGradient id="flg
 /* duo-open {me:[iso…]} est écrit à chaque ouverture ; une journée compte si l'app est ouverte ET 3 repas notés dans Diet */
 function mealsOn(w,d){if(D&&D.days&&D.days[w]&&D.days[w][d])return Object.values(D.days[w][d].m||{}).filter(a=>a&&a.length).length;return null}
 function dailyStreak(w){const OP=ls('duo-open')||{},map={};let rr=w==='me'?41:7;const Rr=()=>(rr=(rr*16807)%2147483647)/2147483647;
- const valid=d=>{const m=mealsOn(w,d);if(m!=null)return(OP[w]||[]).includes(d)||demo?m>=3:false;return D&&D.days&&D.days[w]?false:Rr()>(w==='me'?.05:.16)};
+ const valid=d=>{const m=mealsOn(w,d);if(m!=null)return(OP[w]||[]).includes(d)||demo?m>=3:false;return(D&&D.days&&D.days[w])||localStorage.getItem('duo-me')?false:Rr()>(w==='me'?.05:.16)};
  const days=[];for(let i=120;i>=1;i--)days.push(iso(addD(TODAY,-i)));
  let n=0,best=0,gelWeek=null;days.forEach(d=>{const wk=iso(monday(pd(d)));if(valid(d)){n++;map[d]='ok'}else if(n>0&&gelWeek!==wk){gelWeek=wk;map[d]='gel'}else{n=0;map[d]='ko'}best=Math.max(best,n)});
- const meals=mealsOn(w,TK)??(w==='me'?2:3);if(meals>=3){n++;map[TK]='ok';best=Math.max(best,n)}
+ const meals=mealsOn(w,TK)??(localStorage.getItem('duo-me')?0:w==='me'?2:3);if(meals>=3){n++;map[TK]='ok';best=Math.max(best,n)}
  const gel=gelWeek===iso(monday(TODAY))?0:1;return{n,best,gel,map,meals}}
 function nightScore(w,i){const n=SL[w][i],need=sleepNeed(w,i),sl=slept(n),hrs=Math.min(100,Math.round(sl/need*100)),l7=SL[w].slice(Math.max(0,i-6),i+1),bm=avg(l7.map(x=>x.bed)),wm=avg(l7.map(x=>x.wake));
  const reg=Math.max(0,Math.round(100-(avg(l7.map(x=>Math.abs(x.bed-bm)))+avg(l7.map(x=>Math.abs(x.wake-wm))))*.6)),eff=Math.round(sl/(n.wake-n.bed)*100),lat=n.lat;
@@ -657,7 +663,7 @@ function nsf(n){const inBed=n.wake-n.bed,eff=slept(n)/inBed*100,c=[
 function render(){
  const mine=who==='me',w=who;RK=rankSim(w);PR=pillars(w,RK);
  $('#app').classList.toggle('bro',!mine);$('#lw').classList.toggle('bro',!mine);
- $('#lw').setAttribute('aria-label',mine?'Voir les stats de Maxime':'Revenir sur tes stats');
+ $('#lw').setAttribute('aria-label',mine?'Voir les stats de '+N_BRO:'Revenir sur tes stats');
  $('#ro').innerHTML=`<span>Tu regardes les stats de ${NAMES[w]}</span><button id="roBack">Revenir</button>`;$('#roBack').onclick=()=>$('#lw').click();
  $('#measBtn').style.visibility=mine?'':'hidden';$('#weighBtn').style.visibility=mine?'':'hidden';
 
@@ -667,13 +673,13 @@ function render(){
  $('#rank').innerHTML=RK.placed?`<div class="hex">${octBadge(RK.L,118)}</div><div><div class="lb">Rank</div><h2>${v.n}${v.d?' '+v.d:''}</h2>
   <div class="rr"><span><b class="n">${RK.rr}</b> / 100 pts</span><span>${RK.L<MAXL?'→ '+lname(RK.L+1):'Sommet'}</span></div><div class="bar" style="--rc:${v.c}"><i style="width:${Math.max(3,RK.rr)}%"></i><u style="left:${Math.max(3,RK.rr)}%;width:${Math.min(100-RK.rr,RK.nextMax)}%"></u></div>
   <div class="last">${RK.mult>1?`<span class="pill up">Montée accélérée ×${String(Math.round(RK.mult*10)/10).replace('.',',')}</span>`:''}${lastS?`<span class="pill ${lastS.delta>=0?'up':'dn'}">${lastS.delta>=0?ARR.u:ARR.d}${sgi(lastS.delta)} dernière séance</span>`:''}${RK.L%3===0&&RK.shield?`<span class="pill">🛡 ${RK.shield} bouclier${RK.shield>1?'s':''}</span>`:''}<span class="pill">Indice ${Math.round(PR.idx)}</span></div></div>`
-  :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.length}/3 séances</h2><div class="sub" style="margin-top:8px">Ton rank de départ sort après 3 séances, d’après ta force.</div></div>`;
+  :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.filter(e=>e.type!=='duel').length}/3 séances</h2><div class="sub" style="margin-top:8px">Ton rank de départ sort après 3 séances, d’après ta force.</div></div>`;
 
  /* historique */
  const ev=RK.ev.filter(e=>e.type!=='placement-en-cours');
  $('#histSub').textContent=RK.placed?`${sgi(ev.slice(-8).reduce((a,e)=>a+e.delta,0))} pts sur les 8 derniers`:'';
- const msAll=[...RK.ev].filter(e=>e.s||e.type==='semaine').reverse(),ms=msAll.slice(0,HIST_OPEN?24:2);
- $('#matches').innerHTML=ms.map((e,i)=>{if(e.type==='semaine')return`<div class="match" style="--gc:${e.delta>=0?'var(--a)':'#ff5e5e'}"><i></i><div><b>${e.delta>=0?'Semaine bonus':'Semaine sous le minimum'}</b><small>sem. du ${dd(iso(addD(pd(e.d),-6)))} · ${e.n} séance${e.n>1?'s':''} (minimum ${MIN})</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">régularité</small></div></div>`;
+ const msAll=[...RK.ev].filter(e=>e.s||e.type==='semaine'||e.type==='duel').reverse(),ms=msAll.slice(0,HIST_OPEN?24:2);
+ $('#matches').innerHTML=ms.map((e,i)=>{if(e.type==='duel')return`<div class="match" style="--gc:${e.delta>=0?'var(--a)':'#ff5e5e'}"><i></i><div><b>${e.expired?'Duel raté à deux':e.won?'Duel gagné':'Duel'}</b><small>${pd(e.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${esc(e.n)}</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">${e.note==='banque'?'au placement':'duel'}</small></div></div>`;if(e.type==='semaine')return`<div class="match" style="--gc:${e.delta>=0?'var(--a)':'#ff5e5e'}"><i></i><div><b>${e.delta>=0?'Semaine bonus':'Semaine sous le minimum'}</b><small>sem. du ${dd(iso(addD(pd(e.d),-6)))} · ${e.n} séance${e.n>1?'s':''} (minimum ${MIN})</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">régularité</small></div></div>`;
   const s=e.s,dn=Math.round(s.dur/60);return`<button class="match" data-ev="${RK.ev.indexOf(e)}" style="--gc:var(--${s.t})"><i></i><div><b>${GN[s.t]}</b><small>${pd(s.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${dn} min${e.pr?` · ${e.pr} record${e.pr>1?'s':''}`:''}${e.shortN?' · nuit courte':''}</small></div><div class="d ${e.type==='seance'?(e.delta>=0?'up':'dn'):''}">${e.type==='seance'?sgi(e.delta):e.type==='placement'?lname(e.L):`${e.k}/3`}<small style="display:block;color:var(--mu)">${e.type==='seance'?(e.note==='promo'?'Promotion !':e.note==='descente'?'Descente':e.note==='bouclier'?'Bouclier utilisé':'voir le détail ›'):'Placement'}</small></div></button>`}).join('');
  $$('#matches [data-ev]').forEach(b=>b.onclick=()=>openSession(RK.ev[+b.dataset.ev]));
  $('#histT').textContent=HIST_OPEN?'Replier':`Voir tout l’historique (${msAll.length})`;$('#histT').onclick=()=>{HIST_OPEN=!HIST_OPEN;render();drawAll()};
@@ -766,7 +772,7 @@ function render(){
 
  /* compteurs */
  const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0),hours=all.reduce((a,s)=>a+s.dur,0)/3600;
- const EQ=[[6000,'éléphants d’Afrique'],[1500,'voitures citadines'],[450,'pianos à queue'],[150000,'baleines bleues'],[200,'motos'],[3500,'camions de pompiers'],[80,'Maxime']].filter(e=>volT/e[0]>=1&&!(e[1]==='Maxime'&&w==='bro'));
+ const EQ=[[6000,'éléphants d’Afrique'],[1500,'voitures citadines'],[450,'pianos à queue'],[150000,'baleines bleues'],[200,'motos'],[3500,'camions de pompiers'],[80,N_BRO]].filter(e=>volT/e[0]>=1&&!(e[1]===N_BRO&&w==='bro'));
  const eq=EQ[Math.floor(Math.random()*EQ.length)]||[1000,'tonnes'];
  const sets=all.flatMap(s=>Object.entries(s.ex).flatMap(([n,ss])=>ss.map(x=>[n,...x]))),top=sets.sort((a,b)=>b[1]-a[1]||b[2]-a[2])[0];
  const cnt={};all.forEach(s=>Object.keys(s.ex).forEach(n=>cnt[n]=(cnt[n]||0)+1));const fav=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
@@ -796,7 +802,7 @@ function badges(w,streak,best){const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0
   b('Rank','↑','Première promotion','Fond de profil néon',wins>=1),b('Rank','Ag','Rang Argent','Couleur Argent',RK.L>=12),b('Rank','Au','Rang Or','Couleur Or',RK.L>=15),b('Rank','Pt','Rang Platine','Mascotte « trophée »',RK.L>=18),b('Rank','☄','Rang Météorite','Titre « Légende »',RK.L>=27),
   b('Sommeil','8h','7 nuits au-dessus du besoin','Titre « Marmotte »',SL[w].slice(-7).every((x,i)=>slept(x)>=480)),b('Sommeil','⏰','7 couchers à l’heure conseillée','Thème nuit',false),
   b('Corps','🎯','Mesures faites 3 fois','Titre « Rigoureux »',M[w].length>=3),b('Corps','⚖','30 pesées','Graphique doré',(P[w]||[]).length>=30),
-  b('DuO','×2','Séance le même jour que '+(w==='me'?'Maxime':'Hugo'),'High five DuO',H[w].some(s=>H[w==='me'?'bro':'me'].some(x=>x.d===s.d))),b('DuO','⚔','Battre son pote sur un même exercice','Titre « Rival »',false),
+  b('DuO','×2','Séance le même jour que '+(w==='me'?N_BRO:N_ME),'High five DuO',H[w].some(s=>H[w==='me'?'bro':'me'].some(x=>x.d===s.d))),b('DuO','⚔','Battre son pote sur un même exercice','Titre « Rival »',false),
   b('Secrets','?','Séance avant 7 h','Titre « Lève-tôt »',false,true),b('Secrets','?','Séance un 25 décembre','Bonnet de Noël',false,true),b('Secrets','?','5 reps de plus sur une série','Couleur Violet',false,true),b('Secrets','?','???','???',false,true)]}
 
 /* ---------- moteur de prédiction ----------
@@ -886,7 +892,7 @@ function drawR(){const s=$('#figR'),W=s.clientWidth,Hh=s.clientHeight;if(!W)retu
  const p=ys.map((v,i)=>[X(i),Y(v)]);
  g+=neonArea('r',p,Hh-B)+neonLine('r',p,c,2.8)+ev.map((e,i)=>e.note==='promo'||e.note==='descente'?`<circle cx="${X(i)}" cy="${Y(ys[i])}" r="4" fill="${e.note==='promo'?c:'#ff5e5e'}" filter="url(#glr)"/>`:'').join('');
  g+=`<text x="${L}" y="${Hh-2}">${dd(ev[0].d)}</text><text x="${W}" y="${Hh-2}" text-anchor="end">Auj.</text>`;s.innerHTML=g;
- scrub(s,ev.map((e,i)=>({x:X(i),y:Y(ys[i]),c,t:[`${lname(e.L)} · ${e.rr} pts`,`${dd(e.d)} · ${e.type==='seance'?sgi(e.delta)+' séance':e.type==='semaine'?sgi(e.delta)+' semaine':'placement'}`]})))}
+ scrub(s,ev.map((e,i)=>({x:X(i),y:Y(ys[i]),c,t:[`${lname(e.L)} · ${e.rr} pts`,`${dd(e.d)} · ${e.type==='seance'?sgi(e.delta)+' séance':e.type==='semaine'?sgi(e.delta)+' semaine':e.type==='duel'?sgi(e.delta)+' duel':'placement'}`]})))}
 function drawS(){const s=$('#figS');if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const a=SL[who].slice(-14),n=a.length,L=30,B=16,mx=600,mn=240,c='var(--a)';
  const Y=v=>6+(Hh-B-6)*(1-(v-mn)/(mx-mn));let g=ndefs('s',c)+axes(W,Hh,L,B,mn,mx,v=>Math.round(v/60)+' h',2);const bw2=(W-L)/n*.5,pts=[],np=[];
  a.forEach((x,i)=>{const cx=L+(i+.5)*(W-L)/n,sl=slept(x),k=SL[who].length-n+i,need=sleepNeed(who,k),ok=sl>=need-30;
@@ -981,7 +987,7 @@ function close(){$('#sheet').classList.remove('on');$('#scrim').classList.remove
 $('#scrim').onclick=close;
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2100)}
 
-$('#rank').onclick=()=>sheet(`<h3>Comment ton rank est calculé</h3><p>10 rangs × 3 divisions, du Bois à la Météorite. Chaque division se remplit de 0 à 100 points. À 100 tu montes, sous 0 tu redescends.</p>
+$('#rank').onclick=()=>sheet(`<h3>Comment ton rank est calculé</h3><p>10 rangs × 3 divisions, du Bois à la Météorite. Chaque division se remplit de 0 à 100 points. À 100 tu montes, sous 0 tu redescends.</p><p>Duels avec ton binôme : le premier à atteindre l’objectif gagne ses points ; si personne n’y arrive en 30 jours, −20 pts chacun.</p>
  <div class="subh">Tes 4 piliers (indice DuO ${Math.round(PR.idx)}/100)</div>
  <div class="pil">${PR.P4.map(([n,v,wt,d])=>`<div><span>${n} <small>${wt} %</small></span><div class="bar"><i style="width:${Math.max(3,v)}%"></i></div><em class="n">${Math.round(v)}</em></div>`).join('')}</div>
  <p style="margin-top:8px">${PR.P4.map(p=>`<b style="color:var(--w2)">${p[0]}</b> : ${p[3]}`).join(' · ')}. Si ton indice est au-dessus de ton rang, tu gagnes plus et perds moins (jusqu’à ×1,2), et l’inverse.</p>

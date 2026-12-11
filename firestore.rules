@@ -1,0 +1,26 @@
+rules_version = '2';
+// DuO : seuls les comptes de Hugo et de Maxime ont accès. Chacun n'écrit que ses propres données.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function duo() {
+      return request.auth != null
+        && request.auth.token.email in ['hugo@duo-app.invalid', 'maxime@duo-app.invalid'];
+    }
+    function moi() { return request.auth.token.email.split('@')[0]; }
+
+    // données de chacun : lisibles par les deux, modifiables par le propriétaire seulement
+    match /people/{p}/data/{d} {
+      allow read: if duo();
+      allow write: if duo() && moi() == p;
+    }
+    // boîte aux lettres : l'autre y dépose une séance faite à deux, le propriétaire la vide
+    match /people/{p}/inbox/{d} {
+      allow create: if duo() && moi() != p;
+      allow read, delete: if duo() && moi() == p;
+    }
+    // duel en cours et duels terminés : communs
+    match /duo/{d} {
+      allow read, write: if duo();
+    }
+  }
+}

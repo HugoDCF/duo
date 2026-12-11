@@ -370,6 +370,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <meta name="apple-mobile-web-app-title" content="DuO">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="../duo-duel.js"></script>
 <script src="../duo-app.js" defer></script>
 </head>
 <body>
@@ -391,6 +392,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
  <div class="homei" aria-hidden="true"></div>
 </div>
 <script>
+const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 {
 /* ---------- DuO · Accueil ----------
    Lit : duo-sum (Data : rank, flamme, nuit, pas, poids), duo-sum-diet (Diet : calories, protéines),
@@ -406,7 +408,7 @@ const dec=(n,k=1)=>(Math.round(n*10**k)/10**k).toFixed(k).replace('.',',');
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.max(0,s)%60).padStart(2,'0')}`;
 const go=(name,reload)=>{if(window.duoGo)duoGo(name,reload);else location.href='../'+name+'/'};
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+window.duoToast=t=>toast(t);function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
 
 /* couleur de l'app */
 const COLORS=['#c8f04a','#ffe600','#ff8a1f','#ff3b4e','#ff2fb4','#a24bff','#2f8bff','#19e6ff'];
@@ -488,24 +490,40 @@ function tileTick(){const t=Math.max(0,Math.ceil((tileEnd-Date.now())/1000));if(
  if(t<=0){clearInterval(tileIv);vib([200,100,200]);toast('Repos fini');render();return}
  const g=$('#trg');if(g)g.innerHTML=ring([[tileT/restCfg().rest,'var(--a)',1]],{w:10})+`<div><b class="n">${mmss(tileT)}</b><small>stop</small></div>`}
 
-/* ---------- duel (démo tant que la synchro avec Maxime n'est pas faite) ---------- */
-function duelState(){let d=ls('duo-duel');if(!d||!d.start){const s=new Date();s.setDate(s.getDate()-8);d={t:'Premier à 100 000 pas',kind:'pas',goal:100000,pts:15,start:iso(s)};lsSet('duo-duel',d)}
+/* ---------- duel : réel une fois connecté (règles dans duo-duel.js), sinon démo ---------- */
+const DD=window.DuoDuel;
+const SYNC=()=>ls('duo-sync-st')||{};
+const synced=()=>!!(localStorage.getItem('duo-me')&&SYNC().on);
+function duelDemo(){let d=ls('duo-duel-demo');if(!d||!d.start){const s=new Date();s.setDate(s.getDate()-8);d={t:'Premier à 100 000 pas',kind:'pas',goal:100000,pts:15,start:iso(s)};lsSet('duo-duel-demo',d)}
  const day=Math.min(30,Math.floor((new Date(TK+'T12:00')-new Date(d.start+'T12:00'))/864e5)+1);
  const P=ls('duo-pas');let me=0;if(P&&P.me&&P.me.length){const by={};P.me.forEach(([dd,n])=>{if(dd>=d.start)by[dd]=Math.max(by[dd]||0,n)});me=Object.values(by).reduce((a,b)=>a+b,0)}else me=Math.round(7100*(day-1)+((ME()&&ME().steps)||4200));
  const seed=[...d.start].reduce((a,c)=>a+c.charCodeAt(0),0)%7,mx=Math.round(me*(1.06+seed/100)+((Date.now()/60000)%90)*6);
- return{...d,day,me,mx:Math.min(d.goal,mx)}}
-function duelC(){const D=duelState(),W=300,H=170,cx=150,cy=158,P=v=>Math.min(1,v/D.goal),pc=v=>Math.round(P(v)*100),df=D.mx-D.me;
+ return{...d,demo:true,day,me,mx:Math.min(d.goal,mx),unit:'pas',f:fmt}}
+function duelState(){const d=ls('duo-duel');if(!DD||!localStorage.getItem('duo-me'))return duelDemo();if(!d||!d.id)return null;
+ const self=DD.self(),day=Math.max(0,Math.min(DD.DAYS,Math.floor((new Date(TK+'T12:00')-new Date(d.start+'T12:00'))/864e5)+1)),K=DD.KINDS[d.kind]||DD.KINDS.seances;
+ return{...d,t:d.title,day,me:DD.progress(d,self).v,mx:DD.progress(d,DD.other(self)).v,unit:K.unit,one:K.one,f:d.kind==='kg'?v=>DD.dec(v):fmt}}
+function duelC(){const D=duelState();if(!D)return`<div class="cp-t"><b>Duel en attente</b></div><p class="rl" style="margin-top:8px">Le premier duel démarre dès que ${N_BRO} se connecte sur son téléphone. Objectif calé sur vos 4 dernières semaines, un seul duel à la fois.</p>`;
+ const W=300,H=170,cx=150,cy=158,P=v=>Math.min(1,v/D.goal),pc=v=>Math.round(P(v)*100),df=D.mx-D.me;
  const arc=(r,v,col,glow,id)=>{const L=Math.PI*r,p=`M${cx-r},${cy} A${r},${r} 0 0 1 ${cx+r},${cy}`;
   return`<path d="${p}" fill="none" stroke="#1d1d20" stroke-width="13" stroke-linecap="round"/>${glow&&v>0?`<path d="${p}" fill="none" stroke="${col}" stroke-opacity=".7" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L*v} ${L}" filter="url(#${id})"/>`:''}${v>0?`<path d="${p}" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L*v} ${L}"/>`:''}`};
- const id='cg'+(RG++),who=df>0?'Maxime mène de':df<0?'Tu mènes de':'Égalité';
+ const id='cg'+(RG++),who=Math.abs(df)<1e-9?'Égalité':df>0?N_BRO+' mène de':'Tu mènes de',left=v=>D.f(Math.max(0,D.goal-v));
+ const L=!D.demo&&(ls('duo-duels')||[]).slice(-1)[0],self=DD&&DD.self(),recent=L&&(new Date(TK+'T12:00')-new Date((L.at||L.end)+'T12:00'))/864e5<=3;
+ const last=recent?`<p class="rl" style="margin-top:6px">Dernier duel · ${L.status==='expired'?`personne n'a réussi : <b>${DD.FAIL} pts chacun</b>`:L.winner==='both'?`égalité : <b>+${L.pts} pts chacun</b>`:L.winner===self?`<b>gagné, +${L.pts} pts</b>`:`gagné par ${N_BRO} (+${L.pts} pts)`}</p>`:'';
  return`<div class="cp-t"><b>${D.t}</b><span class="rwd n">+${D.pts}<small>pts</small></span></div>
  <div class="gg"><svg viewBox="0 0 ${W} ${H}"><defs><filter id="${id}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="${W+80}" height="${H+80}"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
  ${arc(136,P(D.me),'var(--a)',1,id)}${arc(114,P(D.mx),'#e8e8e4',0,id)}
  <g transform="translate(${cx+142},${cy-34})"><path d="M0 0v30" stroke="#8a8d86" stroke-width="2"/><path d="M0 1h12l-3 5 3 5H0z" fill="#e8e8e4"/></g></svg>
- <div class="ctr"><small>${who}</small><b class="n">${fmt(Math.abs(df))}</b><em>pas</em></div></div>
- <div class="gl"><div class="me"><small><i></i>Toi</small><b class="n">${fmt(D.me)}</b><span>${pc(D.me)} % · reste ${fmt(Math.max(0,D.goal-D.me))}</span></div><div class="m"><small><i></i>Maxime <span class="livep"></span></small><b class="n">${fmt(D.mx)}</b><span>${pc(D.mx)} % · reste ${fmt(Math.max(0,D.goal-D.mx))}</span></div></div>
+ <div class="ctr">${D.day<1?'<small>Nouveau duel</small><b>demain</b><em>&nbsp;</em>':`<small>${who}</small><b class="n">${D.f(Math.abs(df))}</b><em>${Math.abs(df)<=1&&D.one?D.one:D.unit}</em>`}</div></div>
+ <div class="gl"><div class="me"><small><i></i>Toi</small><b class="n">${D.f(D.me)}</b><span>${pc(D.me)} % · reste ${left(D.me)}</span></div><div class="m"><small><i></i>${N_BRO} <span class="livep"></span></small><b class="n">${D.f(D.mx)}</b><span>${pc(D.mx)} % · reste ${left(D.mx)}</span></div></div>
  <div class="dy"><span>J${D.day}</span><div class="days">${Array.from({length:30},(_,k)=>`<i class="${k<D.day-1?'on':k===D.day-1?'td':''}"></i>`).join('')}</div><span>J30</span></div>
- <p class="rl">Pas de gagnant en 30 jours : <b>−20 pts chacun</b> et nouveau duel. Objectif adapté à vos niveaux.</p>`}
+ <p class="rl">Pas de gagnant en 30 jours : <b>−20 pts chacun</b> et nouveau duel. Objectif calé sur vos 4 dernières semaines.</p>${last}`}
+function sheetDuels(){const L=(ls('duo-duels')||[]).slice().reverse(),self=DD.self(),D=ls('duo-duel'),K=D&&DD.KINDS[D.kind];
+ const tot=p=>L.reduce((a,d)=>a+DD.delta(d,p),0),dd=s=>new Date(s+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+ openSheet(`<h4>Duels</h4>
+ <div class="grp"><div class="li"><span>Points de duel · toi</span><b class="n">${tot(self)>0?'+':''}${tot(self)}</b></div><div class="li"><span>Points de duel · ${N_BRO}</span><b class="n">${tot(DD.other(self))>0?'+':''}${tot(DD.other(self))}</b></div></div>
+ ${D?`<div class="sg">En cours</div><div class="grp"><div class="li"><span>${D.title}<br><small style="color:var(--mu)">depuis le ${dd(D.start)} · fin le ${dd(D.end)} au plus tard</small></span><b class="n">+${D.pts}</b></div></div>`:''}
+ <div class="sg">Terminés</div><div class="grp">${L.length?L.slice(0,12).map(d=>{const v=DD.delta(d,self);return`<div class="li"><span>${d.title}<br><small style="color:var(--mu)">${d.status==='expired'?'personne en 30 jours':d.winner==='both'?'égalité':d.winner===self?'gagné':'gagné par '+N_BRO} · ${dd(d.at||d.end)}</small></span><b class="n" style="color:${v>0?'var(--a)':v<0?'#ff6b6b':'var(--mu)'}">${v>0?'+':''}${v}</b></div>`}).join(''):'<div class="li"><span style="color:var(--mu)">Pas encore de duel terminé</span></div>'}</div>
+ <p style="color:var(--mu);font-size:12.5px;margin:12px 4px 0">Seul ce qui est fait depuis le début du duel compte. Les points de duel s'ajoutent à ton rank (mis de côté jusqu'à ton placement).</p>`)}
 
 /* ---------- rendu ---------- */
 const V=$('#view');
@@ -526,12 +544,12 @@ function render(){load();RG=0;
  const kgToday=m&&m.kg,kg=m?(m.kg||m.kgLast):null,kgP=m&&m.target!==m.kgStart?(kg-m.kgStart)/(m.target-m.kgStart):0;
  const rc=restCfg(),rec=REC&&REC.type?REC:null;
  V.innerHTML=`
- <header class="top"><button class="lw${mine()?'':' bro'}" id="lw" aria-label="${mine()?'Voir l\'accueil de Maxime':'Revenir sur ton accueil'}"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><div class="hi">${mine()?'':'<b>Maxime</b> · '}${dstr}</div><span class="flame n" title="Flamme du jour">${flame}${m?m.streak:0}</span><button class="rb" id="gear" aria-label="Paramètres">${gear}</button></header>
+ <header class="top"><button class="lw${mine()?'':' bro'}" id="lw" aria-label="${mine()?'Voir l\'accueil de '+N_BRO:'Revenir sur ton accueil'}"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><div class="hi">${mine()?'':'<b>'+N_BRO+'</b> · '}${dstr}</div><span class="flame n" title="Flamme du jour">${flame}${m?m.streak:0}</span><button class="rb" id="gear" aria-label="Paramètres">${gear}</button></header>
  ${LIVE&&mine()?liveBar():''}
  ${rankHTML}
 
- ${mine()?'':'<div class="ro"><span>Tu regardes l\'accueil de Maxime</span><button id="roBack">Revenir</button></div>'}
- <div class="h2"><b>Duel avec Maxime</b><span>un seul à la fois</span></div>
+ ${mine()?'':'<div class="ro"><span>Tu regardes l\'accueil de '+N_BRO+'</span><button id="roBack">Revenir</button></div>'}
+ <div class="h2"><b>Duel avec ${N_BRO}</b><span>un seul à la fois</span></div>
  <section class="card duel" id="duel">${duelC()}</section>
 
  <div class="h2"><b>Aujourd'hui</b><span>touche pour remplir</span></div>
@@ -551,7 +569,7 @@ function render(){load();RG=0;
    <span class="rg" id="trg" data-q="timer" role="button" tabindex="0" aria-label="Lancer ou arrêter le repos">${ring([[tileT?tileT/rc.rest:1,'var(--a)',!!tileT]],{w:10})}<div><b class="n" id="tv">${mmss(tileT||rc.rest)}</b><small>${tileT?'stop':'go'}</small></div></span>
    <span class="adj"><button data-rs="-15" aria-label="Moins 15 secondes">−15</button><button data-rs="15" aria-label="Plus 15 secondes">+15</button></span></div>
  </div>
- <p class="note">${!mine()?'Données de Maxime simulées tant que la synchro n\'est pas faite. ':''}${SUM&&SUM.demo?'Données d\'exemple tant que tu n\'as pas enregistré de séance. ':''}Le duel est en démo jusqu'à la synchro avec Maxime.</p>`;
+ <p class="note">${synced()?'':`Données de ${N_BRO} et duel en démo tant que vous n'êtes pas connectés. <a href="#" id="acct" style="color:var(--a)">Me connecter</a> `}${SUM&&SUM.demo?'Données d\'exemple tant que tu n\'as pas enregistré de séance. ':''}</p>`;
 }
 
 /* ---------- feuilles ---------- */
@@ -564,11 +582,16 @@ function sheetRepas(){const by=(dietMe()&&dietMe().mealsBy)||{},h=new Date().get
  openSheet(`<h4>Ajouter un repas</h4><div class="meals">${MEALS.map(([k,n])=>`<button class="${by[k]?'ok':''}" data-meal="${k}"${k===sug?' style="outline:1.5px solid var(--a50)"':''}>${n}<small>${by[k]?by[k]+' aliment'+(by[k]>1?'s':''):'à noter'}</small></button>`).join('')}</div><a class="lnk" href="#" data-goto="diet">Ouvrir Diet ›</a>`)}
 function sheetPoids(){const m=ME();tmpKg=Math.round(((m&&(m.kg||m.kgLast))||70)*10)/10;
  openSheet(`<h4>Pesée du jour</h4><div class="big2"><button class="sb" data-kg="-0.1" aria-label="Moins 100 g">−</button><b class="n" id="pv">${dec(tmpKg)}<em> kg</em></b><button class="sb" data-kg="0.1" aria-label="Plus 100 g">+</button></div><button class="val" id="kgSave">Enregistrer</button><a class="lnk" href="#" data-goto="data">Voir la courbe dans Data ›</a>`)}
+function ago(t){if(!t)return'';const m=Math.round((Date.now()-t)/60000);return m<1?'à l\'instant':m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
+function syncRow(){const st=SYNC(),ok=synced(),sy=(()=>{try{return parent!==window&&parent.duoSync}catch(e){return null}})();
+ if(!sy||!sy.ready)return`<div class="li"><span>Synchro avec ${N_BRO}</span><span class="soon">Bientôt</span></div>`;
+ if(!ok)return`<div class="li" id="acct" role="button"><span>Synchro avec ${N_BRO}<br><small style="color:var(--mu)">pas connecté</small></span><small style="color:var(--a)">Me connecter ›</small></div>`;
+ return`<div class="li"><span>Synchro avec ${N_BRO}<br><small style="color:var(--mu)">${st.err?'erreur : '+st.err:'à jour · '+ago(st.at||st.partnerAt)}${st.partner===false?` · ${N_BRO} pas encore connecté`:''}</small></span><span class="soon" style="color:var(--a)">Connecté</span></div>`}
 function sheetSet(){openSheet(`<div class="sh"><b>Paramètres</b><button class="rb" id="close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <div class="grp"><div class="prof"><div class="av me">H</div><div style="flex:1"><b>Hugo</b><small style="color:var(--mu)">Binôme : Maxime · ONE AIR</small></div></div></div>
+ <div class="grp"><div class="prof"><div class="av me">${N_ME[0]}</div><div style="flex:1"><b>${N_ME}</b><small style="color:var(--mu)">Binôme : ${N_BRO} · ONE AIR</small></div></div></div>
  <div class="sg">Couleur de l'app</div><div class="grp"><div class="chips" id="chips">${COLORS.map((c,i)=>`<button style="--c:${c}" data-col="${c}" aria-label="Couleur ${i+1}" aria-pressed="${c===COL}"></button>`).join('')}</div></div>
  <div class="sg">Objectifs</div><div class="grp"><div class="li" data-goto="diet" role="button"><span>Calories, protéines, poids cible</span><small>dans Diet ›</small></div><div class="li" data-goto="timer" role="button"><span>Repos et minuteur</span><small>dans Timer ›</small></div></div>
- <div class="sg">Duo</div><div class="grp"><div class="li"><span>Synchro avec Maxime</span><span class="soon">À venir</span></div></div>
+ <div class="sg">Duo</div><div class="grp">${syncRow()}<div class="li" id="duels" role="button"><span>Duels et points</span><small>voir ›</small></div></div>
  <button class="out" id="logout">Se déconnecter</button>`)}
 
 /* ---------- pavé de saisie (comme Séances) ---------- */
@@ -587,7 +610,7 @@ function pdClick(b){if(!PD)return false;const e=LIVE.list[PD.k],kg=PD.fl===0,st=
  if(b.dataset.pst!=null){const d=+b.dataset.pst;PD.buf='';if(kg)PD.w=Math.max(0,Math.round((PD.w+d*st)*100)/100);else PD.r=Math.max(0,PD.r+d);pdKeep();drawPd();render();return true}
  if(b.id==='pgo'){if(kg){PD.fl=1;PD.buf='';drawPd();return true}pdKeep();PD=null;closeSheet();$('#okset')?.click();return true}
  return false}
-QS.onclick=e=>{const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
+QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
  if(b.dataset.goto){closeSheet();go(b.dataset.goto);return}
  if(b.id==='close'){closeSheet();return}
  if(b.dataset.meal){closeSheet();lsSet('duo-diet-go',{m:b.dataset.meal,t:Date.now()});go('diet');return}
@@ -600,9 +623,11 @@ QS.onclick=e=>{const b=e.target.closest('button,[data-goto]');if(!b)return;e.pre
 
 /* ---------- actions ---------- */
 V.onclick=e=>{const t=e.target;
+ if(t.closest('#acct')){e.preventDefault();try{parent.duoAccount()}catch(_){}return}
+ if(t.closest('#duel')&&DD&&synced()){sheetDuels();return}
  if(t.closest('#gear')){sheetSet();return}
  if(t.closest('#acc')){toast('Tu montes plus vite tant que ton rank est sous ton vrai niveau de force');return}
- if(t.closest('#lw')||t.closest('#roBack')){who=mine()?'bro':'me';try{localStorage.setItem('duo-who',who)}catch(_){}vib(15);render();const l=$('#lw');l.classList.add('hop');V.scrollTo({top:0,behavior:'smooth'});toast(mine()?'Retour sur ton accueil':'Tu regardes l\'accueil de Maxime');return}
+ if(t.closest('#lw')||t.closest('#roBack')){who=mine()?'bro':'me';try{localStorage.setItem('duo-who',who)}catch(_){}vib(15);render();const l=$('#lw');l.classList.add('hop');V.scrollTo({top:0,behavior:'smooth'});toast(mine()?'Retour sur ton accueil':'Tu regardes l\'accueil de '+N_BRO);return}
  if(t.closest('#fd')){fold=!fold;try{localStorage.setItem('duo-live-fold',fold?'1':'0')}catch(_){}vib(8);render();return}
  if(t.closest('#full')){const k=curEx();if(LIVE&&k>=0)lsSet('duo-cmd',{op:'open',type:LIVE.type,k,t:Date.now()});go('seances');return}
  const cb=t.closest('[data-cell]');if(cb){openPd(+cb.dataset.cell);return}
@@ -615,7 +640,7 @@ V.onclick=e=>{const t=e.target;
  const rs=t.closest('[data-rs]');if(rs){setRest(+rs.dataset.rs);return}
  if(t.closest('#launch')){if(REC&&REC.type)lsSet('duo-cmd',{op:'start',type:REC.type,t:Date.now()});go('seances');return}
  const q=t.closest('[data-q]');if(!q)return;const k=q.dataset.q;
- if(!mine()&&(k==='repas'||k==='poids')){toast('Seul Maxime peut remplir ses données');return}
+ if(!mine()&&(k==='repas'||k==='poids')){toast('Seul '+N_BRO+' peut remplir ses données');return}
  if(k==='repas')sheetRepas();
  else if(k==='poids')sheetPoids();
  else if(k==='nuit'||k==='pas')go('data');
@@ -626,7 +651,7 @@ addEventListener('storage',e=>{
  if(e.key==='duo-hist'){freshen();return}
  if(e.key==='duo-col'&&e.newValue){COL=e.newValue;setCol(COL);return}
  if(e.key==='duo-who'){who=e.newValue==='bro'?'bro':'me';render();return}
- if(['duo-sum','duo-sum-diet','duo-live','duo-rec','duo-rest'].includes(e.key)){
+ if(['duo-sum','duo-sum-diet','duo-live','duo-rec','duo-rest','duo-duel','duo-duels','duo-pas','duo-poids','duo-sync-v'].includes(e.key)){
   if(e.key==='duo-live'&&!e.newValue){clearInterval(restIv);restT=0}
   render()}});
 setInterval(()=>{const d=$('#duel');if(d&&!document.hidden)d.innerHTML=duelC()},60000);
