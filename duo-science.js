@@ -72,14 +72,14 @@ const memo=new Map();
 function plan(slot,opt={}){const d=opt.date||iso(new Date()),before=monday(d);
  let pr;if(opt.pr)pr={...opt.pr};else{const D=ls('duo-diet-v3');pr={...(D&&D.prof&&D.prof[slot]||{})}}
  if(!pr.kg)pr.kg=70;
- const key=slot+'|'+before+'|'+JSON.stringify([pr.kg,pr.cm,pr.age,pr.sex,pr.goal,pr.act,pr.neat,pr.spw,pr.since])+'|'+['duo-sync-v','duo-poids','duo-mens','duo-pas','duo-hist','duo-diet-v3'].map(k=>(localStorage.getItem(k)||'').length).join(',');
+ const key=slot+'|'+before+'|'+JSON.stringify([pr.kg,pr.cm,pr.age,pr.sex,pr.goal,pr.act,pr.neat,pr.spw,pr.since])+'|'+(opt.bf||'')+'|'+['duo-sync-v','duo-poids','duo-mens','duo-pas','duo-hist','duo-diet-v3'].map(k=>(localStorage.getItem(k)||'').length).join(',');
  let base=memo.get(key);
  if(!base){
   /* poids de référence : tendance à la fin de la semaine passée, sinon celui du profil */
   const tr=trendTo(slot,before),kg=tr.length&&tr[tr.length-1][0]>=addD(before,-14)?tr[tr.length-1][1]:pr.kg,P2={...pr,kg};
   const F=formulaTDEE(P2,slot,before),O=observedTDEE(slot,before),wt=O?clamp((O.days-7)/21,0,.85):0;
   let tdee=O?F.k*(1-wt)+clamp(O.k,F.k*.75,F.k*1.25)*wt:F.k;
-  const bf=bodyFat(P2,slot,before),ty=yearsTraining(pr),rate=rateOf(P2,bf.bf,ty),perWeek=rate/100*kg;
+  const bf=opt.bf!=null?{bf:opt.bf,measured:true}:bodyFat(P2,slot,before),ty=yearsTraining(pr),rate=rateOf(P2,bf.bf,ty),perWeek=rate/100*kg;
   let adj=perWeek*(perWeek>0?5500:7700)/7;adj=perWeek>0?Math.min(adj,500):Math.max(adj,-tdee*.25);
   const k=r50(tdee+adj),lean=kg*(1-bf.bf/100),p=r5(Math.max(lean*(GOAL[pr.goal]||GOAL.recompo).pk,kg*1.6)),l=r5(Math.max(kg*.8,k*.25/9));
   base={k,p,l,g:Math.max(0,r5((k-p*4-l*9)/4)),f:Math.round(k/1000*14),kg,tdee:Math.round(tdee/10)*10,F,O,wt,bf:bf.bf,bfMeasured:bf.measured,lean,rate,perWeek,adj:Math.round(adj),ty,week:before};

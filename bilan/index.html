@@ -135,6 +135,7 @@ p.l{margin:0 0 18px;color:var(--mu);font-size:14px}
  <div class="err" id="err" role="alert"></div>
  <button class="go" id="go">Continuer</button>
 </div>
+<script src="../duo-science.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -176,7 +177,7 @@ function suggest(){const kg=num('kg');if(!kg||$('#target').value)return;$('#targ
 
 /* ---------- calculs (mêmes formules que Diet et Data) ---------- */
 const navy=(taille,cou,cm)=>taille&&cou&&taille>cou?495/(1.0324-.19077*Math.log10(taille-cou)+.15456*Math.log10(cm))-450:null;
-function targets(pr){const bmr=10*pr.kg+6.25*pr.cm-5*pr.age+(pr.sex==='h'?5:-161),[,dk,pk]=GOALS[pr.goal];return{k:Math.round((bmr*pr.act+dk)/50)*50,p:Math.round(pr.kg*pk/5)*5}}
+function targets(pr){if(window.DuoScience){const P=DuoScience.plan('me',{pr:{...pr,since:pr.exp?iso(new Date(new Date().setMonth(new Date().getMonth()-EXP_M[pr.exp]))):START},bf:pr.bf});return{k:P.k,p:P.p,P}}const bmr=10*pr.kg+6.25*pr.cm-5*pr.age+(pr.sex==='h'?5:-161),[,dk,pk]=GOALS[pr.goal];return{k:Math.round((bmr*pr.act+dk)/50)*50,p:Math.round(pr.kg*pk/5)*5}}
 const f1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
 function bfLive(){const cm=num('cm')||pr0.cm,b=S.sex==='h'?navy(num('taille'),num('cou'),cm):null,el=$('#bfLive');
  el.innerHTML=S.sex!=='h'?'Le calcul du % de gras par le cou et la taille est fait pour les hommes : il sera estimé autrement.':b!=null&&b>2&&b<60?`<b>${f1(b)} %</b><span>de gras estimé (méthode US Navy, ±3 %)</span>`:'Remplis taille et cou pour voir ton % de gras.'}
@@ -193,7 +194,7 @@ NUM.forEach(id=>{const i=$('#'+id);i.oninput=()=>{i.value=i.value.replace(/[^\d.
 
 function data(){const kg=num('kg'),cm=num('cm'),age=num('age'),tgt=ok('target')?num('target'):(parseFloat(($('#target').placeholder||'').replace(',','.'))||kg);
  return{kg,cm,age,sex:S.sex,goal:S.goal,act:act(S.spw,S.neat),neat:S.neat,spw:S.spw,target:tgt,exp:S.exp??0}}
-function result(){const d=data(),h=d.cm/100,T=targets(d),bmi=d.kg/h/h,taille=num('taille'),cou=num('cou'),bf=d.sex==='h'?navy(taille,cou,d.cm):null,bfOk=bf!=null&&bf>2&&bf<60;
+function result(){const d=data(),h=d.cm/100,bf0=d.sex==='h'?navy(num('taille'),num('cou'),d.cm):null,T=targets({...d,bf:bf0>2&&bf0<60?bf0:null}),bmi=d.kg/h/h,taille=num('taille'),cou=num('cou'),bf=d.sex==='h'?navy(taille,cou,d.cm):null,bfOk=bf!=null&&bf>2&&bf<60;
  const lean=d.kg*(1-(bfOk?bf:(d.sex==='h'?18:26))/100),ffmi=lean/h/h+6.1*(1.8-h);
  const W=num('poignet'),A=num('cheville'),fr=W&&A?Math.max(-2,Math.min(2,23.5*((Math.sqrt(W/2.54)/22.667+Math.sqrt(A/2.54)/17.0104)/(Math.sqrt(17.5/2.54)/22.667+Math.sqrt(22.5/2.54)/17.0104)-1))):null,cap=(d.sex==='h'?23.5:20)+(fr||0),capKg=cap*h*h/(1-.12);
  const diff=d.target-d.kg,rate=d.goal==='seche'?.5:d.goal==='masse'?.25:.15,wk=Math.abs(diff)<.5?0:Math.ceil(Math.abs(diff)/rate);
