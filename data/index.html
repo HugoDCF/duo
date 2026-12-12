@@ -455,6 +455,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 </div>
 
 <script src="../duo-duel.js"></script>
+<script src="../duo-sante.js"></script>
 <script>
 const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 {
@@ -1089,66 +1090,31 @@ $('#weighBtn').onclick=openWeigh;
  Une PWA ne peut pas lire Santé. Le Raccourci iPhone « DuO Sommeil » lit les nuits dans Santé
  et les copie dans le presse-papiers ; DuO les colle ici. Sans Raccourci : saisie à la main en 10 s. */
 const SC_NAME='DuO Sommeil';
-const MOIS={janv:0,jan:0,fevr:1,févr:1,fev:1,fév:1,feb:1,mars:2,mar:2,avr:3,apr:3,mai:4,may:4,juin:5,jun:5,juil:6,jul:6,aout:7,août:7,aug:7,sept:8,sep:8,oct:9,nov:10,dec:11,déc:11};
-function hDates(line){const out=[];let m;
- const rI=/(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?/g;
- while((m=rI.exec(line)))out.push([m.index,m[7]?new Date(m[0].replace(' ','T').replace(/([+-]\d{2})(\d{2})$/,'$1:$2')):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5])]);
- if(out.length)return out;
- const rF=/(\d{1,2})\s+([a-zéû]+)\.?\s+(\d{4})(?:\s*,|\s+à)?\s+(\d{1,2})\s*[:h]\s*(\d{2})/gi;
- while((m=rF.exec(line))){const k=Object.keys(MOIS).find(x=>m[2].toLowerCase().startsWith(x));if(k!=null)out.push([m.index,new Date(+m[3],MOIS[k],+m[1],+m[4],+m[5])])}
- if(out.length)return out;
- const rE=/([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:\s*,|\s+at)?\s+(\d{1,2}):(\d{2})\s*([AP]M)?/gi;
- while((m=rE.exec(line))){const k=m[1].toLowerCase();if(MOIS[k]==null)continue;let h=+m[4];if(m[6]){h=h%12+(m[6].toUpperCase()==='PM'?12:0)}out.push([m.index,new Date(+m[3],MOIS[k],+m[2],h,+m[5])])}
- if(out.length)return out;
- const rS=/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s*,|\s+à)?\s+(\d{1,2})[:h](\d{2})/g;
- while((m=rS.exec(line)))out.push([m.index,new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5])]);
- return out}
-function hKind(t){t=t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
- if(/^[0-5]$/.test(t))return['ib','li','aw','li','de','re'][+t];
- if(/au lit|in ?bed/.test(t))return'ib';if(/eveil|awake|reveil/.test(t))return'aw';if(/profond|deep/.test(t))return'de';
- if(/paradox|\brem\b/.test(t))return're';if(/essentiel|core|leger|light/.test(t))return'li';if(/endormi|asleep|sommeil|sleep|non sp|unspec/.test(t))return'as';return null}
-/* texte du Raccourci -> nuit au format DuO (minutes depuis minuit du jour du réveil) */
-function parseHealth(txt){const seg=[];
- String(txt||'').split(/\r?\n|(?=\b(?:Au lit|In Bed|Endormi|Asleep|Éveillé|Awake|Essentiel|Core|Profond|Deep|Paradoxal|Sommeil paradoxal|REM)\s*[;|,\t])/i).forEach(l=>{const ds=hDates(l);if(ds.length<2)return;
-  const k=hKind(l.slice(0,ds[0][0]).replace(/[;|,\t]+/g,' '))||hKind(l.slice(ds[1][0]).replace(/^[^;|\t]*[;|\t]/,'').replace(/[;|,\t]+/g,' '));
-  const a=ds[0][1],b=ds[1][1];if(!k||isNaN(a)||isNaN(b)||b<=a)return;seg.push([+a,+b,k])});
- if(!seg.length)return null;
- seg.sort((x,y)=>x[1]-y[1]);let cs=seg[seg.length-1][0],ce=seg[seg.length-1][1];
- for(let i=seg.length-1;i>=0;i--){if(seg[i][1]>=cs-120*6e4){cs=Math.min(cs,seg[i][0])}}
- const ns=seg.filter(x=>x[1]>=cs&&x[0]<=ce),t0=Math.min(...ns.map(x=>x[0])),t1=Math.max(...ns.map(x=>x[1])),N=Math.round((t1-t0)/6e4);
- if(N<60||N>20*60)return null;
- const PRI={ib:0,as:1,li:2,re:3,de:3,aw:5},tl=new Array(N).fill(null);
- ns.forEach(([a,b,k])=>{for(let i=Math.max(0,Math.round((a-t0)/6e4));i<Math.min(N,Math.round((b-t0)/6e4));i++)if(tl[i]==null||PRI[k]>PRI[tl[i]])tl[i]=k});
- const sleep=k=>k==='as'||k==='li'||k==='de'||k==='re',f=tl.findIndex(sleep);
- const wk0=new Date(t1),day=new Date(wk0.getFullYear(),wk0.getMonth(),wk0.getDate()),bed=Math.round((t0-day)/6e4),wake=Math.round((t1-day)/6e4);
- if(f<0)return{d:iso(day),bed,wake,lat:null,wk:null,st:null,est:true,src:'sante'};
- const c={aw:0,li:0,de:0,re:0,as:0};let wk=0,run=0;
- for(let i=f;i<N;i++){const k=tl[i];if(sleep(k)){c[k]++;if(run>=5)wk++;run=0}else{c.aw++;run++}}
- const lat=f,staged=c.de+c.re>0,asl=c.li+c.de+c.re+c.as;
- const st=staged?{aw:c.aw,li:c.li+c.as,de:c.de,re:c.re}:estSt(asl+c.aw,c.aw);
- return{d:iso(day),bed,wake,lat,wk,st,est:!staged,src:'sante'}}
-/* phases moyennes d'un adulte quand rien ne les mesure : profond ~17 %, paradoxal ~22 % */
-function estSt(tot,aw){const a=Math.max(0,tot-aw),de=Math.round(a*.17),re=Math.round(a*.22);return{aw,li:a-de-re,de,re}}
-const AWK=[3,8,15,25];
+const parseHealth=t=>window.DuoSante?DuoSante.parse(t):null,estSt=(t,a)=>DuoSante.estSt(t,a),AWK=[3,8,15,25];
 function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  const tm=m=>{m=((Math.round(m)%1440)+1440)%1440;return`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
  const usual=(k,def)=>last.length?Math.round(avg(last.map(x=>x[k]))/5)*5:def;
- let d=TK,imp=null;const ex=own.find(x=>x.d===TK);
+ let d=TK,imp=null;const lastAuto=[...own].reverse().find(x=>x.src==='sante');const ex=own.find(x=>x.d===TK);
  let bed=ex?ex.bed:usual('bed',-30),wake=ex?ex.wake:usual('wake',450),lat=ex?ex.lat:15,wk=ex?Math.min(3,ex.wk):1;
  const D2=[[TK,'Cette nuit'],[iso(addD(TODAY,-1)),'La nuit d’avant']];
- sheet(`<h3>Ma nuit</h3><p>Une PWA ne peut pas lire Santé toute seule. Deux façons de donner ta nuit à DuO :</p>
-  <div class="subh">Automatique, depuis Santé</div>
-  <div class="box" style="padding:10px 14px"><a class="tag" style="display:inline-flex;align-items:center;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}">1. Lancer le Raccourci</a> <button class="tag" id="nPaste">2. Coller la nuit</button>
-   <div class="sub" id="nImp" style="margin-top:8px">Le Raccourci copie ta nuit, puis reviens ici et touche « Coller ».</div>
-   <textarea id="nTxt" placeholder="Si « Coller » ne marche pas : appui long ici › Coller" style="display:none;width:100%;height:70px;margin-top:8px;border-radius:12px;background:var(--c2);color:var(--w);border:0;padding:8px;font-size:12px"></textarea>
-   <button class="toggle" id="nHow" style="margin-top:8px">Créer le Raccourci (une seule fois, 2 min)</button><div id="nHowT" style="display:none" class="sub">
-   <ol style="padding-left:18px;margin:8px 0;line-height:1.5">
-   <li>App <b>Raccourcis</b> › <b>+</b> › nomme-le exactement <b>${SC_NAME}</b>.</li>
-   <li>Ajoute <b>Rechercher des échantillons de santé</b> : Type <b>Analyse du sommeil</b>, filtre <b>Date de début</b> est dans les <b>2 derniers jours</b>, Trier par <b>Date de début</b>.</li>
-   <li>Ajoute <b>Répéter avec chaque élément</b>. Dedans, une action <b>Texte</b> : touche « Élément répété » et choisis <b>Valeur</b>, tape <b>;</b>, puis Élément répété › <b>Date de début</b>, tape <b>;</b>, puis Élément répété › <b>Date de fin</b>.</li>
-   <li>Après « Fin de la répétition » : <b>Combiner le texte</b> (Résultats de la répétition, avec <b>Nouvelles lignes</b>).</li>
-   <li>Puis <b>Copier dans le presse-papiers</b>. C’est fini.</li></ol>
-   Ton app de sommeil doit écrire dans Santé (Santé › Parcourir › Sommeil doit montrer tes nuits). Sans app ni montre, le programme Sommeil de l’iPhone note déjà l’heure du coucher et du lever.</div></div>
+ sheet(`<h3>Ma nuit</h3><p>Ta nuit peut arriver toute seule depuis Santé, ou se noter à la main.</p>
+  <div class="subh">Automatique, chaque matin</div>
+  <div class="box" style="padding:10px 14px"><div class="sub">${lastAuto?`Dernière nuit reçue de Santé : <b style="color:var(--a)">${pd(lastAuto.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</b>.`:'Aucune nuit reçue automatiquement pour l’instant.'} Une fois réglé, ton iPhone envoie ta nuit tout seul quand tu te lèves : tu n’as rien à toucher.</div>
+   <button class="toggle" id="nHow" style="margin-top:8px">Régler l’envoi automatique (une seule fois, 5 min)</button><div id="nHowT" style="display:none" class="sub">
+   <p style="margin:8px 0 4px"><b>A. Le Raccourci</b> (app Raccourcis › + › nomme-le <b>${SC_NAME}</b>) :</p>
+   <ol style="padding-left:18px;margin:4px 0;line-height:1.5">
+   <li><b>Rechercher des échantillons de santé</b> : Type <b>Analyse du sommeil</b>, filtre <b>Date de début</b> est dans les <b>2 derniers jours</b>.</li>
+   <li><b>Répéter avec chaque élément</b>. Dedans, une action <b>Texte</b> : Élément répété › <b>Valeur</b>, tape <b>;</b>, Élément répété › <b>Date de début</b>, tape <b>;</b>, Élément répété › <b>Date de fin</b>.</li>
+   <li>Après « Fin de la répétition » : <b>Combiner le texte</b> avec <b>Nouvelles lignes</b>.</li>
+   <li><b>Obtenir le contenu de l’URL</b> :<br><code data-c style="font-size:10.5px;word-break:break-all;text-decoration:underline dotted">https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=AIzaSyB7Q6HEcTuBhyykFbz4kCjkCBtrJvKB3cA</code><br>Méthode <b>POST</b>, Corps <b>JSON</b> : <b>email</b> = <code>${DUO_MX?'maxime':'hugo'}@duo-app.invalid</code>, <b>password</b> = ton code DuO, <b>returnSecureToken</b> = Booléen Vrai.</li>
+   <li><b>Obtenir la valeur du dictionnaire</b> pour la clé <b>idToken</b>.</li>
+   <li><b>Obtenir le contenu de l’URL</b> :<br><code data-c style="font-size:10.5px;word-break:break-all;text-decoration:underline dotted">https://firestore.googleapis.com/v1/projects/duo-app-2466c/databases/(default)/documents/people/${DUO_MX?'maxime':'hugo'}/data/sante</code><br>Méthode <b>PATCH</b>. En-tête <b>Authorization</b> = <code>Bearer </code> suivi de la Valeur du dictionnaire. Corps <b>JSON</b> : clé <b>fields</b> (Dictionnaire) › <b>v</b> (Dictionnaire) › <b>stringValue</b> (Texte) = le Texte combiné.</li></ol>
+   <p style="margin:8px 0 4px"><b>B. Le déclencheur</b> : Raccourcis › Automatisation › + › <b>Concentration</b> › <b>Sommeil</b> › <b>Lorsque désactivé</b> › <b>Exécuter immédiatement</b> › choisis ${SC_NAME}. Ça se lance quand tu fermes l’écran du réveil, téléphone déverrouillé (Santé est illisible quand l’iPhone est verrouillé). En plus, tu peux ajouter une automatisation <b>Heure de la journée</b> (ex. 10 h) qui lance le même Raccourci : DuO ignore les doublons.</p>
+   <p style="margin:4px 0">Touche une adresse pour la copier.</p><p style="margin:4px 0">Il faut que tes nuits soient dans Santé : active le <b>programme Sommeil</b> (Santé › Sommeil), l’iPhone note ton coucher et ton lever. Pour les <b>phases</b> (profond, paradoxal), ajoute une app qui écoute ta nuit au micro et écrit dans Santé, comme <b>Snollo</b> (gratuit) : DuO prend ses phases toutes seules, sinon il les estime.</p>
+   <p style="margin:4px 0">Tester sans attendre demain : lance le Raccourci à la main, puis rouvre DuO.</p>
+   <button class="tag" id="nPaste" style="margin-top:6px">Secours : coller le texte du Raccourci</button>
+   <div class="sub" id="nImp" style="margin-top:6px"></div>
+   <textarea id="nTxt" placeholder="Appui long ici › Coller" style="display:none;width:100%;height:70px;margin-top:8px;border-radius:12px;background:var(--c2);color:var(--w);border:0;padding:8px;font-size:12px"></textarea></div></div>
   <div class="subh">Ou à la main (10 secondes)</div>
   <div class="tags" id="nDay">${D2.map(([v,l])=>`<button class="tag" data-d="${v}">${l}</button>`).join('')}</div>
   <div class="box"><div class="row" style="align-items:center"><span>Couché à</span><input type="time" id="nBed" style="background:var(--c2);color:var(--w);border:0;border-radius:10px;padding:6px 8px;font:inherit;font-weight:700"></div>
@@ -1168,6 +1134,7 @@ function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  $$('#nDay .tag').forEach(b=>b.onclick=()=>{d=b.dataset.d;const x=own.find(n=>n.d===d);if(x){bed=x.bed;wake=x.wake;lat=x.lat;wk=Math.min(3,x.wk)}imp=null;sync()});
  $$('#nLat .tag').forEach(b=>b.onclick=()=>{lat=+b.dataset.v;if(imp)imp.lat=lat;sync()});
  $$('#nWk .tag').forEach(b=>b.onclick=()=>{wk=+b.dataset.v;edit()});
+ $$('#sheet code[data-c]').forEach(c=>c.onclick=()=>{try{navigator.clipboard.writeText(c.textContent).then(()=>toast('Copié'))}catch(e){}});
  $('#nHow').onclick=()=>{const t=$('#nHowT');t.style.display=t.style.display==='none'?'':'none'};
  const useTxt=txt=>{const n=parseHealth(txt);
   if(!n){$('#nImp').innerHTML='<b style="color:#ff5e5e">Aucune nuit trouvée dans ce texte.</b> Vérifie que Santé › Sommeil montre bien ta nuit, ou remplis à la main en dessous.';return}

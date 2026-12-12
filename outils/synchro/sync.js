@@ -108,7 +108,12 @@ function onPartner(snap){const data=assemble(snap),M=meta(),first=!partnerSeen;l
   const cur=ls(key);if(JSON.stringify(part(key,cur,'bro')??null)===JSON.stringify(v))continue;
   lsSet(key,put(key,cur,'bro',v));changed=true}
  partnerSeen=true;status({partnerAt:Date.now(),partner:!snap.empty});if(changed)bump();if(first){schedule();referee()}}
-function onOwn(snap){const data=assemble(snap);let changed=false;
+/* nuit envoyée par le Raccourci iPhone (people/<moi>/data/sante, champ v = texte de Santé) : rangée dans mes nuits */
+function onSante(snap){const S=window.DuoSante;let raw=null;snap.forEach(d=>{if(d.id==='sante')raw=d.data().v});
+ if(!S||typeof raw!=='string'||!raw)return false;const h=hash(raw),M=meta();if(M.sante===h)return false;M.sante=h;setMeta(M);
+ const cur=ls('duo-sommeil')||{},n=S.complete(S.parse(raw),cur.me);if(!n)return false;const nv=S.store(n,cur);if(!nv)return false;
+ lsSet('duo-sommeil',nv);toast('Nuit reçue de Santé');return true}
+function onOwn(snap){const data=assemble(snap);let changed=false;if(onSante(snap)){changed=true;schedule()}
  /* nouveau téléphone : on récupère mes données depuis le serveur */
  for(const key in KEYS){const cur=ls(key);if(data[key]!==undefined&&isEmpty(key,part(key,cur,'me'))&&!isEmpty(key,data[key])){lsSet(key,put(key,cur,'me',data[key]));const M=meta();M.pushed[key]=hash(JSON.stringify(data[key]));setMeta(M);changed=true}}
  const first=!ownSeen;ownSeen=true;if(changed)bump();if(first)pushAll()}
