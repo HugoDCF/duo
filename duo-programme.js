@@ -63,7 +63,7 @@ const CAT={
 
 /* séances : [exercice, séries, [reps min, max]] dans l'ordre conseillé (gros mouvements d'abord) */
 const SES={
- pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]],['Élévations frontales',2,[12,15]],['Élévations arrière',3,[12,20]],['Élévations latérales',3,[12,20]]]},
+ pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]],['Élévations frontales',2,[12,15]],['Élévations arrière',2,[12,20]],['Élévations latérales',3,[12,20]]]},
  dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',3,[10,15]],['Curl sur banc incliné',3,[8,12]],['Curl marteau',3,[10,12]],['Curl assis',3,[10,12]]]},
  jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Leg curl assis',3,[10,15]],['Presse à cuisses',2,[12,15]],['Leg extension',3,[10,15]],['Extension lombaire',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[10,15]]]}
 };
