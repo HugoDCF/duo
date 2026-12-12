@@ -1,6 +1,8 @@
 /* DuO : programme d'entraînement (sans réseau). Lu par Séances.
 
    Construit avec Hugo à partir de ses exercices, sur les machines d'ON AIR (Hammer Strength, Life Fitness, poulies).
+   Épaules sensibles chez Hugo : seulement haltères légers et poulies, pas de développé au-dessus de la tête. Pas de soulevé de terre.
+   3 séries par exercice (choix de Hugo) : 9 séries par muscle et par séance, le plafond utile ; le volume de la semaine monte avec le nombre de séances.
    Principes scientifiques retenus :
    - 10 à 20 séries dures par muscle et par semaine (Schoenfeld 2017) ; au-delà de 6 à 8 séries pour un muscle
      dans la même séance, les séries en plus rapportent peu : 3 exercices max sur un muscle, 2 à 3 séries chacun ;
@@ -8,7 +10,7 @@
      la séance proposée est toujours la suivante ; 2 séances par semaine = minimum, 3 = l'idéal fixé, 4 à 6 = encore mieux ;
    - séries finies à 1 à 3 reps de l'échec, double progression (quand toutes les séries touchent le haut de la fourchette,
      la charge monte d'un cran : calculé par Séances dans « Objectif ») ;
-   - exercices qui étirent le muscle sous charge : écarté à la poulie, extension triceps au-dessus de la tête, curl incliné,
+   - exercices qui étirent le muscle sous charge : écarté à la poulie, extension triceps au-dessus de la tête, curl au pupitre,
      leg curl assis (Maeo 2021, 2023 ; Pedrosa 2022) ;
    - blocs de 6 semaines : 2 semaines d'apprentissage (premier bloc seulement), montée des charges, semaine légère à la fin ;
    - objectif du bilan physique : en sèche on garde les charges lourdes et on enlève une série d'isolation (récupération
@@ -29,23 +31,23 @@ const CAT={
  'Écarté poulie haute':{m:'Vis-à-vis, de haut en bas (bas des pecs)',inc:2.5,g:'pecs',st0:.1},
  'Écarté poulie basse':{m:'Vis-à-vis, de bas en haut (haut des pecs)',inc:2.5,g:'pecs',st0:.08},
  'Dips assistés':{m:'Machine dips, contrepoids (buste penché)',inc:5,g:'pecs',c:1},
- 'Élévations latérales':{m:'Poulie basse, un bras, ou machine',inc:1.25,g:'pecs',st0:.06},
+ 'Élévations latérales':{m:'Poulie basse un bras, ou haltères légers (épaule sensible : sans douleur)',inc:1.25,g:'pecs',st0:.05},
  'Extension triceps au-dessus de la tête':{m:'Poulie, corde, dos à la poulie',inc:2.5,g:'pecs',st0:.25},
  'Extension triceps':{m:'Poulie haute, le long du corps',inc:2.5,g:'pecs'},
  /* tirage */
  'Tirage vertical':{m:'Poulie haute ou tractions',inc:5,g:'dos',c:1},
  'Tirage horizontal':{m:'Poulie basse ou machine Hammer',inc:5,g:'dos',c:1},
  'Pull-over poulie':{m:'Poulie haute, bras tendus, barre vers le bassin',inc:2.5,g:'dos',st0:.3},
- 'Oiseau à la machine':{m:'Pec deck inversé (arrière d’épaules)',inc:5,g:'dos',st0:.3},
- 'Curl incliné':{m:'Banc incliné, haltères, par main',inc:2,g:'dos',st0:.1},
+ 'Oiseau à la poulie':{m:'Poulies croisées ou haltères légers (arrière d’épaules)',inc:1.25,g:'dos',st0:.05},
+ 'Curl pupitre sur banc incliné':{m:'Debout face au dossier incliné, haltères, par main',inc:2,g:'dos',st0:.1},
  'Curl marteau':{m:'Haltères debout, par main',inc:2,g:'dos'},
- 'Curl au pupitre':{m:'Banc pupitre, barre EZ ou machine',inc:2.5,g:'dos',st0:.25},
+ 'Curl à la machine':{m:'Assis, bras de chaque côté, balancier sans triche',inc:5,g:'dos',st0:.25},
  /* jambes */
  'Hack squat':{m:'Hack squat ou pendulum',inc:10,g:'jambes',c:1,st0:.6},
  'Leg extension':{m:'Machine quadriceps',inc:5,g:'jambes'},
  'Leg curl assis':{m:'Machine ischios, assis',inc:5,g:'jambes'},
- 'Soulevé de terre roumain':{m:'Barre ou haltères, jambes presque tendues (ischios, fessiers, lombaires)',inc:2.5,g:'jambes',c:1,std:[0,.6,.85,1.1,1.4,1.7,2],st0:.5},
- 'Extension lombaire':{m:'Banc 45°, fessiers serrés',inc:5,g:'jambes',st0:0},
+ 'Soulevé de terre roumain':{m:'Barre ou haltères, jambes presque tendues',inc:2.5,g:'jambes',c:1,std:[0,.6,.85,1.1,1.4,1.7,2],st0:.5},
+ 'Extension lombaire':{m:'Banc 45°, fessiers et ischios serrés, sans cambrer',inc:5,g:'jambes',st0:0},
  'Mollets à la machine':{m:'Machine mollets, pause en bas',inc:5,g:'jambes',st0:.6},
  'Crunch à la poulie':{m:'Poulie haute, à genoux',inc:5,g:'jambes'},
  /* anciens exercices : gardés pour l'historique et le rank */
@@ -60,9 +62,9 @@ const CAT={
 
 /* séances : [exercice, séries, [reps min, max]] dans l'ordre conseillé (gros mouvements d'abord) */
 const SES={
- pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',2,[10,15]],['Écarté poulie basse',2,[10,15]],['Dips assistés',3,[6,12]],['Élévations latérales',3,[12,20]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',2,[10,15]]]},
- dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',2,[10,15]],['Oiseau à la machine',2,[12,20]],['Curl incliné',3,[8,12]],['Curl marteau',2,[10,12]],['Curl au pupitre',2,[10,12]]]},
- jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Presse à cuisses',2,[10,15]],['Leg extension',2,[10,15]],['Soulevé de terre roumain',3,[8,12]],['Leg curl assis',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',2,[10,15]]]}
+ pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Élévations latérales',3,[12,20]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]]]},
+ dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',3,[10,15]],['Oiseau à la poulie',3,[12,20]],['Curl pupitre sur banc incliné',3,[8,12]],['Curl marteau',3,[10,12]],['Curl à la machine',3,[10,12]]]},
+ jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Presse à cuisses',3,[10,15]],['Leg extension',3,[10,15]],['Leg curl assis',3,[10,15]],['Extension lombaire',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[10,15]]]}
 };
 
 const TPL={k:'ppl',n:'Pecs · Dos · Jambes',seq:['pecs','dos','jambes'],why:'Une zone par séance, toujours dans le même ordre : l’app te propose la suivante. Plus tu viens souvent, plus chaque muscle revient vite : à 3 séances il bosse 1 fois par semaine, à 6 séances 2 fois.'};

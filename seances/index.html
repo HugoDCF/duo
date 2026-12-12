@@ -925,7 +925,7 @@ function swapWho(){S.who=OTH(S.who);try{localStorage.setItem('duo-who',S.who)}ca
 document.querySelectorAll('.lw').forEach(l=>l.onclick=swapWho);updWho();
 
 /* ---------- repos : proposé après ✓, lancé dans le Timer ---------- */
-const RDEF={'Développé couché':150,'Développé incliné':120,'Pec deck':90,'Extension triceps':90,'Dips assistés':120,'Développé couché haltères':150,'Hack squat':150,'Élévations latérales':75,'Mollets à la machine':75,'Crunch à la poulie':60,'Oiseau à la machine':75,'Écarté poulie haute':90,'Écarté poulie basse':90};
+const RDEF={'Développé couché':150,'Développé incliné':120,'Pec deck':90,'Extension triceps':90,'Dips assistés':120,'Développé couché haltères':150,'Hack squat':150,'Élévations latérales':75,'Mollets à la machine':75,'Crunch à la poulie':60,'Oiseau à la poulie':75,'Écarté poulie haute':90,'Écarté poulie basse':90};
 function restOf(ex){let m={};try{m=JSON.parse(localStorage.getItem('duo-rest')||'{}')}catch(e){}return m[ex.n]||RDEF[ex.n]||(/barre|squat|soulevé/i.test(ex.n+ex.m)?150:120)}
 const fmtT=x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
 const TIMER_URL=()=>/\/seances\/(index\.html)?$/.test(location.pathname)?'../timer/index.html':'timer/index.html';
