@@ -61,6 +61,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .rtop .nm{font-size:13px;font-weight:500;color:var(--a)}
 .rtop .ch{font-size:17px;font-weight:600}
 .rtop .rb{justify-self:end}
+.rtop .rr{justify-self:end;display:flex;gap:6px}
 .rtop .bk{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--a);height:40px}
 .rtop .bk svg{width:16px;height:16px}
 .panes{flex:1;position:relative;min-height:0;overflow:hidden}
@@ -544,6 +545,16 @@ body{display:grid;place-items:center;min-height:100%}
 
 @media (max-height:720px){#pEx{gap:6px}#run:has(#pEx.on) .tbl{gap:4px}#run:has(#pEx.on) .tr:not(.h){padding:3px 6px 3px 4px}#run:has(#pEx.on) .stats .st b{font-size:15px}#run:has(#pEx.on) .exh .scene{height:52px}#run:has(#pEx.on) .exh .gag{width:64px}#run:has(#pEx.on) .exh>div:nth-child(2){padding:6px 14px 8px}#run:has(#pEx.on) .exh h2{font-size:19px}#run:has(#pEx.on) .st{padding:8px 10px}#run:has(#pEx.on) .who button{padding:3px 8px}#run:has(#pEx.on) .tbl{padding:4px 12px 6px}#run:has(#pEx.on) .tr{padding:2px 0}#run:has(#pEx.on) .cell{height:33px}#run:has(#pEx.on) .ck{width:33px;height:33px}#run:has(#pEx.on) .nx{margin:0 6px -4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* accueil Séances : les cartes défilent si l'écran est trop petit, et se compactent */
+.types{overflow-y:auto;justify-content:safe center;padding-bottom:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.types .typ{flex:none;min-height:0}
+.typ .k{white-space:nowrap;gap:8px}
+.typ h2 span{font-size:.72em}
+.pane{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:16px}
+.pane>*{flex-shrink:0}
+.lhero h2 span{font-size:.72em}
+#run:has(#pList.on) .xi p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-height:780px){.types{gap:9px}.types .typ{padding:12px 12px 13px 16px}.typ h2{font-size:26px;margin-top:4px}.typ .m{margin-top:5px}.typ .art{width:104px;height:88px}#home .typ .art .mkb{width:96px;height:80px}#home .typ .art .gg{width:100px;height:100px}.typ{grid-template-columns:1fr 104px}.pgbar{padding:8px 12px}}
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#050505">
@@ -575,7 +586,7 @@ body{display:grid;place-items:center;min-height:100%}
 
  <!-- séance -->
  <section class="view off" id="run" aria-label="Séance en cours">
-  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><button class="rb" id="finBtn">Fin</button></header>
+  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><span class="rr"><button class="rb" id="setBtn2" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="rb" id="finBtn">Fin</button></span></header>
   <div class="panes"><div class="pane" id="pList"></div><div class="pane" id="pEx"></div><div class="pane sum" id="pSum"></div></div>
  </section>
 
@@ -738,12 +749,14 @@ $('#pgBar').onclick=progSheet;
 $('#scrim').addEventListener('click',()=>$('#pgSheet').classList.remove('on'));
 
 /* ---------- écran 1 ---------- */
+/* nom sur la carte : la zone en grand, le reste en plus petit sur la 2e ligne */
+const TNAME=t=>{const[a,...r]=TYPES[t].name.split(' / ');return r.length?`${a}<br><span>/&#8239;${r.join(' / ')}</span>`:a};
 const rec=recommend();
 function buildHome(){
   const i0=Math.max(0,ORDER.indexOf(rec)),ord=ORDER.slice(i0).concat(ORDER.slice(0,i0));pgBar();$('#types').classList.toggle('many',ord.length>3);
   const GAG={pecs:'../img/2fc256d75d24.png',dos:'../img/2fc256d75d24.png',jambes:'../img/2fc256d75d24.png'};
   $('#types').innerHTML=ord.map(t=>{const info=`<div><div class="k"><span>${EX[t].length} exercices</span>${t===rec?'<b><i></i>Au programme</b>':''}</div>
-    <h2>${TYPES[t].name.replace(' / ','<br>/&#8239;')}</h2>
+    <h2>${TNAME(t)}</h2>
     <div class="m">${[S.who,OTH(S.who)].map(w=>`<span class="rbar2"><em>${NAME(w)}</em><i><b style="width:${recov(t,w)}%"></b></i>${recov(t,w)} %</span>`).join('')}</div></div>`;
     return `<button class="typ ${t===rec?'rec':''} ${TYPES[t].name.split(' / ').length>2?'long':''}" data-t="${t}" style="--sc:${TYPES[t].col}" aria-label="Maintenir pour lancer ${TYPES[t].name}">${info}
     <div class="art"><div class="blob"></div><div class="ry"></div><div class="mkb" style="--m:url(${IMG[TPOSE[t]]})"></div><div class="gg" style="--g:url(${GAG[t]})"></div></div></button>`}).join('');
@@ -776,17 +789,20 @@ function launch(el){if(H){clearTimeout(H.t);const h=H.el;H=null;setTimeout(()=>{
 
 /* ---------- séance ---------- */
 let tick=0;
+/* chrono : tourne pendant la séance, figé sur le récap (bouton Fin), coupé à la fermeture */
+function drawChrono(){const s=S.t0?Math.floor((Date.now()-S.t0)/1000):0;$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+function runTick(){clearInterval(tick);tick=0;if(!S.running)return;drawChrono();tick=setInterval(drawChrono,1000)}
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
 const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 function startRun(){S.running=true;S.t0=Date.now();S.log={};S.ex=-1;
   $('#home').classList.add('off');$('#run').classList.remove('off');
   showPane('pList');
-  clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-S.t0)/1000);$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000);
+  runTick();
 }
 function showPane(id){
   if(id==='pList'){S.ex=-1;$('#pList').innerHTML=listPane();bindList();$('#rleft').innerHTML=''}
   else{$('#rleft').innerHTML=`<button class="bk" id="bk">${BACK}Exercices</button>`;$('#bk').onclick=()=>showPane('pList')}
-  if(id==='pSum'){refreshSum()}
+  if(id==='pSum'){refreshSum();clearInterval(tick);tick=0;drawChrono()}else if(S.running&&!tick)runTick();
   ['pList','pEx','pSum'].forEach(p=>{const el=$('#'+p);el.classList.toggle('on',p===id);el.classList.toggle('left',p==='pList'&&id!=='pList')});
 }
 function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list.filter((_,k)=>curRow(k)<0).length;
@@ -794,7 +810,7 @@ function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list
   const rk=list.map(ex=>({ex,r:rank(ex,W)})).filter(x=>!x.r.perso),sc=x=>x.r.i+x.r.pct/100;
   const gi=Math.min(TIERS.length-1,Math.floor(rk.reduce((a,x)=>a+sc(x),0)/rk.length)),[gn,gc]=TIERS[gi];
   const hi=rk.reduce((a,x)=>sc(x)>sc(a)?x:a),lo=rk.reduce((a,x)=>sc(x)<sc(a)?x:a);
-  return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>niveau séance</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TYPES[S.type].name}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span><span>${NM(O)}<i><b style="width:${db2/tmO*100}%"></b></i></span></div><div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div></div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
+  return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>niveau séance</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TNAME(S.type)}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span><span>${NM(O)}<i><b style="width:${db2/tmO*100}%"></b></i></span></div>${hi!==lo?`<div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div>`:''}</div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
   <div class="lh"><h2>Exercices</h2><span>${done}/${list.length} faits</span></div>
   <div class="xl">${list.map((ex,k)=>{const dn=L(k,W).filter(x=>x&&x.done).length,db=L(k,O).filter(x=>x&&x.done).length,all=dn===ex.s,es=estimate(ex,W);
    const[xn,xc]=tierOf(rank(ex,W));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${dn||db?`Toi ${dn}/${ex.s} · ${NM(O)} ${db}/${ex.P[O].s}`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm" style="--m:url(${IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
@@ -901,7 +917,9 @@ function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'
  for(const w of ['me','bro']){const lg=S.log[w];if(!lg)continue;const ex={};EX[S.type].forEach((e,k)=>{const sets=(lg[k]||[]).filter(x=>x&&x.done).map(x=>[x.w,x.r]);if(sets.length)ex[e.n]=sets});
   if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex})}
  localStorage.setItem('duo-hist',JSON.stringify(H))}catch(e){}}
-function endRun(){archiveRun();clearInterval(tick);S.running=false;S.log={};$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00'}
+function endRun(){archiveRun();clearInterval(tick);tick=0;S.running=false;S.log={};S.t0=0;
+ /* séance finie : on efface tout de suite sa trace, sinon elle repart au prochain rechargement (retour du Timer, réouverture de l'app) */
+ try{localStorage.removeItem('duo-run');localStorage.removeItem('duo-live')}catch(e){}liveLast=null;$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00'}
 
 buildHome();
 function chipsHTML(){return COLORS.map(([n,h])=>`<button class="chip" data-col="${h}" style="--c:${h}" aria-label="${n}" aria-pressed="${h===COL}"><span>${n}</span></button>`).join('')}
@@ -910,7 +928,7 @@ function setColor(h){COL=h;try{localStorage.setItem('duo-col',h)}catch(e){}for(c
   const hue=COLORS.find(c=>c[1]===h)[2]-75;$('#app').style.setProperty('--hue',hue+'deg');accent();
   if(!S.running)buildHome();else{const on=document.querySelector('.pane.on');if(on&&on.id==='pList')showPane('pList');else if(on&&on.id==='pEx')refreshPage(S.ex);else if(on)refreshSum()}
   drawChips();if(navigator.vibrate)navigator.vibrate(8)}
-$('#setBtn').onclick=()=>{$('#csheet').classList.add('on');$('#scrim').classList.add('on')};
+$('#setBtn').onclick=$('#setBtn2').onclick=()=>{$('#csheet').classList.add('on');$('#scrim').classList.add('on')};
 $('#cOk').onclick=()=>{$('#csheet').classList.remove('on');$('#scrim').classList.remove('on')};
 $('#scrim').addEventListener('click',()=>$('#csheet').classList.remove('on'));
 drawChips();setColor(COL);
@@ -940,10 +958,12 @@ function proposeRest(k,i){const ex=EX[S.type][k],v=setOf(k,i),nx=setOf(k,i+1),rs
 $('#scrim').addEventListener('click',()=>$('#rprop').classList.remove('on'));
 document.querySelectorAll('.nav a')[2].addEventListener('click',e=>{e.preventDefault();goTimer(null)});
 (()=>{let r=null;try{r=JSON.parse(localStorage.getItem('duo-run')||'null');localStorage.removeItem('duo-run');if(!r)r=JSON.parse(localStorage.getItem('duo-live')||'null')}catch(e){}if(!r||!EX[r.type])return;
+  /* séance oubliée (plus de 6 h) : on ne la relance pas, sinon le chrono repart d'il y a des heures */
+  if(!r.t0||Date.now()-r.t0>6*3600e3){try{localStorage.removeItem('duo-live')}catch(e){}return}
   Object.assign(S,{type:r.type,t0:r.t0,log:r.log||{},who:r.who||S.who,running:true,ex:-1});accent();updWho();
   $('#home').classList.add('off');$('#run').classList.remove('off');
   if(r.ex>=0)openEx(r.ex);else showPane('pList');
-  clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-S.t0)/1000);$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)})();
+  runTick()})();
 
 /* ---------- séance partagée avec l'Accueil ----------
    duo-live : état de la séance en cours (écrit ici, lu par l'Accueil ; survit à la fermeture de l'app)
