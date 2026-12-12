@@ -61,6 +61,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .rtop .nm{font-size:13px;font-weight:500;color:var(--a)}
 .rtop .ch{font-size:17px;font-weight:600}
 .rtop .rb{justify-self:end}
+.rtop .rr{justify-self:end;display:flex;gap:6px}
 .rtop .bk{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--a);height:40px}
 .rtop .bk svg{width:16px;height:16px}
 .panes{flex:1;position:relative;min-height:0;overflow:hidden}
@@ -545,7 +546,7 @@ body{display:grid;place-items:center;min-height:100%}
 
  <!-- séance -->
  <section class="view off" id="run" aria-label="Séance en cours">
-  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><button class="rb" id="finBtn">Fin</button></header>
+  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><span class="rr"><button class="rb" id="setBtn2" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="rb" id="finBtn">Fin</button></span></header>
   <div class="panes"><div class="pane" id="pList"></div><div class="pane" id="pEx"></div><div class="pane sum" id="pSum"></div></div>
  </section>
 
@@ -704,17 +705,20 @@ function launch(el){if(H){clearTimeout(H.t);const h=H.el;H=null;setTimeout(()=>{
 
 /* ---------- séance ---------- */
 let tick=0;
+/* chrono : tourne pendant la séance, figé sur le récap (bouton Fin), coupé à la fermeture */
+function drawChrono(){const s=S.t0?Math.floor((Date.now()-S.t0)/1000):0;$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+function runTick(){clearInterval(tick);tick=0;if(!S.running)return;drawChrono();tick=setInterval(drawChrono,1000)}
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
 const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 function startRun(){S.running=true;S.t0=Date.now();S.log={};S.ex=-1;
   $('#home').classList.add('off');$('#run').classList.remove('off');
   showPane('pList');
-  clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-S.t0)/1000);$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000);
+  runTick();
 }
 function showPane(id){
   if(id==='pList'){S.ex=-1;$('#pList').innerHTML=listPane();bindList();$('#rleft').innerHTML=''}
   else{$('#rleft').innerHTML=`<button class="bk" id="bk">${BACK}Exercices</button>`;$('#bk').onclick=()=>showPane('pList')}
-  if(id==='pSum'){refreshSum()}
+  if(id==='pSum'){refreshSum();clearInterval(tick);tick=0;drawChrono()}else if(S.running&&!tick)runTick();
   ['pList','pEx','pSum'].forEach(p=>{const el=$('#'+p);el.classList.toggle('on',p===id);el.classList.toggle('left',p==='pList'&&id!=='pList')});
 }
 function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list.filter((_,k)=>curRow(k)<0).length;
@@ -829,7 +833,9 @@ function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'
  for(const w of ['me','bro']){const lg=S.log[w];if(!lg)continue;const ex={};EX[S.type].forEach((e,k)=>{const sets=(lg[k]||[]).filter(x=>x&&x.done).map(x=>[x.w,x.r]);if(sets.length)ex[e.n]=sets});
   if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex})}
  localStorage.setItem('duo-hist',JSON.stringify(H))}catch(e){}}
-function endRun(){archiveRun();clearInterval(tick);S.running=false;S.log={};$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00'}
+function endRun(){archiveRun();clearInterval(tick);tick=0;S.running=false;S.log={};S.t0=0;
+ /* séance finie : on efface tout de suite sa trace, sinon elle repart au prochain rechargement (retour du Timer, réouverture de l'app) */
+ try{localStorage.removeItem('duo-run');localStorage.removeItem('duo-live')}catch(e){}liveLast=null;$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00'}
 
 buildHome();
 function chipsHTML(){return COLORS.map(([n,h])=>`<button class="chip" data-col="${h}" style="--c:${h}" aria-label="${n}" aria-pressed="${h===COL}"><span>${n}</span></button>`).join('')}
@@ -838,7 +844,7 @@ function setColor(h){COL=h;try{localStorage.setItem('duo-col',h)}catch(e){}TYPES
   const hue=COLORS.find(c=>c[1]===h)[2]-75;$('#app').style.setProperty('--hue',hue+'deg');accent();
   if(!S.running)buildHome();else{const on=document.querySelector('.pane.on');if(on&&on.id==='pList')showPane('pList');else if(on&&on.id==='pEx')refreshPage(S.ex);else if(on)refreshSum()}
   drawChips();if(navigator.vibrate)navigator.vibrate(8)}
-$('#setBtn').onclick=()=>{$('#csheet').classList.add('on');$('#scrim').classList.add('on')};
+$('#setBtn').onclick=$('#setBtn2').onclick=()=>{$('#csheet').classList.add('on');$('#scrim').classList.add('on')};
 $('#cOk').onclick=()=>{$('#csheet').classList.remove('on');$('#scrim').classList.remove('on')};
 $('#scrim').addEventListener('click',()=>$('#csheet').classList.remove('on'));
 drawChips();setColor(COL);
@@ -868,10 +874,12 @@ function proposeRest(k,i){const ex=EX[S.type][k],v=setOf(k,i),nx=setOf(k,i+1),rs
 $('#scrim').addEventListener('click',()=>$('#rprop').classList.remove('on'));
 document.querySelectorAll('.nav a')[2].addEventListener('click',e=>{e.preventDefault();goTimer(null)});
 (()=>{let r=null;try{r=JSON.parse(localStorage.getItem('duo-run')||'null');localStorage.removeItem('duo-run');if(!r)r=JSON.parse(localStorage.getItem('duo-live')||'null')}catch(e){}if(!r||!EX[r.type])return;
+  /* séance oubliée (plus de 6 h) : on ne la relance pas, sinon le chrono repart d'il y a des heures */
+  if(!r.t0||Date.now()-r.t0>6*3600e3){try{localStorage.removeItem('duo-live')}catch(e){}return}
   Object.assign(S,{type:r.type,t0:r.t0,log:r.log||{},who:r.who||S.who,running:true,ex:-1});accent();updWho();
   $('#home').classList.add('off');$('#run').classList.remove('off');
   if(r.ex>=0)openEx(r.ex);else showPane('pList');
-  clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-S.t0)/1000);$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)})();
+  runTick()})();
 
 /* ---------- séance partagée avec l'Accueil ----------
    duo-live : état de la séance en cours (écrit ici, lu par l'Accueil ; survit à la fermeture de l'app)
