@@ -834,7 +834,11 @@ function badges(w,streak,best){const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0
  · Âge : après 30 ans, environ −5 % de muscle par décennie sans sport, −10 % après 60 ans (Volpi 2004). Les sportifs en gardent l'essentiel.
  · Gras : le reste de l'énergie (1 kg de maigre ≈ 1 820 kcal, 1 kg de gras ≈ 9 440 kcal).
  · Calibrage : ta maintenance vient de ton poids et de tes calories ; ta vitesse de progression vient de ta force et de tes mensurations. */
-const ENG={k:.011,kd:.003,ffmi:{h:23.5,f:20}};   /* plafond moyen à 100 % ; 25 = meilleures génétiques naturelles (Kouri 1995) */
+const ENG={k:.011,kd:.003,ffmi:{h:23.5,f:20}};
+/* ossature (bilan physique) : poignet et cheville. Casey Butt : la masse maigre maximale suit √poignet/22,667 + √cheville/17,0104 (en pouces) ;
+   comparée à une ossature moyenne (poignet 17,5 cm, cheville 22,5 cm), elle décale le plafond de FFMI (±2 au plus) */
+function frameD(w){const m=[...M[w]].reverse().find(x=>x.poignet&&x.cheville);if(!m)return 0;const t=(W,A)=>Math.sqrt(W/2.54)/22.667+Math.sqrt(A/2.54)/17.0104;
+ return clamp(23.5*(t(m.poignet,m.cheville)/t(17.5,22.5)-1),-2,2)}   /* plafond moyen à 100 % ; 25 = meilleures génétiques naturelles (Kouri 1995) */
 let PEF=null;                                   /* effort choisi au curseur (null = ton niveau réel) */
 function strengthRate(w){const by={},from=iso(addD(TODAY,-56));H[w].filter(s=>s.d>=from).forEach(s=>{for(const n in s.ex){const v=sBest(s,n,w);if(v>0)(by[n]=by[n]||[]).push([(pd(s.d)-TODAY)/864e5/7,Math.log(v)])}});
  const sl=Object.values(by).filter(a=>a.length>=3).map(a=>linreg(a).m);return sl.length?{m:avg(sl),n:sl.length}:null}
@@ -851,14 +855,14 @@ function project(w){const anchor=monday(TODAY),ak=iso(addD(anchor,-1)),tr=trend(
  const TY=pf.since?Math.max(0,(TODAY-pd(pf.since))/864e5/365):(pf.ty??1);
  const share=(p,fm=FM)=>{const fb=10.4/(10.4+fm);return gain?Math.min(.7,fb*(.85+.3*p)):fb*(1-.7*p)},dens=s=>s*1820+(1-s)*9440;
  const sR=share(pr),sO=share(1),kcalOpt=maint+ADJ[goal],rateR=(ra.v-maint)/dens(sR),rateO=clamp(ADJ[goal]/dens(sO),-.01*now/7,.005*now/7);
- const ef=effortOf(w,it,kcalOpt,pr);let lmMax0=(ENG.ffmi[sex]||23.5)*hM*hM;const lmBase0=lean*(1-Math.min(.12,.08*TY));
+ const ef=effortOf(w,it,kcalOpt,pr);const ff0=(ENG.ffmi[sex]||23.5)+frameD(w);let lmMax0=ff0*hM*hM;const lmBase0=lean*(1-Math.min(.12,.08*TY));
  /* calibrage perso : vitesse de progression (1 = moyenne). Force sur 8 semaines, puis masse maigre mesurée sur plusieurs mois */
  let rr=1,calib=[];const sr=strengthRate(w);
  if(sr){const exp=.02/(1+3*TY),wS=Math.min(1,H[w].length/24)*.5;rr+=wS*(clamp(sr.m/exp,.5,1.6)-1);calib.push('force')}
  const ms=M[w].filter(m=>m.taille&&m.cou).sort((a,b)=>a.d.localeCompare(b.d));
  if(ms.length>=2){const a=ms[0],b=ms[ms.length-1],wk=(pd(b.d)-pd(a.d))/864e5/7;if(wk>=4){const la=bwAt(w,a.d)*(1-navy(a,pf.cm||178)/100),lb=bwAt(w,b.d)*(1-navy(b,pf.cm||178)/100),exp=ENG.k*(lmMax0-la)*Math.max(.2,ef.tr);
    rr+=Math.min(1,wk/26)*.6*(clamp((lb-la)/wk/exp,.3,2)-1);calib.push('mensurations')}}
- rr=clamp(rr,.5,1.7);lmMax0=clamp((ENG.ffmi[sex]||23.5)+1.5*(rr-1),sex==='f'?19:22,sex==='f'?21.5:25.5)*hM*hM;   /* bons répondeurs : plafond plus haut */
+ rr=clamp(rr,.5,1.7);lmMax0=clamp(ff0+1.5*(rr-1),sex==='f'?19:22,sex==='f'?21.5:25.5)*hM*hM;   /* bons répondeurs : plafond plus haut */
  /* fiabilité : monte avec les semaines de pesées, les jours de Diet, les séances et les mensurations */
  const wkW=new Set(daily(w).map(x=>iso(monday(pd(x[0]))))).size,dietD=it.real?it.s.length:0;
  const rel=clamp(.35*Math.min(1,wkW/12)+.25*Math.min(1,dietD/28)+.2*Math.min(1,H[w].length/24)+.2*Math.min(1,ms.length/3),0,1);
