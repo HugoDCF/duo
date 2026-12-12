@@ -23,13 +23,41 @@ const KEYS={
  'duo-sommeil':{slot:1,empty:[]},'duo-mens':{slot:1,empty:[]},'duo-open':{slot:1,empty:[]},
  'duo-diet-v3':{nested:['prof','fav','rec','days']}
 };
-const CH=250000;/* taille d'un morceau (un document Firestore fait 1 Mo au plus) */
+const CH=250000;
+/* ---------- départ officiel : tout ce qui est daté d'avant est des données de test ----------
+   Effacé sur le téléphone à chaque ouverture, filtré à la réception et retiré du serveur.
+   Le bilan physique fait avant cette date est aussi oublié (il se rouvre). Comptes et codes : gardés. */
+const FROM='2026-12-12',FROM_T=new Date(FROM+'T00:00').getTime();
+const CUT={'duo-hist':x=>x&&x.d>=FROM,'duo-sommeil':x=>x&&x.d>=FROM,'duo-mens':x=>x&&x.d>=FROM,
+ 'duo-pas':x=>Array.isArray(x)&&x[0]>=FROM,'duo-poids':x=>Array.isArray(x)&&x[0]>=FROM,'duo-open':x=>typeof x==='string'&&x>=FROM};
+function cutProf(p){if(!p||typeof p!=='object'||!p.bilan||p.bilan>=FROM)return p;const q={...p};delete q.bilan;delete q.since;return q}
+function cutDays(d){if(!d||typeof d!=='object')return d;const o={};for(const k in d)if(k>=FROM)o[k]=d[k];return o}
+/* la part d'une personne (comme sur le serveur) */
+function cut(key,v){if(v==null)return v;
+ if(CUT[key])return Array.isArray(v)?v.filter(CUT[key]):v;
+ if(key==='duo-diet-v3'){const o={...v};if('days'in o)o.days=cutDays(o.days);if('prof'in o)o.prof=cutProf(o.prof);return o}
+ return v}
+function cutLocal(){
+ for(const key in CUT){const o=ls(key);if(!o||typeof o!=='object')continue;let ch=false;
+  for(const s of ['me','bro'])if(Array.isArray(o[s])){const n=o[s].filter(CUT[key]);if(n.length!==o[s].length){o[s]=n;ch=true}}
+  if(ch)lsSet(key,o)}
+ const D=ls('duo-diet-v3');if(D&&typeof D==='object'){const before=JSON.stringify(D);
+  if(D.days)for(const s of ['me','bro'])if(D.days[s])D.days[s]=cutDays(D.days[s]);
+  if(D.prof)for(const s of ['me','bro'])if(D.prof[s])D.prof[s]=cutProf(D.prof[s]);
+  if(JSON.stringify(D)!==before)lsSet('duo-diet-v3',D)}
+ /* une seule fois : résumés, duels et séance en cours de la période de test */
+ if(localStorage.getItem('duo-reset')!==FROM){
+  ['duo-sum','duo-sum-diet','duo-duel','duo-duels','duo-duel-demo','duo-sync-meta','duo-rec','duo-rest-last','duo-cmd','duo-go'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  ['duo-live','duo-run'].forEach(k=>{const v=ls(k);if(v&&!(v.t0>=FROM_T))try{localStorage.removeItem(k)}catch(e){}});
+  try{localStorage.setItem('duo-reset',FROM);localStorage.setItem('duo-sync-v',String(Date.now()))}catch(e){}}}
+/* taille d'un morceau (un document Firestore fait 1 Mo au plus) */
 
 const ls=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+'.'+s.length};
 const meta=()=>ls('duo-sync-meta')||{pushed:{},out:{}};
 const setMeta=m=>lsSet('duo-sync-meta',m);
+try{cutLocal()}catch(e){}
 const status=o=>{const s={...(ls('duo-sync-st')||{}),...o};lsSet('duo-sync-st',s);emit()};
 const listeners=new Set();const emit=()=>listeners.forEach(f=>{try{f(api.state())}catch(e){}});
 
@@ -71,11 +99,13 @@ async function login(p,code,create){if(!init())throw new Error('Synchro pas enco
 async function logout(){stop();try{await signOut(auth)}catch(e){}try{localStorage.removeItem('duo-sync-st')}catch(e){}}
 
 /* ---------- envoi de mes données ---------- */
-async function pushKey(key,force){if(!me)return;const v=part(key,ls(key),'me');if(v==null)return;
- const str=JSON.stringify(v),h=hash(str),M=meta();if(!force&&M.pushed[key]===h)return;
+async function writeKey(key,v){const str=JSON.stringify(v),h=hash(str);
  const b=writeBatch(db),base=doc(db,'people',me,'data',key),n=Math.ceil(str.length/CH)||1;
  b.set(base,{h,n,t:Date.now(),v:str.slice(0,CH)});for(let i=1;i<n;i++)b.set(doc(db,'people',me,'data',key+'~'+i),{h,i,v:str.slice(i*CH,(i+1)*CH)});
- await b.commit();M.pushed[key]=h;setMeta(M);status({at:Date.now(),err:null})}
+ await b.commit();return h}
+async function pushKey(key,force){if(!me)return;const v=part(key,ls(key),'me');if(v==null)return;
+ const str=JSON.stringify(v),h=hash(str),M=meta();if(!force&&M.pushed[key]===h)return;
+ await writeKey(key,v);M.pushed[key]=h;setMeta(M);status({at:Date.now(),err:null})}
 async function pushAll(){if(!me||!ownSeen)return;try{for(const k in KEYS)await pushKey(k);await sendInbox()}catch(e){status({err:String(e.message||e)})}}
 function schedule(){clearTimeout(pushT);pushT=setTimeout(pushAll,1200)}
 
@@ -95,6 +125,7 @@ function bump(){try{localStorage.setItem('duo-sync-v',String(Date.now()))}catch(
  /* Data recalcule les ranks et le résumé de l'Accueil avec les nouvelles données */
  try{window.duoWarm&&window.duoWarm('data')}catch(e){}emit()}
 function onPartner(snap){const data=assemble(snap),M=meta(),first=!partnerSeen;let changed=false;
+ for(const key in KEYS)if(data[key]!==undefined)data[key]=cut(key,data[key]);
  for(const key in KEYS){let v=data[key];
   if(key==='duo-hist'&&(v!==undefined||first)){partnerHist=v||[];
    /* séances que j'ai notées pour lui et qu'il n'a pas encore reçues : on les garde affichées */
@@ -114,6 +145,10 @@ function onSante(snap){const S=window.DuoSante;let raw=null;snap.forEach(d=>{if(
  const cur=ls('duo-sommeil')||{},n=S.complete(S.parse(raw),cur.me);if(!n)return false;const nv=S.store(n,cur);if(!nv)return false;
  lsSet('duo-sommeil',nv);toast('Nuit reçue de Santé');return true}
 function onOwn(snap){const data=assemble(snap);let changed=false;if(onSante(snap)){changed=true;schedule()}
+ /* données de test encore sur le serveur : retirées (ce téléphone renverra les siennes, déjà nettoyées) */
+ for(const key in KEYS){if(data[key]===undefined)continue;const c=cut(key,data[key]);if(JSON.stringify(c)===JSON.stringify(data[key]))continue;
+  data[key]=c;if(me&&!isEmpty(key,part(key,ls(key),'me'))){const M=meta();delete M.pushed[key];setMeta(M);schedule()}
+  else writeKey(key,c).catch(e=>status({err:String(e.message||e)}))}
  /* nouveau téléphone : on récupère mes données depuis le serveur */
  for(const key in KEYS){const cur=ls(key);if(data[key]!==undefined&&isEmpty(key,part(key,cur,'me'))&&!isEmpty(key,data[key])){lsSet(key,put(key,cur,'me',data[key]));const M=meta();M.pushed[key]=hash(JSON.stringify(data[key]));setMeta(M);changed=true}}
  const first=!ownSeen;ownSeen=true;if(changed)bump();if(first)pushAll()}
@@ -123,8 +158,10 @@ async function onInbox(snap){if(snap.empty)return;const H=ls('duo-hist')||{me:[]
 
 /* ---------- duel commun ---------- */
 const DD=()=>window.DuoDuel;
-function onDuel(s){duelDoc=s.exists()?s.data():null;lsSet('duo-duel',duelDoc);emit();referee()}
-function onLedger(s){ledger=s.exists()?(s.data().list||[]):[];const old=localStorage.getItem('duo-duels'),nv=JSON.stringify(ledger);if(old!==nv){lsSet('duo-duels',ledger);bump()}}
+function onDuel(s){duelDoc=s.exists()?s.data():null;
+ if(duelDoc&&!(duelDoc.start>=FROM)){deleteDoc(doc(db,'duo','duel')).catch(()=>{});duelDoc=null}lsSet('duo-duel',duelDoc);emit();referee()}
+function onLedger(s){ledger=s.exists()?(s.data().list||[]):[];
+ {const k=ledger.filter(d=>d&&(d.start||d.at||d.end||'')>=FROM);if(k.length!==ledger.length){ledger=k;setDoc(doc(db,'duo','ledger'),{list:k}).catch(()=>{})}}const old=localStorage.getItem('duo-duels'),nv=JSON.stringify(ledger);if(old!==nv){lsSet('duo-duels',ledger);bump()}}
 let refT=null;function referee(){clearTimeout(refT);refT=setTimeout(judgeNow,800)}
 async function judgeNow(){/* le duel démarre quand les deux sont connectés */
  if(!me||!DD()||!partnerSeen||!ownSeen||!(ls('duo-sync-st')||{}).partner)return;const D=DD(),cur=duelDoc;
