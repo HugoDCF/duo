@@ -21,6 +21,7 @@ iframe.on{visibility:visible;z-index:2}
 iframe.login{z-index:3;visibility:visible;transition:opacity .35s}
 iframe.login.bye{opacity:0;pointer-events:none}
 iframe.acct{z-index:4}
+iframe.bilan{z-index:5}
 </style>
 </head>
 <body>
@@ -64,13 +65,13 @@ window.duoShow=(name,reload)=>{
 const warm=()=>{['seances','diet','data','timer'].forEach((n,i)=>setTimeout(()=>frame(n),600+i*700))};
 /* recharge un onglet en arrière-plan (ex. Data après une séance, pour remettre le rank à jour sur l'Accueil) */
 window.duoWarm=name=>{if(!TABS.includes(name))return;const f=F[name];if(!f){frame(name);return}if(name===cur)return;try{f.contentWindow.location.reload()}catch(e){f.src=name+'/'}};
-window.duoLoggedIn=()=>{duoShow('accueil');const l=document.querySelector('iframe.login');if(l){l.classList.add('bye');setTimeout(()=>l.remove(),400)}warm()};
+window.duoLoggedIn=()=>{duoShow('accueil');const l=document.querySelector('iframe.login');if(l){l.classList.add('bye');setTimeout(()=>l.remove(),400)}warm();setTimeout(bilanCheck,450)};
 /* Login : une fois toutes les 6 h, sinon on ouvre directement. L'app s'ouvre sur l'Accueil. */
 let last=0;try{last=+localStorage.getItem('duo-login')||0}catch(e){}
 let start='accueil';try{start=sessionStorage.getItem('duo-tab')||'accueil'}catch(e){}
 frame('accueil');
 if(Date.now()-last>6*3600e3){const l=document.createElement('iframe');l.className='login';l.title='Connexion';l.src='login/';l.addEventListener('load',()=>apply(l));document.body.appendChild(l);size()}
-else{duoShow(start);warm()}
+else{duoShow(start);warm();setTimeout(bilanCheck,300)}
 /* Compte DuO (synchro avec l'autre) : demandé une fois, tant que la synchro est prête et que personne n'est connecté */
 const SY=window.duoSync;
 function acct(){if(!SY||!SY.ready||document.querySelector('iframe.acct'))return;try{if(sessionStorage.getItem('duo-acct-later'))return}catch(e){}
@@ -78,6 +79,12 @@ function acct(){if(!SY||!SY.ready||document.querySelector('iframe.acct'))return;
 window.duoAccount=()=>{try{sessionStorage.removeItem('duo-acct-later')}catch(e){}acct()};
 window.duoAccountDone=skip=>{const a=document.querySelector('iframe.acct');if(skip){if(a){a.classList.add('bye');setTimeout(()=>a.remove(),400)}return}location.reload()};
 if(SY&&SY.ready){let had=null;try{had=localStorage.getItem('duo-me')}catch(e){}if(!had)acct();SY.onChange(s=>{if(s.authKnown&&!s.me)acct()})}
+/* Bilan physique : demandé à la première connexion (compte DuO), puis modifiable depuis Paramètres */
+function bilan(){if(document.querySelector('iframe.bilan'))return;const b=document.createElement('iframe');b.className='login bilan';b.title='Bilan physique';b.src='bilan/';b.addEventListener('load',()=>apply(b));document.body.appendChild(b);size()}
+function bilanCheck(){try{if(!localStorage.getItem('duo-me')||sessionStorage.getItem('duo-bilan-later'))return;if(document.querySelector('iframe.acct,iframe.login:not(.bye)'))return;
+  const D=JSON.parse(localStorage.getItem('duo-diet-v3')||'null');if(D&&D.prof&&D.prof.me&&D.prof.me.bilan)return}catch(e){return}bilan()}
+window.duoBilan=bilan;
+window.duoBilanDone=skip=>{const b=document.querySelector('iframe.bilan');if(skip){if(b){b.classList.add('bye');setTimeout(()=>b.remove(),400)}return}location.reload()};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>

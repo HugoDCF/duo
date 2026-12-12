@@ -558,7 +558,7 @@ function fresh(){S={prof:structuredClone(PROF0),fav:structuredClone(FAV0),rec:{m
  for(let i=1;i<=6;i++){const d=new Date();d.setDate(d.getDate()-i);const k=iso(d);
   D.me[k]={m:{pdj:[],midi:[],col:[],soir:[{n:'Journée',k:2900,p:i===4?110:145,g:420,l:70,f:26,s:60,sa:6}]},w:9,s:{crea:1}};
   D.bro[k]={m:{pdj:[],midi:[],col:[],soir:[{n:'Journée',k:2500,p:i<4?200:150,g:250,l:80,f:30,s:40,sa:5}]},w:12,s:{crea:1}}}}
-if(!S)fresh();S.prof.me.split??='pdj';S.prof.bro.split??='equi';S.rec??={me:[],bro:[]};
+if(!S)fresh();/* le bilan physique peut avoir créé le profil avant la première ouverture de Diet */S.prof??={};for(const k of ['me','bro'])S.prof[k]={...PROF0[k],...(S.prof[k]||{})};S.fav??=structuredClone(FAV0);S.days??={me:{},bro:{}};S.days.me??={};S.days.bro??={};S.prof.me.split??='pdj';S.prof.bro.split??='equi';S.rec??={me:[],bro:[]};
 /* ---------- quota de la semaine : on lisse les écarts sur les jours restants ---------- */
 const WCAP=.15;
 const wkStart=key=>{const d=new Date(key+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d};

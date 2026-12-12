@@ -587,10 +587,14 @@ function syncRow(){const st=SYNC(),ok=synced(),sy=(()=>{try{return parent!==wind
  if(!sy||!sy.ready)return`<div class="li"><span>Synchro avec ${N_BRO}</span><span class="soon">Bientôt</span></div>`;
  if(!ok)return`<div class="li" id="acct" role="button"><span>Synchro avec ${N_BRO}<br><small style="color:var(--mu)">pas connecté</small></span><small style="color:var(--a)">Me connecter ›</small></div>`;
  return`<div class="li"><span>Synchro avec ${N_BRO}<br><small style="color:var(--mu)">${st.err?'erreur : '+st.err:'à jour · '+ago(st.at||st.partnerAt)}${st.partner===false?` · ${N_BRO} pas encore connecté`:''}</small></span><span class="soon" style="color:var(--a)">Connecté</span></div>`}
+function bilanMe(){const d=ls('duo-diet-v3');return d&&d.prof&&d.prof.me||null}
+const bilanDone=()=>{const p=bilanMe();return!!(p&&p.bilan)};
+function bilanTxt(){const p=bilanMe();if(!p||!p.bilan)return'gabarit, mensurations, objectif';const G={masse:'prise de masse',seche:'sèche',recompo:'recompo'};
+ return`${p.cm} cm · ${dec(p.kg)} kg · ${G[p.goal]||''} · fait le ${new Date(p.bilan+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}`}
 function sheetSet(){openSheet(`<div class="sh"><b>Paramètres</b><button class="rb" id="close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="grp"><div class="prof"><div class="av me">${N_ME[0]}</div><div style="flex:1"><b>${N_ME}</b><small style="color:var(--mu)">Binôme : ${N_BRO} · ONE AIR</small></div></div></div>
  <div class="sg">Couleur de l'app</div><div class="grp"><div class="chips" id="chips">${COLORS.map((c,i)=>`<button style="--c:${c}" data-col="${c}" aria-label="Couleur ${i+1}" aria-pressed="${c===COL}"></button>`).join('')}</div></div>
- <div class="sg">Objectifs</div><div class="grp"><div class="li" data-goto="diet" role="button"><span>Calories, protéines, poids cible</span><small>dans Diet ›</small></div><div class="li" data-goto="timer" role="button"><span>Repos et minuteur</span><small>dans Timer ›</small></div></div>
+ <div class="sg">Objectifs</div><div class="grp"><div class="li" id="bilan" role="button"><span>Bilan physique<br><small style="color:var(--mu)">${bilanTxt()}</small></span><small style="color:var(--a)">${bilanDone()?'Modifier ›':'À faire ›'}</small></div><div class="li" data-goto="diet" role="button"><span>Calories, protéines, poids cible</span><small>dans Diet ›</small></div><div class="li" data-goto="timer" role="button"><span>Repos et minuteur</span><small>dans Timer ›</small></div></div>
  <div class="sg">Duo</div><div class="grp">${syncRow()}<div class="li" id="duels" role="button"><span>Duels et points</span><small>voir ›</small></div></div>
  <button class="out" id="logout">Se déconnecter</button>`)}
 
@@ -610,7 +614,7 @@ function pdClick(b){if(!PD)return false;const e=LIVE.list[PD.k],kg=PD.fl===0,st=
  if(b.dataset.pst!=null){const d=+b.dataset.pst;PD.buf='';if(kg)PD.w=Math.max(0,Math.round((PD.w+d*st)*100)/100);else PD.r=Math.max(0,PD.r+d);pdKeep();drawPd();render();return true}
  if(b.id==='pgo'){if(kg){PD.fl=1;PD.buf='';drawPd();return true}pdKeep();PD=null;closeSheet();$('#okset')?.click();return true}
  return false}
-QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
+QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
  if(b.dataset.goto){closeSheet();go(b.dataset.goto);return}
  if(b.id==='close'){closeSheet();return}
  if(b.dataset.meal){closeSheet();lsSet('duo-diet-go',{m:b.dataset.meal,t:Date.now()});go('diet');return}
