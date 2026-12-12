@@ -511,7 +511,7 @@ const ZN={dos:'Dos',pecs:'Pecs',jambes:'Jambes'};
 
 /* ---------- données ----------
  duo-hist    {me:[{d,t,dur(s),ex:{nom:[[kg,reps]…]}}],bro}           écrit par Séances en fin de séance
- duo-sommeil {me:[{d,bed,wake,lat,wk,st:{aw,li,de,re},q}],bro}       Raccourci Santé (Pillow), minutes depuis minuit
+ duo-sommeil {me:[{d,bed,wake,lat,wk,st:{aw,li,de,re},q}],bro}       Raccourci « DuO Sommeil » (collé) ou saisie à la main ; est:true = phases estimées
  duo-pas     {me:[[d,pas,heureSync]…],bro}                          Raccourci Santé, matin + midi + soir
  duo-poids   {me:[[d,kg,tag]…],bro}  tag : jeun | repas | toilettes | soir
  duo-mens    {me:[{d,cou,epaules,poitrine,bras,taille,cuisse,mollet}],bro}
@@ -533,7 +533,7 @@ function demoSteps(){const S={me:[],bro:[]};for(const w in S)for(let i=27;i>=1;i
 /* compte connecté (synchro) : jamais de données d'exemple dans les calculs, on part de zéro */
 const ACC=(()=>{try{return!!localStorage.getItem('duo-me')}catch(e){return false}})();
 let H=ls('duo-hist');if(!H||!(H.me?.length||H.bro?.length)){if(ACC)H={me:[],bro:[]};else{H=demoHist();demo=true}}H.me=H.me||[];H.bro=H.bro||[];
-const SLDEMO=!ls('duo-sommeil');let SL=ls('duo-sommeil')||demoSleep();
+let SLDEMO=!ls('duo-sommeil');let SL=ls('duo-sommeil')||demoSleep();
 const STDEMO=!ls('duo-pas');
 let ST=ls('duo-pas')||demoSteps();
 let P=ls('duo-poids');if(!P&&ACC)P={me:[],bro:[]};if(!P){P={me:[],bro:[]};const a={me:68.4,bro:90.2},sl={me:.03,bro:-.05};for(const w in a)for(let i=55;i>=0;i-=1+(R()<.4?1:0)){const base=a[w]+sl[w]*(55-i)+(R()-.5)*.8;P[w].push([iso(addD(TODAY,-i)),Math.round(base*10)/10,'jeun']);if(R()<.2)P[w].push([iso(addD(TODAY,-i)),Math.round((base+.6+R()*.4)*10)/10,R()<.5?'repas':'soir'])}}
@@ -637,6 +637,7 @@ function effort(w,d){const s=H[w].find(x=>x.d===d),av=avg(H[w].map(sVol))||1,stp
 function stageRange(w,k){const v=SL[w].slice(-30).map(n=>n.st[k]/(n.wake-n.bed-n.lat)*100).sort((a,b)=>a-b);return[v[Math.floor(v.length*.25)],v[Math.floor(v.length*.75)]]}
 function sleepTip(w,i,sc){const n=SL[w][i],sl=slept(n),de=n.st.de/sl,r=stageRange(w,'de');
  if(sl<sc.need-60)return`Il t’a manqué <b>${dur(sc.need-sl).replace(/^0 h /,'')+(sc.need-sl<60?' min':'')}</b>. Ce soir, couche-toi plus tôt plutôt que de dormir plus tard demain : ta régularité compte dans ton score.`;
+ if(SL[w].length<5)return'Encore quelques nuits et DuO comparera chaque nuit à ta plage habituelle. Garde les mêmes horaires : c’est ce qui améliore le plus le score.';
  if(de*100>r[1])return'Sommeil profond <b>au-dessus de ta plage habituelle</b> : c’est la phase où le corps répare les muscles. Bonne nuit pour récupérer.';
  if(de*100<r[0])return'Sommeil profond <b>sous ta plage habituelle</b>. Alcool, repas tardif et écrans la dernière heure le réduisent le plus.';
  return'Nuit dans ta moyenne. Garde les mêmes horaires, c’est ce qui améliore le plus le score sur la durée.'}
@@ -709,11 +710,11 @@ function render(){
 
  /* sommeil façon Whoop : 7 nuits, 3 anneaux, détail du score, phases vs ta plage habituelle */
  /* pas encore de nuit (compte tout neuf) : message au lieu d'un plantage qui bloquait tout Data et le rank de l'Accueil */
- if(!SL[w].length)$('#sleep').innerHTML=`<div class="sub">Pas encore de nuit enregistrée. Elles arriveront avec le Raccourci iPhone (Santé).</div>`;else{
+ if(!SL[w].length)$('#sleep').innerHTML=`<div class="sub">Pas encore de nuit enregistrée.</div>${mine?'<button class="btn" id="slAdd">Ajouter ma nuit</button>':''}`;else{
  const nIdx=SEL==null?SL[w].length-1:SEL,n0=SL[w][nIdx],sc=nightScore(w,nIdx),sl0=slept(n0),need=sc.need,rec=recovery(w,nIdx),eff=effort(w,iso(addD(pd(n0.d),-1)));
  const RC=2*Math.PI*30,ring=(id,v,max,c1,c2,lab,txt)=>`<button class="r3" data-r="${id}"><svg viewBox="0 0 72 72"><defs><linearGradient id="rg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${c1}"/><stop offset="1" style="stop-color:${c2}"/></linearGradient><filter id="rf${id}" filterUnits="userSpaceOnUse" x="-30" y="-30" width="132" height="132"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="36" cy="36" r="30" fill="none" stroke="#1f1f22" stroke-width="7"/><circle cx="36" cy="36" r="30" fill="none" stroke="url(#rg${id})" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RC*Math.min(1,v/max)} ${RC}" filter="url(#rf${id})"/></svg><b class="n">${txt}</b><span>${lab} ›</span></button>`;
  const l7=SL[w].slice(-7);
- $('#sleep').innerHTML=`<div class="nights">${l7.map((x,i)=>{const k=SL[w].length-7+i,s=nightScore(w,k).score,C2=2*Math.PI*13;return`<button data-n="${k}" class="${k===nIdx?'on':''}"><span>${pd(x.d).toLocaleDateString('fr-FR',{weekday:'narrow'})}</span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="#232326" stroke-width="3"/><circle cx="16" cy="16" r="13" fill="none" style="stroke:${s>=80?'var(--a)':s>=60?'var(--a-mid)':'var(--a-dk)'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C2*s/100} ${C2}" transform="rotate(-90 16 16)"/><text x="16" y="20" text-anchor="middle">${pd(x.d).getDate()}</text></svg></button>`}).join('')}</div>
+ $('#sleep').innerHTML=`<div class="nights">${l7.map((x,i)=>{const k=SL[w].length-l7.length+i,s=nightScore(w,k).score,C2=2*Math.PI*13;return`<button data-n="${k}" class="${k===nIdx?'on':''}"><span>${pd(x.d).toLocaleDateString('fr-FR',{weekday:'narrow'})}</span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="#232326" stroke-width="3"/><circle cx="16" cy="16" r="13" fill="none" style="stroke:${s>=80?'var(--a)':s>=60?'var(--a-mid)':'var(--a-dk)'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C2*s/100} ${C2}" transform="rotate(-90 16 16)"/><text x="16" y="20" text-anchor="middle">${pd(x.d).getDate()}</text></svg></button>`}).join('')}</div>
   <div class="sub" style="text-align:center;margin-top:2px">Nuit du ${pd(n0.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>
   <div class="rings3">${ring('s',sc.score,100,'var(--a)','var(--a-lt)','Sommeil',sc.score+'<small>%</small>')}${ring('r',rec,100,'var(--a-dk)','var(--a)','Récup',rec+'<small>%</small>')}${ring('e',eff,10,'var(--a-lt)','var(--a-mid)','Effort',f1(eff))}</div>
   <div class="dur"><div class="top2"><div><div class="sub">Temps de sommeil</div><div class="big n">${dur(sl0)}</div></div><span class="pct">${Math.round(sl0/need*100)} % du besoin</span></div>
@@ -731,10 +732,11 @@ function render(){
   ${planTonight(w)}
   <div class="subh">14 dernières nuits</div>
   <div class="fig" style="height:120px"><svg id="figS"></svg></div>
-  <div class="src">${SLDEMO?'Nuits de démo : les vraies arrivent avec le Raccourci iPhone.':'Source : Santé (app de sommeil sur iPhone). Phases affichées seulement si l’app les envoie.'}</div>`;
+  <div class="src">${SLDEMO?'Nuits de démo : ajoute ta vraie nuit avec le bouton ci-dessous.':n0.est?'Phases estimées (aucune app ne les a envoyées pour cette nuit). Les heures, elles, sont les tiennes.':'Source : Santé. Phases envoyées par ton app de sommeil.'}</div>${mine?`<button class="toggle" id="slAdd">${SL[w].some(x=>x.d===TK)?'Corriger ma nuit':'Ajouter ma nuit'}</button>`:''}`;
  $$('#sleep [data-n]').forEach(b=>b.onclick=()=>{SEL=+b.dataset.n;render();drawAll()});
  $$('#sleep [data-r]').forEach(b=>b.onclick=()=>openRing(b.dataset.r,w,nIdx));
  }
+ if($('#slAdd'))$('#slAdd').onclick=()=>openNight();
 
  /* pas */
  const today=ST[w].find(x=>x[0]===TK),tg=STEPGOAL[w],a7=stepsAvg(w,7),a28=stepsAvg(w,28),days7=ST[w].filter(x=>x[0]<TK).slice(-7),hit=days7.filter(x=>x[1]>=tg).length,kc=Math.round((a7-a28)*.04*bw(w)/70);
@@ -908,7 +910,7 @@ function drawR(){const s=$('#figR'),W=s.clientWidth,Hh=s.clientHeight;if(!W)retu
  g+=`<text x="${L}" y="${Hh-2}">${dd(ev[0].d)}</text><text x="${W}" y="${Hh-2}" text-anchor="end">Auj.</text>`;s.innerHTML=g;
  scrub(s,ev.map((e,i)=>({x:X(i),y:Y(ys[i]),c,t:[`${lname(e.L)} · ${e.rr} pts`,`${dd(e.d)} · ${e.type==='seance'?sgi(e.delta)+' séance':e.type==='semaine'?sgi(e.delta)+' semaine':e.type==='duel'?sgi(e.delta)+' duel':'placement'}`]})))}
 function drawS(){const s=$('#figS');if(!s)return;const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const a=SL[who].slice(-14),n=a.length,L=30,B=16,mx=600,mn=240,c='var(--a)';
- const Y=v=>6+(Hh-B-6)*(1-(v-mn)/(mx-mn));let g=ndefs('s',c)+axes(W,Hh,L,B,mn,mx,v=>Math.round(v/60)+' h',2);const bw2=(W-L)/n*.5,pts=[],np=[];
+ const Y=v=>6+(Hh-B-6)*(1-(v-mn)/(mx-mn));let g=ndefs('s',c)+axes(W,Hh,L,B,mn,mx,v=>Math.round(v/60)+' h',2);const bw2=Math.min(14,(W-L)/n*.5),pts=[],np=[];
  a.forEach((x,i)=>{const cx=L+(i+.5)*(W-L)/n,sl=slept(x),k=SL[who].length-n+i,need=sleepNeed(who,k),ok=sl>=need-30;
   g+=`<rect x="${cx-bw2/2}" y="${Y(sl)}" width="${bw2}" height="${Hh-B-Y(sl)}" rx="${bw2/2}" fill="${ok?'url(#gbs)':'var(--a-dim)'}" ${ok?'filter="url(#gls)"':''}/>`;np.push([cx,Y(need)]);
   pts.push({x:cx,y:Y(sl),c:ok?c:'var(--a-dk)',t:[dur(sl),`${pd(x.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})} · besoin ${dur(need)}`]});
@@ -1083,6 +1085,106 @@ function openWeigh(){let kg=Math.round(((P.me||[]).slice(-1)[0]?.[1]||PROF.me.kg
  $$('#sheet .tag').forEach(b=>b.onclick=()=>{tag=b.dataset.t;draw()});
  $('#wSave').onclick=()=>{P.me=(P.me||[]).concat([[TK,kg,tag]]);lsSet('duo-poids',P);try{const dt=ls('duo-diet-v3');if(dt&&dt.prof&&dt.prof.me){dt.prof.me.kg=Math.round(bw('me')*10)/10;lsSet('duo-diet-v3',dt)}}catch(e){}close();render();drawAll();writeSum();toast('Pesée enregistrée')}}
 $('#weighBtn').onclick=openWeigh;
+/* ---------- sommeil : saisie rapide d'une nuit et import depuis Santé ----------
+ Une PWA ne peut pas lire Santé. Le Raccourci iPhone « DuO Sommeil » lit les nuits dans Santé
+ et les copie dans le presse-papiers ; DuO les colle ici. Sans Raccourci : saisie à la main en 10 s. */
+const SC_NAME='DuO Sommeil';
+const MOIS={janv:0,jan:0,fevr:1,févr:1,fev:1,fév:1,feb:1,mars:2,mar:2,avr:3,apr:3,mai:4,may:4,juin:5,jun:5,juil:6,jul:6,aout:7,août:7,aug:7,sept:8,sep:8,oct:9,nov:10,dec:11,déc:11};
+function hDates(line){const out=[];let m;
+ const rI=/(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?/g;
+ while((m=rI.exec(line)))out.push([m.index,m[7]?new Date(m[0].replace(' ','T').replace(/([+-]\d{2})(\d{2})$/,'$1:$2')):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5])]);
+ if(out.length)return out;
+ const rF=/(\d{1,2})\s+([a-zéû]+)\.?\s+(\d{4})(?:\s*,|\s+à)?\s+(\d{1,2})\s*[:h]\s*(\d{2})/gi;
+ while((m=rF.exec(line))){const k=Object.keys(MOIS).find(x=>m[2].toLowerCase().startsWith(x));if(k!=null)out.push([m.index,new Date(+m[3],MOIS[k],+m[1],+m[4],+m[5])])}
+ if(out.length)return out;
+ const rE=/([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:\s*,|\s+at)?\s+(\d{1,2}):(\d{2})\s*([AP]M)?/gi;
+ while((m=rE.exec(line))){const k=m[1].toLowerCase();if(MOIS[k]==null)continue;let h=+m[4];if(m[6]){h=h%12+(m[6].toUpperCase()==='PM'?12:0)}out.push([m.index,new Date(+m[3],MOIS[k],+m[2],h,+m[5])])}
+ if(out.length)return out;
+ const rS=/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s*,|\s+à)?\s+(\d{1,2})[:h](\d{2})/g;
+ while((m=rS.exec(line)))out.push([m.index,new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5])]);
+ return out}
+function hKind(t){t=t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+ if(/^[0-5]$/.test(t))return['ib','li','aw','li','de','re'][+t];
+ if(/au lit|in ?bed/.test(t))return'ib';if(/eveil|awake|reveil/.test(t))return'aw';if(/profond|deep/.test(t))return'de';
+ if(/paradox|\brem\b/.test(t))return're';if(/essentiel|core|leger|light/.test(t))return'li';if(/endormi|asleep|sommeil|sleep|non sp|unspec/.test(t))return'as';return null}
+/* texte du Raccourci -> nuit au format DuO (minutes depuis minuit du jour du réveil) */
+function parseHealth(txt){const seg=[];
+ String(txt||'').split(/\r?\n|(?=\b(?:Au lit|In Bed|Endormi|Asleep|Éveillé|Awake|Essentiel|Core|Profond|Deep|Paradoxal|Sommeil paradoxal|REM)\s*[;|,\t])/i).forEach(l=>{const ds=hDates(l);if(ds.length<2)return;
+  const k=hKind(l.slice(0,ds[0][0]).replace(/[;|,\t]+/g,' '))||hKind(l.slice(ds[1][0]).replace(/^[^;|\t]*[;|\t]/,'').replace(/[;|,\t]+/g,' '));
+  const a=ds[0][1],b=ds[1][1];if(!k||isNaN(a)||isNaN(b)||b<=a)return;seg.push([+a,+b,k])});
+ if(!seg.length)return null;
+ seg.sort((x,y)=>x[1]-y[1]);let cs=seg[seg.length-1][0],ce=seg[seg.length-1][1];
+ for(let i=seg.length-1;i>=0;i--){if(seg[i][1]>=cs-120*6e4){cs=Math.min(cs,seg[i][0])}}
+ const ns=seg.filter(x=>x[1]>=cs&&x[0]<=ce),t0=Math.min(...ns.map(x=>x[0])),t1=Math.max(...ns.map(x=>x[1])),N=Math.round((t1-t0)/6e4);
+ if(N<60||N>20*60)return null;
+ const PRI={ib:0,as:1,li:2,re:3,de:3,aw:5},tl=new Array(N).fill(null);
+ ns.forEach(([a,b,k])=>{for(let i=Math.max(0,Math.round((a-t0)/6e4));i<Math.min(N,Math.round((b-t0)/6e4));i++)if(tl[i]==null||PRI[k]>PRI[tl[i]])tl[i]=k});
+ const sleep=k=>k==='as'||k==='li'||k==='de'||k==='re',f=tl.findIndex(sleep);
+ const wk0=new Date(t1),day=new Date(wk0.getFullYear(),wk0.getMonth(),wk0.getDate()),bed=Math.round((t0-day)/6e4),wake=Math.round((t1-day)/6e4);
+ if(f<0)return{d:iso(day),bed,wake,lat:null,wk:null,st:null,est:true,src:'sante'};
+ const c={aw:0,li:0,de:0,re:0,as:0};let wk=0,run=0;
+ for(let i=f;i<N;i++){const k=tl[i];if(sleep(k)){c[k]++;if(run>=5)wk++;run=0}else{c.aw++;run++}}
+ const lat=f,staged=c.de+c.re>0,asl=c.li+c.de+c.re+c.as;
+ const st=staged?{aw:c.aw,li:c.li+c.as,de:c.de,re:c.re}:estSt(asl+c.aw,c.aw);
+ return{d:iso(day),bed,wake,lat,wk,st,est:!staged,src:'sante'}}
+/* phases moyennes d'un adulte quand rien ne les mesure : profond ~17 %, paradoxal ~22 % */
+function estSt(tot,aw){const a=Math.max(0,tot-aw),de=Math.round(a*.17),re=Math.round(a*.22);return{aw,li:a-de-re,de,re}}
+const AWK=[3,8,15,25];
+function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
+ const tm=m=>{m=((Math.round(m)%1440)+1440)%1440;return`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
+ const usual=(k,def)=>last.length?Math.round(avg(last.map(x=>x[k]))/5)*5:def;
+ let d=TK,imp=null;const ex=own.find(x=>x.d===TK);
+ let bed=ex?ex.bed:usual('bed',-30),wake=ex?ex.wake:usual('wake',450),lat=ex?ex.lat:15,wk=ex?Math.min(3,ex.wk):1;
+ const D2=[[TK,'Cette nuit'],[iso(addD(TODAY,-1)),'La nuit d’avant']];
+ sheet(`<h3>Ma nuit</h3><p>Une PWA ne peut pas lire Santé toute seule. Deux façons de donner ta nuit à DuO :</p>
+  <div class="subh">Automatique, depuis Santé</div>
+  <div class="box" style="padding:10px 14px"><a class="tag" style="display:inline-flex;align-items:center;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}">1. Lancer le Raccourci</a> <button class="tag" id="nPaste">2. Coller la nuit</button>
+   <div class="sub" id="nImp" style="margin-top:8px">Le Raccourci copie ta nuit, puis reviens ici et touche « Coller ».</div>
+   <textarea id="nTxt" placeholder="Si « Coller » ne marche pas : appui long ici › Coller" style="display:none;width:100%;height:70px;margin-top:8px;border-radius:12px;background:var(--c2);color:var(--w);border:0;padding:8px;font-size:12px"></textarea>
+   <button class="toggle" id="nHow" style="margin-top:8px">Créer le Raccourci (une seule fois, 2 min)</button><div id="nHowT" style="display:none" class="sub">
+   <ol style="padding-left:18px;margin:8px 0;line-height:1.5">
+   <li>App <b>Raccourcis</b> › <b>+</b> › nomme-le exactement <b>${SC_NAME}</b>.</li>
+   <li>Ajoute <b>Rechercher des échantillons de santé</b> : Type <b>Analyse du sommeil</b>, filtre <b>Date de début</b> est dans les <b>2 derniers jours</b>, Trier par <b>Date de début</b>.</li>
+   <li>Ajoute <b>Répéter avec chaque élément</b>. Dedans, une action <b>Texte</b> : touche « Élément répété » et choisis <b>Valeur</b>, tape <b>;</b>, puis Élément répété › <b>Date de début</b>, tape <b>;</b>, puis Élément répété › <b>Date de fin</b>.</li>
+   <li>Après « Fin de la répétition » : <b>Combiner le texte</b> (Résultats de la répétition, avec <b>Nouvelles lignes</b>).</li>
+   <li>Puis <b>Copier dans le presse-papiers</b>. C’est fini.</li></ol>
+   Ton app de sommeil doit écrire dans Santé (Santé › Parcourir › Sommeil doit montrer tes nuits). Sans app ni montre, le programme Sommeil de l’iPhone note déjà l’heure du coucher et du lever.</div></div>
+  <div class="subh">Ou à la main (10 secondes)</div>
+  <div class="tags" id="nDay">${D2.map(([v,l])=>`<button class="tag" data-d="${v}">${l}</button>`).join('')}</div>
+  <div class="box"><div class="row" style="align-items:center"><span>Couché à</span><input type="time" id="nBed" style="background:var(--c2);color:var(--w);border:0;border-radius:10px;padding:6px 8px;font:inherit;font-weight:700"></div>
+   <div class="row" style="align-items:center"><span>Levé à</span><input type="time" id="nWake" style="background:var(--c2);color:var(--w);border:0;border-radius:10px;padding:6px 8px;font:inherit;font-weight:700"></div></div>
+  <div class="sub" style="margin-top:10px">Temps pour t’endormir</div><div class="tags" id="nLat">${[5,15,30,45].map(v=>`<button class="tag" data-v="${v}">${v===45?'45 min et +':v+' min'}</button>`).join('')}</div>
+  <div class="sub" style="margin-top:10px">Réveillé dans la nuit</div><div class="tags" id="nWk">${['Jamais','1 fois','2 fois','3 et +'].map((l,i)=>`<button class="tag" data-v="${i}">${l}</button>`).join('')}</div>
+  <div class="sub" id="nSum" style="margin-top:12px"></div><button class="btn" id="nSave">Enregistrer</button>`,true);
+ const toMin=v=>{const[h,m]=v.split(':').map(Number);return h*60+m};
+ const sync=()=>{$('#nBed').value=tm(bed);$('#nWake').value=tm(wake);
+  $$('#nDay .tag').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));$$('#nLat .tag').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===(lat>=45?45:lat)));
+  $$('#nWk .tag').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===Math.min(3,wk)));
+  const ok=wake>bed+60,sl=wake-bed-lat-(imp&&imp.st?imp.st.aw:AWK[Math.min(3,wk)]);
+  $('#nSum').innerHTML=ok?`Nuit du ${pd(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})} : <b>${dur(Math.max(0,sl))}</b> de sommeil${imp&&!imp.est?' · phases reçues de Santé':' · phases estimées'}.`:'<b style="color:#ff5e5e">Vérifie les heures : le lever doit venir après le coucher.</b>';$('#nSave').disabled=!ok};
+ const edit=()=>{imp=null;sync()};
+ $('#nBed').onchange=e=>{let m=toMin(e.target.value);if(m>=720)m-=1440;bed=m;edit()};
+ $('#nWake').onchange=e=>{wake=toMin(e.target.value);edit()};
+ $$('#nDay .tag').forEach(b=>b.onclick=()=>{d=b.dataset.d;const x=own.find(n=>n.d===d);if(x){bed=x.bed;wake=x.wake;lat=x.lat;wk=Math.min(3,x.wk)}imp=null;sync()});
+ $$('#nLat .tag').forEach(b=>b.onclick=()=>{lat=+b.dataset.v;if(imp)imp.lat=lat;sync()});
+ $$('#nWk .tag').forEach(b=>b.onclick=()=>{wk=+b.dataset.v;edit()});
+ $('#nHow').onclick=()=>{const t=$('#nHowT');t.style.display=t.style.display==='none'?'':'none'};
+ const useTxt=txt=>{const n=parseHealth(txt);
+  if(!n){$('#nImp').innerHTML='<b style="color:#ff5e5e">Aucune nuit trouvée dans ce texte.</b> Vérifie que Santé › Sommeil montre bien ta nuit, ou remplis à la main en dessous.';return}
+  imp=n;d=n.d;bed=n.bed;wake=n.wake;if(n.lat!=null)lat=n.lat;if(n.wk!=null)wk=Math.min(3,n.wk);
+  $('#nImp').innerHTML=`<b style="color:var(--a)">Nuit trouvée</b> : ${hm(n.bed)} → ${hm(n.wake)}${n.est?' (heures seulement, phases estimées)':' avec les phases'}. Vérifie puis Enregistrer.`;
+  if(n.lat==null)$('#nImp').innerHTML+=' Santé n’a que le temps au lit : choisis ton temps d’endormissement.';sync()};
+ $('#nPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();useTxt(t)}catch(e){const a=$('#nTxt');a.style.display='';a.focus();$('#nImp').textContent='Colle le texte du Raccourci dans la case ci-dessous.'}};
+ $('#nTxt').oninput=e=>useTxt(e.target.value);
+ $('#nSave').onclick=()=>{let n;
+  if(imp&&imp.st&&imp.lat!=null)n={d,bed,wake,lat:imp.lat,wk:imp.wk,st:imp.st,est:imp.est,src:'sante'};
+  else{const aw=imp&&imp.st?imp.st.aw:AWK[Math.min(3,wk)];n={d,bed,wake,lat,wk,st:estSt(wake-bed-lat,aw),est:true,src:imp?'sante':'main'}}
+  if(SLDEMO){SL.me=[];SL.bro=[];SLDEMO=false}
+  SL.me=SL.me.filter(x=>x.d!==n.d).concat([n]).sort((a,b)=>a.d.localeCompare(b.d)).slice(-120);
+  const st=ls('duo-sommeil')||{};st.me=SL.me;st.bro=st.bro||SL.bro||[];lsSet('duo-sommeil',st);
+  SEL=null;close();render();drawAll();writeSum();toast('Nuit enregistrée')};
+ sync()}
+
 function openBadges(BD){const cats=[...new Set(BD.map(b=>b.c))];
  sheet(`<h3>Tous les succès</h3><p>${BD.filter(b=>b.on).length} débloqués sur ${BD.length}. Les « ? » sont des succès secrets : ils se débloquent par surprise.</p>${cats.map(c=>`<div class="subh">${c}</div><div class="bgrid">${BD.filter(b=>b.c===c).map(b=>b.secret&&!b.on?`<div class="badge"><div class="o">?</div>Secret</div>`:`<div class="badge ${b.on?'on':''}"><div class="o">${esc(b.i)}</div>${esc(b.n)}<div style="font-size:9.5px;margin-top:3px;color:${b.on?'var(--a)':'var(--mu2)'}">🎁 ${esc(b.r)}</div></div>`).join('')}</div>`).join('')}<p style="margin-top:14px">Les défis entre vous deux arrivent dans une prochaine version.</p>`,true)}
 $('#monthBtn').onclick=()=>{const w=who,pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1),a=iso(pm),b=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),0)),ss=H[w].filter(s=>s.d>=a&&s.d<=b),ev=RK.ev.filter(e=>e.d>=a&&e.d<=b);
