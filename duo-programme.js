@@ -44,7 +44,7 @@ const CAT={
  'Curl marteau':{m:'Haltères debout, par main',inc:2,g:'dos'},
  'Curl assis':{m:'Assis dos au dossier, bras de chaque côté, balancier sans triche',inc:5,g:'dos',st0:.25},
  /* jambes */
- 'Hack squat':{m:'Hack squat ou pendulum',inc:10,g:'jambes',c:1,st0:.6},
+ 'Hack squat':{m:'Ou pendulum, ou presse : garde la même machine sur tout le bloc',inc:10,g:'jambes',c:1,st0:.6},
  'Leg extension':{m:'Machine quadriceps',inc:5,g:'jambes'},
  'Leg curl assis':{m:'Machine ischios, assis',inc:5,g:'jambes'},
  'Soulevé de terre roumain':{m:'Barre ou haltères, jambes presque tendues',inc:2.5,g:'jambes',c:1,std:[0,.6,.85,1.1,1.4,1.7,2],st0:.5},
@@ -65,7 +65,7 @@ const CAT={
 const SES={
  pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]],['Élévations frontales',2,[12,15]],['Élévations arrière',2,[12,20]],['Élévations latérales',3,[12,20]]]},
  dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',3,[10,15]],['Curl sur banc incliné',3,[8,12]],['Curl marteau',3,[10,12]],['Curl assis',3,[10,12]]]},
- jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Leg curl assis',3,[10,15]],['Presse à cuisses',2,[12,15]],['Leg extension',3,[10,15]],['Extension lombaire',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[10,15]]]}
+ jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Leg curl assis',3,[10,15]],['Leg extension',3,[10,15]],['Extension lombaire',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[10,15]]]}
 };
 
 const TPL={k:'ppl',n:'Pecs · Dos · Jambes',seq:['pecs','dos','jambes'],why:'Une zone par séance, toujours dans le même ordre : l’app te propose la suivante. Plus tu viens souvent, plus chaque muscle revient vite : à 3 séances il bosse 1 fois par semaine, à 6 séances 2 fois.'};
