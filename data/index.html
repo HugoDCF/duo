@@ -88,6 +88,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 
 /* sections */
 .sec{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px -2px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mu)}
+.slTop{height:30px;padding:0 13px;border-radius:99px;background:var(--a);color:var(--ink);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none}
 .sec span{font-weight:500;letter-spacing:0;text-transform:none;font-size:11.5px}
 .card{padding:14px;border-radius:20px;background:var(--c1)}
 .big{font-size:30px;font-weight:700;line-height:1}
@@ -413,7 +414,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div class="sec">Flamme du jour <span id="strSub"></span></div>
   <div class="card" id="streak"></div>
 
-  <div class="sec">Sommeil <span>via Santé</span></div>
+  <div class="sec" style="align-items:center">Sommeil <button id="slAddTop" class="slTop">+ Ajouter ma nuit</button></div>
   <div class="card" id="sleep"></div>
 
   <div class="sec">Pas <span id="stepSub"></span></div>
@@ -733,11 +734,12 @@ function render(){
   ${planTonight(w)}
   <div class="subh">14 dernières nuits</div>
   <div class="fig" style="height:120px"><svg id="figS"></svg></div>
-  <div class="src">${SLDEMO?'Nuits de démo : ajoute ta vraie nuit avec le bouton ci-dessous.':n0.est?'Phases estimées (aucune app ne les a envoyées pour cette nuit). Les heures, elles, sont les tiennes.':'Source : Santé. Phases envoyées par ton app de sommeil.'}</div>${mine?`<button class="toggle" id="slAdd">${SL[w].some(x=>x.d===TK)?'Corriger ma nuit':'Ajouter ma nuit'}</button>`:''}`;
+  <div class="src">${SLDEMO?'Nuits de démo : ajoute ta vraie nuit avec le bouton ci-dessous.':n0.est?'Phases estimées (aucune app ne les a envoyées pour cette nuit). Les heures, elles, sont les tiennes.':'Source : Santé. Phases envoyées par ton app de sommeil.'}</div>${mine?`<button class="toggle" id="slAdd">${!SLDEMO&&SL[w].some(x=>x.d===TK)?'Corriger ma nuit':'Ajouter ma nuit'}</button>`:''}`;
  $$('#sleep [data-n]').forEach(b=>b.onclick=()=>{SEL=+b.dataset.n;render();drawAll()});
  $$('#sleep [data-r]').forEach(b=>b.onclick=()=>openRing(b.dataset.r,w,nIdx));
  }
  if($('#slAdd'))$('#slAdd').onclick=()=>openNight();
+ $('#slAddTop').style.visibility=mine?'':'hidden';$('#slAddTop').textContent=!SLDEMO&&SL[w].some(x=>x.d===TK)?'Corriger ma nuit':'+ Ajouter ma nuit';$('#slAddTop').onclick=()=>openNight();
 
  /* pas */
  const today=ST[w].find(x=>x[0]===TK),tg=STEPGOAL[w],a7=stepsAvg(w,7),a28=stepsAvg(w,28),days7=ST[w].filter(x=>x[0]<TK).slice(-7),hit=days7.filter(x=>x[1]>=tg).length,kc=Math.round((a7-a28)*.04*bw(w)/70);
