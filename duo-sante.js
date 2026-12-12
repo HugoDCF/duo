@@ -23,7 +23,7 @@ function hKind(t){t=t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim
  if(/paradox|\brem\b/.test(t))return're';if(/essentiel|core|leger|light/.test(t))return'li';if(/endormi|asleep|sommeil|sleep|non sp|unspec/.test(t))return'as';return null}
 /* texte du Raccourci -> nuit au format DuO (minutes depuis minuit du jour du réveil) */
 function parseHealth(txt){const seg=[];
- String(txt||'').split(/\r?\n|(?=\b(?:Au lit|In Bed|Endormi|Asleep|Éveillé|Awake|Essentiel|Core|Profond|Deep|Paradoxal|Sommeil paradoxal|REM)\s*[;|,\t])/i).forEach(l=>{const ds=hDates(l);if(ds.length<2)return;
+ String(txt||'').split(/\r?\n|##|(?=\b(?:Au lit|In Bed|Endormi|Asleep|Éveillé|Awake|Essentiel|Core|Profond|Deep|Paradoxal|Sommeil paradoxal|REM)\s*[;|,\t])/i).forEach(l=>{const ds=hDates(l);if(ds.length<2)return;
   const k=hKind(l.slice(0,ds[0][0]).replace(/[;|,\t]+/g,' '))||hKind(l.slice(ds[1][0]).replace(/^[^;|\t]*[;|\t]/,'').replace(/[;|,\t]+/g,' '));
   const a=ds[0][1],b=ds[1][1];if(!k||isNaN(a)||isNaN(b)||b<=a)return;seg.push([+a,+b,k])});
  if(!seg.length)return null;
