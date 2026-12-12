@@ -91,6 +91,23 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .slTop{height:30px;padding:0 13px;border-radius:99px;background:var(--a);color:var(--ink);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none}
 .sec span{font-weight:500;letter-spacing:0;text-transform:none;font-size:11.5px}
 .card{padding:14px;border-radius:20px;background:var(--c1)}
+.trh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;font-weight:700;color:var(--mu);margin:2px 0 8px}
+.trh b{color:var(--w);font-size:13.5px}
+.trg{position:relative;height:10px;border-radius:9px;background:#1f2022;overflow:hidden;margin:6px 0 4px}
+.trg i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--a) 22%,transparent)}
+.trg u{position:absolute;top:-2px;bottom:-2px;width:4px;border-radius:3px;background:var(--a);translate:-2px 0}
+.trg.warn u{background:#ff9f43}.trg.bad u{background:#ff5e5e}
+.trt{font-size:12.5px;color:var(--w2);margin-top:6px;line-height:1.45}
+.trsep{height:1px;background:var(--ln,rgba(255,255,255,.07));margin:14px 0}
+.vol{display:grid;grid-template-columns:78px 1fr 34px;gap:4px 8px;align-items:center;font-size:12.5px}
+.vol span{color:var(--w2)}.vol em{font-style:normal;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.vol .trg{margin:0;height:8px}.vol .trg u{display:none}
+.vol .trg b{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--a)}
+.vol .trg b.lo{background:#6b6d68}.vol .trg b.hi{background:#ff9f43}
+.dtz{display:grid;gap:8px}.dtz>div{display:grid;grid-template-columns:62px 1fr 44px;gap:8px;align-items:center;font-size:12.5px}
+.dtz em{font-style:normal;text-align:right;font-weight:800}
+.qual{display:block!important;margin-top:12px;padding:12px;border-radius:16px;background:#1a1b1d;font-size:12.5px;color:var(--w2);line-height:1.45}
+.qual b{color:var(--w)}
 .big{font-size:30px;font-weight:700;line-height:1}
 .big small{font-size:13px;color:var(--mu);font-weight:600;margin-left:3px}
 .sub{font-size:12px;color:var(--mu)}
@@ -420,6 +437,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div class="sec">Pas <span id="stepSub"></span></div>
   <div class="card" id="steps"></div>
 
+  <div class="sec">Entraînement <span id="trSub"></span></div>
+  <div class="card" id="train"></div>
+
   <div class="sec">Corps et prédictions <span id="goalSub"></span></div>
   <div class="card" id="body"><div id="bodyK"></div><div class="segc" id="wPer"><button data-p="28">4 sem.</button><button data-p="56">8 sem.</button><button data-p="0">Tout</button></div><div class="fig pane" style="height:170px"><svg id="figW"></svg></div><div id="bodyMore"></div></div>
 
@@ -455,6 +475,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
  <div class="homei" aria-hidden="true"></div>
 </div>
 
+<script src="../duo-science.js"></script>
 <script src="../duo-duel.js"></script>
 <script src="../duo-sante.js"></script>
 <script>
@@ -570,7 +591,7 @@ function sleepNeed(w,i){const n=SL[w][i];if(!n)return 480;const had=H[w].some(s=
  const debt=SL[w].slice(Math.max(0,i-7),i).reduce((a,x)=>a+Math.max(0,480-slept(x)),0);return Math.round(480+(had?25:0)+Math.min(60,debt*.15))}
 const nightOf=(w,d)=>hasSL(w)?SL[w].find(x=>x.d===d):undefined;
 const stepsAvg=(w,n)=>avg(ST[w].filter(x=>x[0]<TK).slice(-n).map(x=>x[1]));
-function protRate(w){if(!D||!D.days||!D.days[w])return ACC?.5:w==='me'?.71:.86;const tp=Math.round(PROF[w].kg*(PK[PROF[w].goal]||2)/5)*5;let ok=0,n=0;for(let i=1;i<=28;i++){const d=D.days[w][iso(addD(TODAY,-i))];if(!d)continue;n++;if(Object.values(d.m||{}).flat().reduce((x,y)=>x+(y.p||0),0)>=tp*.95)ok++}return n?ok/n:(ACC?.5:w==='me'?.71:.86)}
+function protRate(w){if(!D||!D.days||!D.days[w])return ACC?.5:w==='me'?.71:.86;const tp=window.DuoScience?DuoScience.plan(w).p:Math.round(PROF[w].kg*(PK[PROF[w].goal]||2)/5)*5;let ok=0,n=0;for(let i=1;i<=28;i++){const d=D.days[w][iso(addD(TODAY,-i))];if(!d)continue;n++;if(Object.values(d.m||{}).flat().reduce((x,y)=>x+(y.p||0),0)>=tp*.95)ok++}return n?ok/n:(ACC?.5:w==='me'?.71:.86)}
 function creaRate(w){if(!D||!D.days||!D.days[w])return ACC?.5:w==='me'?.82:.4;let ok=0,n=0;for(let i=1;i<=28;i++){const d=D.days[w][iso(addD(TODAY,-i))];if(!d)continue;n++;if(d.s&&d.s.crea)ok++}return n?ok/n:(ACC?.5:w==='me'?.82:.4)}
 /* apports : moyenne 14 j, un jour à plus de 2 écarts-types compte à moitié, les jours « malade » sont exclus */
 function intakeSeries(w){if(D&&D.days&&D.days[w]){const k=Object.entries(D.days[w]).filter(([d,x])=>d<TK&&d>=iso(addD(TODAY,-28))&&!x.sick).map(([d,x])=>[d,Object.values(x.m||{}).flat().reduce((a,y)=>a+(y.k||0),0)]).filter(v=>v[1]>800);if(k.length>=7)return{s:k,real:true}}
@@ -579,6 +600,46 @@ function intakeSeries(w){if(D&&D.days&&D.days[w]){const k=Object.entries(D.days[
 function robustAvg(vals){const m=avg(vals),sd=Math.sqrt(avg(vals.map(v=>(v-m)**2)))||1;let a=0,n=0;vals.forEach(v=>{const wt=Math.abs(v-m)>2*sd?.5:1;a+=v*wt;n+=wt});return{v:a/n,out:vals.filter(v=>Math.abs(v-m)>2*sd).length}}
 function linreg(pts){const n=pts.length;if(n<2)return{m:0,b:pts[0]?pts[0][1]:0};const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mx=avg(xs),my=avg(ys);let a=0,b=0;for(let i=0;i<n;i++){a+=(xs[i]-mx)*(ys[i]-my);b+=(xs[i]-mx)**2}const m=b?a/b:0;return{m,b:my-m*mx}}
 const navy=(m,cm)=>m?495/(1.0324-.19077*Math.log10(m.taille-m.cou)+.15456*Math.log10(cm))-450:null;
+
+/* ---------- entraînement : fatigue, volume par muscle, force à poids égal ---------- */
+/* séries comptées par muscle : 1 pour le muscle principal, 0,5 pour ceux qui aident */
+const MUS={'Squat barre':{Quadriceps:1,Fessiers:1,Ischios:.5},'Presse à cuisses':{Quadriceps:1,Fessiers:.5},'Leg curl assis':{Ischios:1},'Leg extension':{Quadriceps:1},
+ 'Tirage vertical':{Dos:1,Biceps:.5},'Rowing assis':{Dos:1,Biceps:.5,'Épaules':.5},'Tirage horizontal':{Dos:1,Biceps:.5},'Curl barre EZ':{Biceps:1},'Curl marteau':{Biceps:1},
+ 'Développé couché':{Pecs:1,Triceps:.5,'Épaules':.5},'Développé incliné':{Pecs:1,'Épaules':.5,Triceps:.5},'Pec deck':{Pecs:1},'Extension triceps':{Triceps:1},'Dips assistés':{Triceps:1,Pecs:.5},'Crunch à la poulie':{Abdos:1}};
+const MUSL=['Pecs','Dos','Épaules','Biceps','Triceps','Quadriceps','Ischios','Fessiers','Abdos'];
+function dayTon(w){const by={};H[w].forEach(s=>{by[s.d]=(by[s.d]||0)+sVol(s)});return by}
+/* charge aiguë (7 j) / charge chronique (moyenne hebdo sur 28 j) : zone idéale 0,8 à 1,3 (Gabbett 2016) */
+function fatigue(w){const by=dayTon(w),days=Object.keys(by).sort();if(!days.length)return null;
+ const sum=(a,b)=>Object.entries(by).filter(([d])=>d>a&&d<=b).reduce((x,[,v])=>x+v,0);
+ const ac=sum(iso(addD(TODAY,-7)),TK),ch=sum(iso(addD(TODAY,-28)),TK)/4,weeks=(TODAY-pd(days[0]))/864e5/7;
+ /* semaines d'affilée sans semaine légère (< 70 % de la moyenne) */
+ let run=0;for(let o=1;o<=16;o++){const a=iso(addD(monday(TODAY),-o*7)),b=iso(addD(monday(TODAY),-o*7+6)),v=sum(iso(addD(pd(a),-1)),b),ref=sum(iso(addD(pd(a),-29)),iso(addD(pd(a),-1)))/4;if(a<days[0])break;if(ref&&v<ref*.7)break;run++}
+ return{ac,ch,r:ch?ac/ch:null,weeks,run}}
+function weekSets(w){const span=H[w].length&&H[w].map(s=>s.d).sort()[0]<=iso(addD(TODAY,-13))?14:7,from=iso(addD(TODAY,-span)),out={};MUSL.forEach(m=>out[m]=0);
+ H[w].filter(s=>s.d>from&&s.d<=TK).forEach(s=>{for(const n in s.ex){const m=MUS[n];if(!m)continue;const k=s.ex[n].length;for(const x in m)out[x]+=k*m[x]}});
+ for(const m in out)out[m]=out[m]/(span/7);return{out,span}}
+function renderTrain(w){const el=$('#train');if(!el)return;const F=fatigue(w),V=weekSets(w),SC=window.DuoScience;let h='';
+ if(!F||F.weeks<2.5){h+=`<div class="trh"><b>Fatigue accumulée</b><span>${F?'encore '+Math.ceil((2.5-F.weeks)*7)+' j de données':'après tes premières séances'}</span></div><div class="trt">On compare tes 7 derniers jours à ta moyenne des 4 dernières semaines. Il faut un peu d’historique pour que ça veuille dire quelque chose.</div>`}
+ else{const r=F.r||0,pos=clamp(r/2,0,1)*100,cls=r>1.5?'bad':r>1.3?'warn':'',txt=r>1.5?'Tu as monté la charge trop vite : fais une semaine plus légère (environ −40 % de séries) pour éviter la blessure.':r>1.3?'Ça monte vite. Garde la même charge cette semaine plutôt que d’en rajouter.':r<.8?'Charge en baisse : parfait si c’est voulu (semaine légère), sinon reprends le rythme.':F.run>=7?`${F.run} semaines d’affilée sans semaine légère : une semaine à −40 % de séries t’aidera à repartir plus fort.`:'Zone idéale : tu progresses sans te cramer.';
+  h+=`<div class="trh"><b>Fatigue accumulée</b><span>${String(Math.round(r*100)/100).replace('.',',')} · ${r>1.5?'trop':r>1.3?'élevée':r<.8?'basse':'idéale'}</span></div><div class="trg ${cls}"><i style="left:40%;width:25%"></i><u style="left:${pos}%"></u></div><div class="trt">${txt}</div>`}
+ h+=`<div class="trsep"></div><div class="trh"><b>Séries par muscle</b><span>par sem. · zone 10–20</span></div><div class="vol">${MUSL.map(m=>{const v=V.out[m];return`<span>${m}</span><div class="trg"><i style="left:33.3%;width:33.3%"></i><b class="${v<10?'lo':v>20?'hi':''}" style="width:${clamp(v/30,0,1)*100}%"></b></div><em>${String(Math.round(v*2)/2).replace('.',',')}</em>`}).join('')}</div>
+  <div class="trt">Sous 10 séries, un muscle progresse moins vite ; au-dessus de 20, la récupération devient le frein (Schoenfeld 2017).${(()=>{const lo=MUSL.filter(m=>V.out[m]<10&&m!=='Abdos');return lo.length&&H[w].length?` À pousser : <b>${lo.slice(0,3).join(', ')}</b>.`:''})()}</div>`;
+ /* force à poids égal (DOTS) sur les exercices faits par les deux */
+ if(SC){const o=w==='me'?'bro':'me',bA=(w===who?RK:rankSim(w)).best,bB=rankSim(o).best,com=EX.map(e=>e.n).filter(n=>bA[n]&&bB[n]&&!isAssist(n));
+  if(com.length>=3){const sc=x=>{const b=x===w?bA:bB;return SC.dots(bw(x),PROF[x].sex)*com.reduce((a,n)=>a+b[n],0)/com.length*5},A=sc(w),B=sc(o),mx=Math.max(A,B),lead=A>=B?w:o,pct=Math.round((Math.max(A,B)/Math.min(A,B)-1)*100);
+   h+=`<div class="trsep"></div><div class="trh"><b>Force à poids égal</b><span>score DOTS · ${com.length} exos en commun</span></div><div class="dtz">${[[w,A],[o,B]].map(([x,v])=>`<div><span>${NAMES[x]}</span><div class="trg"><u style="display:none"></u><b style="position:absolute;left:0;top:0;bottom:0;border-radius:9px;width:${v/mx*100}%;background:${x===w?'var(--a)':'#6b6d68'}"></b></div><em>${Math.round(v)}</em></div>`).join('')}</div>
+   <div class="trt">${pct<3?'À poids égal, vous êtes au même niveau.':`À poids égal, <b>${NAMES[lead]}</b> est ${pct} % plus fort. ${f1(bw(w))} kg contre ${f1(bw(o))} kg : le score retire l’avantage du plus lourd.`}</div>`}}
+ el.innerHTML=h}
+/* qualité de la prise ou de la perte : part de muscle et de gras, d'après les mensurations (taille + cou) */
+const sgk=x=>Math.abs(x)<.05?'0 kg':(x>0?'+':'−')+f1(Math.abs(x))+' kg';
+function qualityHTML(w){const ms=M[w].filter(m=>m.taille&&m.cou).sort((a,b)=>a.d.localeCompare(b.d)),cm=PROF[w].cm||178;
+ if(PROF[w].sex==='f')return'';
+ if(ms.length<2||(pd(ms[ms.length-1].d)-pd(ms[0].d))/864e5<28)return`<div class="qual"><b>Qualité de ta ${PROF[w].goal==='seche'?'sèche':'prise'}</b><br>Mesure taille et cou toutes les 2 à 4 semaines : dès 4 semaines d’écart, on te dit quelle part du poids ${PROF[w].goal==='seche'?'perdu est du gras':'pris est du muscle'}.</div>`;
+ const a=ms[0],b=ms[ms.length-1],wa=bwAt(w,a.d),wb=bwAt(w,b.d),la=wa*(1-navy(a,cm)/100),lb=wb*(1-navy(b,cm)/100),dW=wb-wa,dL=lb-la,dF=dW-dL,wk=Math.round((pd(b.d)-pd(a.d))/864e5/7);
+ if(Math.abs(dW)<.5)return`<div class="qual"><b>Recompo sur ${wk} sem.</b><br>Poids stable, masse maigre ${sgk(dL)} et gras ${sgk(dF)} (marge ±1 kg).</div>`;
+ const gain=dW>0,share=clamp((gain?dL:-dF)/Math.abs(dW),0,1),pc=Math.round(share*100);
+ const verdict=gain?(pc>=60?'excellent':pc>=40?'bon rythme':'trop de gras : réduis un peu les calories'):(pc>=80?'excellent, le muscle est gardé':pc>=60?'correct':'tu perds du muscle : plus de protéines et ralentis la sèche');
+ return`<div class="qual"><b>Qualité de ta ${gain?'prise':'perte'} sur ${wk} sem.</b><br>${gain?'+':'−'}${f1(Math.abs(dW))} kg dont environ <b>${pc} % de ${gain?'muscle':'gras'}</b> : ${verdict}. Estimation d’après tes mensurations (marge ±3 % de gras).</div>`}
 
 /* ---------- moteur de rank v3 ----------
  points d'un exercice : plancher → −20, moyenne → 0, objectif → +15, record au-dessus de l'objectif → jusqu'à +35 */
@@ -788,6 +849,7 @@ function render(){
  if(mine)$('#measGo').onclick=openMeas;
  }
 
+ renderTrain(w);$('#meas').insertAdjacentHTML('beforeend',qualityHTML(w));
  /* compteurs */
  const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0),hours=all.reduce((a,s)=>a+s.dur,0)/3600;
  const EQ=[[6000,'éléphants d’Afrique'],[1500,'voitures citadines'],[450,'pianos à queue'],[150000,'baleines bleues'],[200,'motos'],[3500,'camions de pompiers'],[80,N_BRO]].filter(e=>volT/e[0]>=1&&!(e[1]===N_BRO&&w==='bro'));
@@ -854,7 +916,7 @@ function project(w){const anchor=monday(TODAY),ak=iso(addD(anchor,-1)),tr=trend(
  const gain=Math.sign(tgt-now)>=0,hM=(pf.cm||178)/100,sex=pf.sex||'h',lean=now-FM,age0=pf.age||25;
  const TY=pf.since?Math.max(0,(TODAY-pd(pf.since))/864e5/365):(pf.ty??1);
  const share=(p,fm=FM)=>{const fb=10.4/(10.4+fm);return gain?Math.min(.7,fb*(.85+.3*p)):fb*(1-.7*p)},dens=s=>s*1820+(1-s)*9440;
- const sR=share(pr),sO=share(1),kcalOpt=maint+ADJ[goal],rateR=(ra.v-maint)/dens(sR),rateO=clamp(ADJ[goal]/dens(sO),-.01*now/7,.005*now/7);
+ const sR=share(pr),sO=share(1),kcalOpt=maint+(window.DuoScience?DuoScience.plan(w).adj:ADJ[goal]),rateR=(ra.v-maint)/dens(sR),rateO=clamp((window.DuoScience?DuoScience.plan(w).adj:ADJ[goal])/dens(sO),-.01*now/7,.005*now/7);
  const ef=effortOf(w,it,kcalOpt,pr);const ff0=(ENG.ffmi[sex]||23.5)+frameD(w);let lmMax0=ff0*hM*hM;const lmBase0=lean*(1-Math.min(.12,.08*TY));
  /* calibrage perso : vitesse de progression (1 = moyenne). Force sur 8 semaines, puis masse maigre mesurée sur plusieurs mois */
  let rr=1,calib=[];const sr=strengthRate(w);
@@ -867,7 +929,7 @@ function project(w){const anchor=monday(TODAY),ak=iso(addD(anchor,-1)),tr=trend(
  const wkW=new Set(daily(w).map(x=>iso(monday(pd(x[0]))))).size,dietD=it.real?it.s.length:0;
  const rel=clamp(.35*Math.min(1,wkW/12)+.25*Math.min(1,dietD/28)+.2*Math.min(1,H[w].length/24)+.2*Math.min(1,ms.length/3),0,1);
  const yrs=Math.max(2,70-age0),NW=Math.round(yrs*52.18),st0=ef.st;
- const xA={off:ra.v-maint,dose:ef.tr,p:pr,sl:ef.sl,st:st0,hab:1-ef.A,smart:0},x100={off:ADJ[goal],dose:1,p:1,sl:1,st:Math.max(st0,STEPGOAL[w]),hab:0,smart:1},x0={off:0,dose:0,p:.3,sl:Math.min(ef.sl,.5),st:Math.min(st0,5000),hab:1,smart:0};
+ const xA={off:ra.v-maint,dose:ef.tr,p:pr,sl:ef.sl,st:st0,hab:1-ef.A,smart:0},x100={off:(window.DuoScience?DuoScience.plan(w).adj:ADJ[goal]),dose:1,p:1,sl:1,st:Math.max(st0,STEPGOAL[w]),hab:0,smart:1},x0={off:0,dose:0,p:.3,sl:Math.min(ef.sl,.5),st:Math.min(st0,5000),hab:1,smart:0};
  const lerp=(a,b,t)=>{const o={};for(const k in a)o[k]=a[k]+(b[k]-a[k])*t;return o};
  const scen=a=>a>=ef.A?lerp(xA,x100,ef.A>=1?1:(a-ef.A)/(1-ef.A)):lerp(x0,xA,ef.A?a/ef.A:1);
  const agMax=a=>a<35?1:a<60?1-.003*(a-35):.925-.007*(a-60),agBase=a=>a<30?1:a<60?1-.005*(a-30):.85-.01*(a-60);
