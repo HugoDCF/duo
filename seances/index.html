@@ -798,11 +798,13 @@ function launch(el){if(H){clearTimeout(H.t);const h=H.el;H=null;setTimeout(()=>{
 /* ---------- séance ---------- */
 let tick=0;
 /* chrono : tourne pendant la séance, figé sur le récap (bouton Fin), coupé à la fermeture */
-function drawChrono(){const s=S.t0?Math.floor((Date.now()-S.t0)/1000):0;$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+/* durée de la séance : du lancement jusqu'au 1er appui sur Fin (S.tEnd) ; revenir aux exercices relance le chrono */
+const runSec=()=>S.t0?Math.floor(((S.tEnd||Date.now())-S.t0)/1000):0;
+function drawChrono(){const s=runSec();$('#chrono').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 function runTick(){clearInterval(tick);tick=0;if(!S.running)return;drawChrono();tick=setInterval(drawChrono,1000)}
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
 const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
-function startRun(){S.running=true;S.t0=Date.now();S.log={};S.ex=-1;
+function startRun(){S.running=true;S.t0=Date.now();S.tEnd=0;S.log={};S.ex=-1;
   $('#home').classList.add('off');$('#run').classList.remove('off');
   showPane('pList');
   runTick();
@@ -810,7 +812,7 @@ function startRun(){S.running=true;S.t0=Date.now();S.log={};S.ex=-1;
 function showPane(id){
   if(id==='pList'){S.ex=-1;$('#pList').innerHTML=listPane();bindList();$('#rleft').innerHTML=''}
   else{$('#rleft').innerHTML=`<button class="bk" id="bk">${BACK}Exercices</button>`;$('#bk').onclick=()=>showPane('pList')}
-  if(id==='pSum'){refreshSum();clearInterval(tick);tick=0;drawChrono()}else if(S.running&&!tick)runTick();
+  if(id==='pSum'){if(!S.tEnd)S.tEnd=Date.now();refreshSum();clearInterval(tick);tick=0;drawChrono()}else if(S.running&&(!tick||S.tEnd)){if(S.tEnd){S.t0+=Date.now()-S.tEnd;S.tEnd=0}runTick()}
   ['pList','pEx','pSum'].forEach(p=>{const el=$('#'+p);el.classList.toggle('on',p===id);el.classList.toggle('left',p==='pList'&&id!=='pList')});
 }
 function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list.filter((_,k)=>curRow(k)<0).length;
@@ -904,7 +906,7 @@ function voiceMode(){const pad=$('#pad');pad.classList.add('voice');pad._said=''
 
 /* ---------- résumé ---------- */
 function sumPage(){
-  const list=EX[S.type];let vol=0,dn=0,tot=0,ups=0;const s=S.t0?Math.floor((Date.now()-S.t0)/1000):0;
+  const list=EX[S.type];let vol=0,dn=0,tot=0,ups=0;const s=runSec();
   const rows=list.map((ex,k)=>{tot+=ex.s;const lg=L(k).filter(x=>x&&x.done);dn+=lg.length;lg.forEach(x=>vol+=x.w*x.r);const b0=rank(ex,S.who),b1=rank(ex,S.who,bestLogged(k));const dm=ex.demo&&ex.demo[S.who],up=!dm&&!b0.perso&&b1.i>b0.i;if(up)ups++;return{ex,b1,up,pr:!dm&&b1.best>b0.best}});
   const ranked=rows.filter(x=>!x.b1.perso),low=ranked.length?ranked.reduce((m,x)=>x.b1.i<m.b1.i?x:m):null;
   const meV=vol,broLog=list.reduce((a,ex,k)=>a+L(k,OTH(S.who)).filter(x=>x&&x.done).reduce((m,x)=>m+x.w*x.r,0),0),broV=broLog||list.reduce((a,ex)=>{if(ex.demo&&ex.demo[OTH(S.who)])return a;const l=ex[OTH(S.who)][ex[OTH(S.who)].length-1];return a+l[0]*l[1].reduce((x,y)=>x+y,0)},0);
@@ -922,7 +924,7 @@ function refreshSum(){$('#pSum').innerHTML=sumPage();
 $('#finBtn').onclick=()=>{if($('#pSum').classList.contains('on'))endRun();else showPane('pSum')};
 (()=>{let sx=null,sy=0;const el=$('#pEx');el.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=Math.abs(e.changedTouches[0].clientY-sy);if(dx>70&&dy<50&&!P)showPane('pList');sx=null},{passive:true})})();
 /* archive la séance terminée dans duo-hist (lu par Data : rank, records, compteurs) */
-function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null')||{me:[],bro:[]},d=new Date(),dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,dur=S.t0?Math.round((Date.now()-S.t0)/1000):0;
+function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null')||{me:[],bro:[]},d=new Date(),dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,dur=Math.min(3*3600,runSec());
  for(const w of ['me','bro']){const lg=S.log[w];if(!lg)continue;const ex={};EX[S.type].forEach((e,k)=>{const sets=(lg[k]||[]).filter(x=>x&&x.done).map(x=>[x.w,x.r]);if(sets.length)ex[e.n]=sets});
   if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex})}
  localStorage.setItem('duo-hist',JSON.stringify(H))}catch(e){}}
