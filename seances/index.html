@@ -552,6 +552,14 @@ body{display:grid;place-items:center;min-height:100%}
 .typ h2 span{font-size:.72em}
 .pane{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:16px}
 .pane>*{flex-shrink:0}
+#run:has(#pList.on) .lhero{margin-bottom:10px}
+/* exercices faits : visibles d'un coup d'œil */
+#run:has(#pList.on) .xi.dn{background:color-mix(in srgb,var(--a) 9%,#0d0d0e);outline:1.5px solid var(--a50)}
+#run:has(#pList.on) .xi.dn h3{color:var(--a)}
+#run:has(#pList.on) .xi.dn .xm{opacity:.35}
+#run:has(#pList.on) .xi.go{outline:1.5px dashed var(--a25)}
+.xi .st8{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--a);color:#050505}
+.xi.go .st8{background:transparent;color:var(--a);border:1px solid var(--a50)}
 .lhero h2 span{font-size:.72em}
 #run:has(#pList.on) .xi p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-height:780px){.types{gap:9px}.types .typ{padding:12px 12px 13px 16px}.typ h2{font-size:26px;margin-top:4px}.typ .m{margin-top:5px}.typ .art{width:104px;height:88px}#home .typ .art .mkb{width:96px;height:80px}#home .typ .art .gg{width:100px;height:100px}.typ{grid-template-columns:1fr 104px}.pgbar{padding:8px 12px}}
@@ -813,7 +821,7 @@ function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list
   return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>niveau séance</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TNAME(S.type)}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span><span>${NM(O)}<i><b style="width:${db2/tmO*100}%"></b></i></span></div>${hi!==lo?`<div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div>`:''}</div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
   <div class="lh"><h2>Exercices</h2><span>${done}/${list.length} faits</span></div>
   <div class="xl">${list.map((ex,k)=>{const dn=L(k,W).filter(x=>x&&x.done).length,db=L(k,O).filter(x=>x&&x.done).length,all=dn===ex.s,es=estimate(ex,W);
-   const[xn,xc]=tierOf(rank(ex,W));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${dn||db?`Toi ${dn}/${ex.s} · ${NM(O)} ${db}/${ex.P[O].s}`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm" style="--m:url(${IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
+   const[xn,xc]=tierOf(rank(ex,W));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${all?'<b class="st8">Fait</b>':dn?`<b class="st8">${dn}/${ex.s}</b>`:''}${dn||db?`Toi ${dn}/${ex.s} · ${NM(O)} ${db}/${ex.P[O].s}`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm" style="--m:url(${IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
   ${PG[W].tips.fin?`<div class="fin">${PG[W].tips.fin}</div>`:''}<div class="lf">Dans l’ordre conseillé, ou selon les machines libres</div>`}
 function bindList(){document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>openEx(+b.dataset.x))}
 function openEx(k){S.ex=k;$('#pEx').innerHTML=exPage(k);bindPages();showPane('pEx')}
@@ -910,7 +918,8 @@ function sumPage(){
 function refreshSum(){$('#pSum').innerHTML=sumPage();
   $('#asis')&&($('#asis').onclick=()=>{EX[S.type].forEach((ex,k)=>{for(let i=0;i<ex.s;i++){const v=setOf(k,i);if(!v.done)L(k)[i]={w:v.w,r:v.r,done:true}}refreshPage(k)});refreshSum()});
   $('#closeRun').onclick=endRun}
-$('#finBtn').onclick=()=>showPane('pSum');
+/* Fin : 1er appui = récap de la séance ; 2e appui (sur le récap) = séance fermée, retour à l'accueil Séances */
+$('#finBtn').onclick=()=>{if($('#pSum').classList.contains('on'))endRun();else showPane('pSum')};
 (()=>{let sx=null,sy=0;const el=$('#pEx');el.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=Math.abs(e.changedTouches[0].clientY-sy);if(dx>70&&dy<50&&!P)showPane('pList');sx=null},{passive:true})})();
 /* archive la séance terminée dans duo-hist (lu par Data : rank, records, compteurs) */
 function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null')||{me:[],bro:[]},d=new Date(),dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,dur=S.t0?Math.round((Date.now()-S.t0)/1000):0;
@@ -959,7 +968,7 @@ $('#scrim').addEventListener('click',()=>$('#rprop').classList.remove('on'));
 document.querySelectorAll('.nav a')[2].addEventListener('click',e=>{e.preventDefault();goTimer(null)});
 (()=>{let r=null;try{r=JSON.parse(localStorage.getItem('duo-run')||'null');localStorage.removeItem('duo-run');if(!r)r=JSON.parse(localStorage.getItem('duo-live')||'null')}catch(e){}if(!r||!EX[r.type])return;
   /* séance oubliée (plus de 6 h) : on ne la relance pas, sinon le chrono repart d'il y a des heures */
-  if(!r.t0||Date.now()-r.t0>6*3600e3){try{localStorage.removeItem('duo-live')}catch(e){}return}
+  if(!r.t0||Date.now()-r.t0>3*3600e3){try{localStorage.removeItem('duo-live')}catch(e){}return}
   Object.assign(S,{type:r.type,t0:r.t0,log:r.log||{},who:r.who||S.who,running:true,ex:-1});accent();updWho();
   $('#home').classList.add('off');$('#run').classList.remove('off');
   if(r.ex>=0)openEx(r.ex);else showPane('pList');
