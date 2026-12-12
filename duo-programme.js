@@ -1,93 +1,103 @@
-/* DuO : programmes d'entraînement (sans réseau). Lu par Séances.
+/* DuO : programme d'entraînement (sans réseau). Lu par Séances.
 
-   Principes (débutants, ~1 semaine de muscu) :
-   - chaque muscle travaillé au moins 1,5 à 2 fois par semaine : le rythme choisit le découpage
-       3 séances → Pecs-épaules-triceps / Dos-biceps / Jambes (choix de Hugo), une fois chacune
-       4 séances → Haut du corps / Bas du corps, deux fois chacun
-       5-6 séances → Pecs / Dos / Jambes, deux fois par semaine
-   - double progression : on reste dans la fourchette de reps ; quand toutes les séries touchent le haut,
-     la charge monte d'un cran (déjà calculé par Séances dans « Objectif ») ;
-   - cycles de 12 semaines : apprentissage (2 sem., 3 reps en réserve), progression (2 en réserve),
-     surcharge (1 en réserve, une série de plus sur l'isolation en prise de masse), décharge (moitié des séries, −10 %) ;
-   - l'objectif du bilan physique module le volume et les conseils : en sèche on garde les charges lourdes
-     (c'est ce qui protège le muscle) et on enlève une série d'isolation, on ajoute de la marche inclinée.
-   Le choix du rythme est rangé dans le profil (duo-diet-v3.prof.me.prog = {f, start}), synchronisé avec l'autre téléphone. */
+   Construit avec Hugo à partir de ses exercices, sur les machines d'ON AIR (Hammer Strength, Life Fitness, poulies).
+   Principes scientifiques retenus :
+   - 10 à 20 séries dures par muscle et par semaine (Schoenfeld 2017) ; au-delà de 6 à 8 séries pour un muscle
+     dans la même séance, les séries en plus rapportent peu : 3 exercices max sur un muscle, 2 à 3 séries chacun ;
+   - chaque muscle 2 fois par semaine fait mieux qu'une fois (Schoenfeld 2016) : Pecs / Dos / Jambes en rotation,
+     la séance proposée est toujours la suivante ; 2 séances par semaine = minimum, 3 = l'idéal fixé, 4 à 6 = encore mieux ;
+   - séries finies à 1 à 3 reps de l'échec, double progression (quand toutes les séries touchent le haut de la fourchette,
+     la charge monte d'un cran : calculé par Séances dans « Objectif ») ;
+   - exercices qui étirent le muscle sous charge : écarté à la poulie, extension triceps au-dessus de la tête, curl incliné,
+     leg curl assis (Maeo 2021, 2023 ; Pedrosa 2022) ;
+   - blocs de 6 semaines : 2 semaines d'apprentissage (premier bloc seulement), montée des charges, semaine légère à la fin ;
+   - objectif du bilan physique : en sèche on garde les charges lourdes et on enlève une série d'isolation (récupération
+     plus faible en déficit), + 10 min de marche inclinée ; en prise de masse, une série de plus sur l'isolation en fin de bloc.
+   Le nombre de séances visé par semaine est rangé dans le profil (duo-diet-v3.prof.me.prog = {f, start}), synchronisé. */
 (()=>{
 const START='2026-12-12';/* départ officiel des deux comptes */
-const DEFAULT_F=3;/* rythme par défaut, choisi par Hugo pour les deux : 3 séances pecs / dos / jambes */
+const DEFAULT_F=3;
 const pd=s=>new Date(s+'T12:00');
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const monday=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return iso(x)};
 
-/* catalogue : g = zone (comme Data : pecs = poussée, dos = tirage, jambes), st0 = charge de départ en part du poids du corps */
+/* catalogue : g = zone (comme Data), c = mouvement de base, std = paliers de force (charge max estimée / poids du corps),
+   st0 = charge de départ en part du poids du corps quand il n'y a pas encore d'historique */
 const CAT={
+ /* poussée */
+ 'Développé couché haltères':{m:'Banc plat, haltères, par main',inc:2,g:'pecs',c:1,std:[0,.17,.25,.33,.42,.5,.6],st0:.2},
+ 'Écarté poulie haute':{m:'Vis-à-vis, de haut en bas (bas des pecs)',inc:2.5,g:'pecs',st0:.1},
+ 'Écarté poulie basse':{m:'Vis-à-vis, de bas en haut (haut des pecs)',inc:2.5,g:'pecs',st0:.08},
+ 'Dips assistés':{m:'Machine dips, contrepoids (buste penché)',inc:5,g:'pecs',c:1},
+ 'Élévations latérales':{m:'Poulie basse, un bras, ou machine',inc:1.25,g:'pecs',st0:.06},
+ 'Extension triceps au-dessus de la tête':{m:'Poulie, corde, dos à la poulie',inc:2.5,g:'pecs',st0:.25},
+ 'Extension triceps':{m:'Poulie haute, le long du corps',inc:2.5,g:'pecs'},
+ /* tirage */
+ 'Tirage vertical':{m:'Poulie haute ou tractions',inc:5,g:'dos',c:1},
+ 'Tirage horizontal':{m:'Poulie basse ou machine Hammer',inc:5,g:'dos',c:1},
+ 'Pull-over poulie':{m:'Poulie haute, bras tendus, barre vers le bassin',inc:2.5,g:'dos',st0:.3},
+ 'Oiseau à la machine':{m:'Pec deck inversé (arrière d’épaules)',inc:5,g:'dos',st0:.3},
+ 'Curl incliné':{m:'Banc incliné, haltères, par main',inc:2,g:'dos',st0:.1},
+ 'Curl marteau':{m:'Haltères debout, par main',inc:2,g:'dos'},
+ 'Curl au pupitre':{m:'Banc pupitre, barre EZ ou machine',inc:2.5,g:'dos',st0:.25},
+ /* jambes */
+ 'Hack squat':{m:'Hack squat ou pendulum',inc:10,g:'jambes',c:1,st0:.6},
+ 'Leg extension':{m:'Machine quadriceps',inc:5,g:'jambes'},
+ 'Leg curl assis':{m:'Machine ischios, assis',inc:5,g:'jambes'},
+ 'Soulevé de terre roumain':{m:'Barre ou haltères, jambes presque tendues (ischios, fessiers, lombaires)',inc:2.5,g:'jambes',c:1,std:[0,.6,.85,1.1,1.4,1.7,2],st0:.5},
+ 'Extension lombaire':{m:'Banc 45°, fessiers serrés',inc:5,g:'jambes',st0:0},
+ 'Mollets à la machine':{m:'Machine mollets, pause en bas',inc:5,g:'jambes',st0:.6},
+ 'Crunch à la poulie':{m:'Poulie haute, à genoux',inc:5,g:'jambes'},
+ /* anciens exercices : gardés pour l'historique et le rank */
  'Squat barre':{m:'Cage à squat',inc:2.5,g:'jambes',c:1},
  'Presse à cuisses':{m:'Presse 45°',inc:10,g:'jambes',c:1},
- 'Soulevé de terre roumain':{m:'Barre, jambes presque tendues',inc:2.5,g:'jambes',c:1,std:[0,.6,.85,1.1,1.4,1.7,2],st0:.5},
- 'Leg curl assis':{m:'Machine ischios',inc:5,g:'jambes'},
- 'Leg extension':{m:'Machine quadriceps',inc:5,g:'jambes'},
- 'Mollets à la machine':{m:'Machine mollets debout',inc:5,g:'jambes',st0:.6},
- 'Crunch à la poulie':{m:'Poulie haute',inc:5,g:'jambes'},
- 'Tirage vertical':{m:'Poulie haute, prise large',inc:5,g:'dos',c:1},
  'Rowing assis':{m:'Machine rowing',inc:5,g:'dos',c:1},
- 'Tirage horizontal':{m:'Poulie basse, triangle',inc:5,g:'dos',c:1},
  'Curl barre EZ':{m:'Barre EZ',inc:2.5,g:'dos'},
- 'Curl marteau':{m:'Haltères, par main',inc:2,g:'dos'},
  'Développé couché':{m:'Banc plat, barre',inc:2.5,g:'pecs',c:1},
  'Développé incliné':{m:'Haltères, par main',inc:2,g:'pecs',c:1},
- 'Développé militaire':{m:'Haltères assis, par main',inc:2,g:'pecs',c:1,std:[0,.12,.18,.25,.32,.4,.48],st0:.12},
- 'Élévations latérales':{m:'Haltères, par main',inc:1,g:'pecs',st0:.07},
- 'Pec deck':{m:'Machine écarté',inc:5,g:'pecs'},
- 'Extension triceps':{m:'Poulie haute, corde',inc:2.5,g:'pecs'},
- 'Dips assistés':{m:'Machine dips, contrepoids',inc:5,g:'pecs',c:1}
+ 'Pec deck':{m:'Machine écarté',inc:5,g:'pecs'}
 };
 
 /* séances : [exercice, séries, [reps min, max]] dans l'ordre conseillé (gros mouvements d'abord) */
 const SES={
- hautA:{name:'Haut du corps A',ex:[['Développé couché',4,[6,8]],['Rowing assis',4,[8,10]],['Développé militaire',3,[8,10]],['Tirage vertical',3,[8,10]],['Curl barre EZ',2,[10,12]],['Extension triceps',2,[10,12]]]},
- basA:{name:'Bas du corps A',ex:[['Squat barre',4,[6,8]],['Soulevé de terre roumain',3,[8,10]],['Leg extension',3,[10,12]],['Leg curl assis',3,[10,12]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[12,15]]]},
- hautB:{name:'Haut du corps B',ex:[['Développé incliné',3,[8,10]],['Tirage vertical',3,[8,10]],['Tirage horizontal',3,[10,12]],['Pec deck',3,[10,12]],['Élévations latérales',3,[12,15]],['Curl marteau',2,[10,12]],['Dips assistés',2,[8,10]]]},
- basB:{name:'Bas du corps B',ex:[['Presse à cuisses',4,[10,12]],['Soulevé de terre roumain',3,[8,10]],['Leg curl assis',3,[10,12]],['Leg extension',3,[10,12]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[12,15]]]},
- pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché',4,[6,8]],['Développé militaire',3,[8,10]],['Développé incliné',4,[8,10]],['Élévations latérales',3,[12,15]],['Extension triceps',3,[10,12]],['Dips assistés',2,[8,10]]]},
- dos:{name:'Dos / biceps',ex:[['Tirage vertical',4,[8,10]],['Rowing assis',4,[8,10]],['Tirage horizontal',3,[10,12]],['Curl barre EZ',3,[8,10]],['Curl marteau',3,[10,12]]]},
- jambes:{name:'Jambes / abdos',ex:[['Squat barre',4,[6,8]],['Soulevé de terre roumain',3,[8,10]],['Presse à cuisses',3,[10,12]],['Leg curl assis',3,[10,12]],['Leg extension',3,[10,12]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[12,15]]]}
+ pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',2,[10,15]],['Écarté poulie basse',2,[10,15]],['Dips assistés',3,[6,12]],['Élévations latérales',3,[12,20]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',2,[10,15]]]},
+ dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',2,[10,15]],['Oiseau à la machine',2,[12,20]],['Curl incliné',3,[8,12]],['Curl marteau',2,[10,12]],['Curl au pupitre',2,[10,12]]]},
+ jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Presse à cuisses',2,[10,15]],['Leg extension',2,[10,15]],['Soulevé de terre roumain',3,[8,12]],['Leg curl assis',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',2,[10,15]]]}
 };
 
-const TPL={
- 3:{k:'ppl3',n:'Pecs · Dos · Jambes',f:3,seq:['pecs','dos','jambes'],days:['Lun','Mer','Ven'],why:'Une zone par séance avec un jour de repos entre deux : pecs, épaules et triceps, puis dos et biceps, puis jambes. Chaque muscle a une semaine pour récupérer, donc on met du volume à chaque séance.'},
- 4:{k:'ul',n:'Haut / Bas',f:4,seq:['hautA','basA','hautB','basB'],days:['Lun','Mar','Jeu','Ven'],why:'Haut du corps puis bas du corps, deux fois chacun : chaque muscle bosse 2 fois par semaine, et deux jours d’affilée restent possibles.'},
- 6:{k:'ppl6',n:'Pecs · Dos · Jambes ×2',f:6,seq:['pecs','dos','jambes'],days:['Lun','Mar','Mer','Jeu','Ven','Sam'],why:'Une zone par séance, deux tours par semaine : beaucoup de volume par muscle, pour ceux qui viennent presque tous les jours.'}
-};
+const TPL={k:'ppl',n:'Pecs · Dos · Jambes',seq:['pecs','dos','jambes'],why:'Une zone par séance, toujours dans le même ordre : l’app te propose la suivante. Plus tu viens souvent, plus chaque muscle revient vite : à 3 séances il bosse 1 fois par semaine, à 6 séances 2 fois.'};
+const FREQ={2:'Le minimum : chaque muscle tous les 10 jours environ',3:'L’idéal fixé : chaque muscle 1 fois par semaine',4:'Mieux : chaque muscle 1,3 fois par semaine',5:'Encore mieux : chaque muscle 1,7 fois par semaine',6:'Le max : chaque muscle 2 fois par semaine'};
+const DAYS={2:['Lun','Jeu'],3:['Lun','Mer','Ven'],4:['Lun','Mar','Jeu','Ven'],5:['Lun','Mar','Mer','Ven','Sam'],6:['Lun','Mar','Mer','Jeu','Ven','Sam']};
 const GOALS={masse:'Prise de masse',seche:'Sèche',recompo:'Recompo'};
 
-function freqOf(pr){const f=pr&&pr.prog&&+pr.prog.f;if(f===3||f===4||f===6)return f;return DEFAULT_F}
+function freqOf(pr){const f=pr&&pr.prog&&+pr.prog.f;return f>=2&&f<=6?f:DEFAULT_F}
 function weekOf(pr,today){const s=(pr&&pr.prog&&pr.prog.start)||START,d=Math.floor((pd(iso(today||new Date()))-pd(s))/864e5);return Math.max(1,Math.floor(d/7)+1)}
-/* phase dans le cycle de 12 semaines ; l'apprentissage n'a lieu qu'au premier cycle */
-function phaseOf(week){const c=Math.floor((week-1)/12),w=(week-1)%12+1;
- if(w===12)return{k:'deload',n:'Décharge',rir:3,c:c+1,w,txt:'Semaine légère : moitié des séries, charges −10 %. Le corps encaisse les progrès du cycle.'};
+/* blocs de 6 semaines ; l'apprentissage n'a lieu qu'au premier bloc */
+function phaseOf(week){const c=Math.floor((week-1)/6),w=(week-1)%6+1;
+ if(w===6)return{k:'deload',n:'Semaine légère',rir:3,c:c+1,w,txt:'Moitié des séries, charges −10 %. Le corps encaisse les progrès du bloc, tu repars plus fort la semaine d’après.'};
  if(w<=2&&c===0)return{k:'learn',n:'Apprentissage',rir:3,c:c+1,w,txt:'On apprend les mouvements : charges confortables, garde 3 reps en réserve, technique parfaite.'};
- if(w<=6)return{k:'prog',n:'Progression',rir:2,c:c+1,w,txt:'On monte les charges dès que toutes les séries touchent le haut de la fourchette. Garde 2 reps en réserve.'};
- return{k:'over',n:'Surcharge',rir:1,c:c+1,w,txt:'On pousse : garde 1 rep en réserve sur chaque série, la dernière série peut aller à l’échec sur les machines.'}}
+ if(w<=3)return{k:'prog',n:'Progression',rir:2,c:c+1,w,txt:'On monte les charges dès que toutes les séries touchent le haut de la fourchette. Garde 2 reps en réserve.'};
+ return{k:'over',n:'Surcharge',rir:1,c:c+1,w,txt:'On pousse : 1 rep en réserve, la dernière série peut aller à l’échec sur les machines et les poulies.'}}
 
 /* séries et reps pour une personne, selon son objectif et la phase */
 function presc(t,pr,week){const ph=phaseOf(week),goal=(pr&&pr.goal)||'masse';
  return SES[t].ex.map(([n,s,r])=>{const iso1=!CAT[n].c;let x=s;
   if(ph.k==='learn')x=Math.max(2,s-1);
   else if(ph.k==='deload')x=Math.max(1,Math.ceil(s/2));
-  else{if(goal==='seche'&&iso1)x=Math.max(2,s-1);if(ph.k==='over'&&goal!=='seche'&&iso1)x=s+1}
+  else{if(goal==='seche'&&iso1)x=Math.max(2,s-1);if(ph.k==='over'&&goal==='masse'&&iso1&&s<3)x=s+1}
   return{n,s:x,r:r.slice(),rir:ph.rir}})}
 
 function tips(pr){const g=(pr&&pr.goal)||'masse';
- if(g==='seche')return{fin:'Finisher : 10 min de marche inclinée (pente 10 %, 5 km/h)',list:['Garde des charges lourdes : c’est ce qui dit à ton corps de garder le muscle pendant la sèche.','Après chaque séance : 10 min de marche inclinée sur le tapis.','Vise 10 000 pas par jour, c’est le cardio le plus facile à tenir.','Calories et protéines : suis la Diet, elle est réglée sur ta sèche.']};
- if(g==='recompo')return{fin:'',list:['Calories à l’équilibre et protéines hautes (voir Diet) : tu prends du muscle en perdant un peu de gras.','Vise 8 000 à 10 000 pas par jour.','La progression des charges est ton meilleur indicateur : vise un cran de plus chaque semaine sur les gros mouvements.']};
- return{fin:'',list:['Mange en léger surplus (environ +300 kcal, voir Diet) : sans surplus, pas de prise de muscle.','Dors 8 h : c’est la nuit que le muscle se construit.','Cardio facultatif : 2 × 20 min de marche par semaine suffisent pour le cœur.']}}
+ if(g==='seche')return{fin:'Finisher : 10 min de marche inclinée (pente 10 %, 5 km/h)',list:['Garde des charges lourdes : c’est ce qui dit à ton corps de garder (et même gagner) du muscle pendant la sèche.','Après chaque séance : 10 min de marche inclinée sur le tapis.','Vise 10 000 pas par jour, c’est le cardio le plus facile à tenir.','Perds 0,5 à 1 % de ton poids par semaine, pas plus : au-delà tu perds du muscle. La Diet est réglée là-dessus.']};
+ if(g==='recompo')return{fin:'',list:['Calories à l’équilibre et protéines hautes (voir Diet) : tu prends du muscle en perdant un peu de gras.','Vise 8 000 à 10 000 pas par jour.','La progression des charges est ton meilleur indicateur.']};
+ return{fin:'',list:['Petit surplus (environ +200 à +300 kcal, voir Diet) : assez pour construire, pas assez pour prendre du gras.','Vise 8 000 pas par jour pour rester sec pendant la prise.','Dors 8 h : c’est la nuit que le muscle se construit.']}}
 
-/* plan d'une personne : découpage, semaine, phase, prochaine séance, séances faites cette semaine */
-function plan(pr,hist,today){today=today||new Date();const f=freqOf(pr),tpl=TPL[f],week=weekOf(pr,today),ph=phaseOf(week);
+/* plan d'une personne : semaine, phase, prochaine séance, séances faites cette semaine */
+function plan(pr,hist,today){today=today||new Date();const f=freqOf(pr),week=weekOf(pr,today),ph=phaseOf(week);
  const h=(hist||[]).filter(s=>s&&s.d&&s.t).slice().sort((a,b)=>a.d.localeCompare(b.d));
- const last=h.filter(s=>tpl.seq.includes(s.t)).pop(),next=last?tpl.seq[(tpl.seq.indexOf(last.t)+1)%tpl.seq.length]:tpl.seq[0];
+ const last=h.filter(s=>TPL.seq.includes(s.t)).pop(),next=last?TPL.seq[(TPL.seq.indexOf(last.t)+1)%TPL.seq.length]:TPL.seq[0];
  const mon=monday(today),wk=new Set(h.filter(s=>s.d>=mon).map(s=>s.d)).size;
- return{f,tpl,week,phase:ph,next,doneWeek:wk,goal:(pr&&pr.goal)||'masse',goalN:GOALS[(pr&&pr.goal)||'masse'],tips:tips(pr),explicit:!!(pr&&pr.prog&&pr.prog.f)}}
+ return{f,tpl:{...TPL,f,days:DAYS[f]},week,phase:ph,next,doneWeek:wk,goal:(pr&&pr.goal)||'masse',goalN:GOALS[(pr&&pr.goal)||'masse'],tips:tips(pr),explicit:!!(pr&&pr.prog&&pr.prog.f)}}
 
-window.DuoProg={CAT,SES,TPL,GOALS,START,DEFAULT_F,freqOf,weekOf,phaseOf,presc,plan,tips};
+window.DuoProg={CAT,SES,TPL,FREQ,DAYS,GOALS,START,DEFAULT_F,freqOf,weekOf,phaseOf,presc,plan,tips};
 })();

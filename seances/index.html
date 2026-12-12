@@ -364,9 +364,9 @@ body{display:grid;place-items:center;min-height:100%}
 .pgs .k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--a)}
 .pgs .pph{margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:var(--c1);border:1px solid var(--ln)}
 .pgs .pph b{font-size:14px}.pgs .pph p{margin:4px 0 0;font-size:12.5px;color:var(--w2)}
-.pgs .cyc{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:10px}.pgs .cyc i{height:5px;border-radius:3px;background:#262626}.pgs .cyc i.d{background:var(--a50)}.pgs .cyc i.c{background:var(--a);box-shadow:0 0 6px var(--a)}
+.pgs .cyc{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:10px}.pgs .cyc i{height:5px;border-radius:3px;background:#262626}.pgs .cyc i.d{background:var(--a50)}.pgs .cyc i.c{background:var(--a);box-shadow:0 0 6px var(--a)}
 .pgs h4{margin:18px 0 8px;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mu)}
-.pgs .fq{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pgs .fq{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .pgs .fq button{padding:10px 6px;border-radius:14px;background:var(--c1);border:1px solid var(--ln);color:var(--w2);font-size:13px;font-weight:600;line-height:1.2}
 .pgs .fq button small{display:block;font-size:10.5px;font-weight:400;color:var(--mu);margin-top:2px}
 .pgs .fq button[aria-pressed="true"]{border-color:var(--a);color:var(--a);background:var(--a10)}
@@ -601,7 +601,7 @@ body{display:grid;place-items:center;min-height:100%}
 <script>
 const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 const IMG={souleve:'../img/bab847264c2a.png',encourage:'../img/628f2cbd6f6f.png',joie:'../img/516ab805c567.png',trophee:'../img/807ba70d2712.png'};
-const XPOSE=['souleve','encourage'];const TPOSE={pecs:'souleve',dos:'encourage',jambes:'joie',fbA:'souleve',fbB:'encourage',hautA:'souleve',hautB:'encourage',basA:'joie',basB:'joie'};
+const XPOSE=['souleve','encourage'];const TPOSE={pecs:'souleve',dos:'encourage',jambes:'joie'};
 const lsj=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 /* poids du corps : dernière pesée à jeun (Data / Accueil), sinon le poids du profil Diet */
 function bwOf(w){const P=lsj('duo-poids'),a=(P&&P[w]||[]).filter(x=>x[2]!=='repas'&&x[2]!=='soir').sort((x,y)=>x[0].localeCompare(y[0]));if(a.length)return +a[a.length-1][1];
@@ -643,7 +643,7 @@ const TYPES={},EX={};
  for(const t in DuoProg.SES){TYPES[t]={name:DuoProg.SES[t].name,col:'#c8f04a',h:{me:96,bro:96},vol:1};
   const P={me:DuoProg.presc(t,PROF.me,PG.me.week),bro:DuoProg.presc(t,PROF.bro,PG.bro.week)};
   EX[t]=DuoProg.SES[t].ex.map(([n],k)=>{const c=DuoProg.CAT[n],o0=OLD[n],o={n,m:c.m,inc:c.inc,std:o0?o0.std:(c.std||null),P:{me:P.me[k],bro:P.bro[k]}};
-   for(const w of ['me','bro']){const lo=P[w][k].r[0];o[w]=o0?o0[w]:[[Math.max(c.inc,Math.round((c.st0||.3)*BW[w]/c.inc)*c.inc),[lo,lo,lo]]]}
+   for(const w of ['me','bro']){const lo=P[w][k].r[0];o[w]=o0?o0[w]:[[c.st0===0?0:Math.max(c.inc,Math.round((c.st0||.3)*BW[w]/c.inc)*c.inc),[lo-1,lo-1,lo-1]]]}
    /* séries et reps : celles de la personne affichée (Toi ou l'autre) */
    const who=()=>{try{return S.who}catch(e){return 'me'}};
    Object.defineProperty(o,'s',{get:()=>o.P[who()].s,enumerable:true});Object.defineProperty(o,'r',{get:()=>o.P[who()].r,enumerable:true});
@@ -709,17 +709,17 @@ function accent(){document.documentElement.style.setProperty('--a',TYPES[S.type]
 /* ---------- programme ---------- */
 const RIRT=n=>n>=3?'Garde 3 reps en réserve':n===2?'Garde 2 reps en réserve':'Garde 1 rep en réserve';
 const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
-const SHORT=t=>({pecs:'Pecs',dos:'Dos',jambes:'Jambes',hautA:'Haut',hautB:'Haut',basA:'Bas',basB:'Bas'})[t]||TYPES[t].name;
+const SHORT=t=>({pecs:'Pecs',dos:'Dos',jambes:'Jambes'})[t]||TYPES[t].name;
 function pgBar(){const pg=PG[S.who];
   $('#pgBar').innerHTML=`<span><small>${S.who==='me'?'Ton programme':'Programme de '+NM(S.who)} · ${pg.goalN}</small><b>Semaine ${pg.week} · ${pg.phase.n}</b></span><span class="dts" aria-label="${pg.doneWeek} séances sur ${pg.f} cette semaine">${Array.from({length:pg.f},(_,i)=>`<i class="${i<pg.doneWeek?'on':''}"></i>`).join('')}</span>${CHEV}`}
 function progSheet(){const W=S.who,pg=PG[W],tpl=pg.tpl,mine=W==='me',P=PROF[W];
   const rows=tpl.seq.map(t=>{const pr=DuoProg.presc(t,P,pg.week);return`<div class="ss ${t===pg.next?'nxt':''}"><h5>${TYPES[t].name}${t===pg.next?'<em>Prochaine</em>':''}</h5>${pr.map(x=>`<div><span>${x.n}</span><span>${x.s} × ${x.r[0]}–${x.r[1]}</span></div>`).join('')}</div>`}).join('');
-  const cyc=Array.from({length:12},(_,i)=>`<i class="${i+1<pg.phase.w?'d':i+1===pg.phase.w?'c':''}"></i>`).join('');
+  const cyc=Array.from({length:6},(_,i)=>`<i class="${i+1<pg.phase.w?'d':i+1===pg.phase.w?'c':''}"></i>`).join('');
   const wk=DAYS.map(d=>{const k=tpl.days.indexOf(d);return`<div class="${k>=0?'on':''}">${d}<b>${k>=0?SHORT(tpl.seq[k%tpl.seq.length]):'Repos'}</b></div>`}).join('');
-  const FQ=[[3,'3 / sem.','Pecs · Dos · Jambes'],[4,'4 / sem.','Haut / Bas'],[6,'6 / sem.','P · D · J ×2']];
+  const FQ=[2,3,4,5,6];
   $('#pgSheet').innerHTML=`<div class="grab"></div><div class="k">${mine?'Ton programme':'Programme de '+NM(W)} · ${pg.goalN}</div><h3>${tpl.n}</h3><p>${tpl.why}</p>
-   <div class="pph"><b>Semaine ${pg.week} · ${pg.phase.n}</b> <span style="color:var(--mu);font-size:12px">cycle ${pg.phase.c}, semaine ${pg.phase.w}/12</span><p>${pg.phase.txt}</p><div class="cyc">${cyc}</div></div>
-   <h4>Rythme</h4><div class="fq">${FQ.map(([f,a,b])=>`<button data-fq="${f}" aria-pressed="${pg.f===f}" ${mine?'':'disabled'}>${a}<small>${b}</small></button>`).join('')}</div>
+   <div class="pph"><b>Semaine ${pg.week} · ${pg.phase.n}</b> <span style="color:var(--mu);font-size:12px">bloc ${pg.phase.c}, semaine ${pg.phase.w}/6</span><p>${pg.phase.txt}</p><div class="cyc">${cyc}</div></div>
+   <h4>Séances par semaine</h4><div class="fq">${FQ.map(f=>`<button data-fq="${f}" aria-pressed="${pg.f===f}" ${mine?'':'disabled'}>${f}<small>${f===2?'minimum':f===3?'idéal':'mieux'}</small></button>`).join('')}</div><p style="margin:8px 0 0">${DuoProg.FREQ[pg.f]}.</p>
    ${mine?'':`<p style="margin:8px 0 0">Seul ${NM(W)} peut changer son rythme, depuis son téléphone.</p>`}
    <h4>Semaine type · ${pg.doneWeek}/${pg.f} faites</h4><div class="wk">${wk}</div>
    <h4>Les séances</h4>${rows}
@@ -925,7 +925,7 @@ function swapWho(){S.who=OTH(S.who);try{localStorage.setItem('duo-who',S.who)}ca
 document.querySelectorAll('.lw').forEach(l=>l.onclick=swapWho);updWho();
 
 /* ---------- repos : proposé après ✓, lancé dans le Timer ---------- */
-const RDEF={'Développé couché':150,'Développé incliné':120,'Pec deck':90,'Extension triceps':90,'Dips assistés':120,'Développé militaire':120,'Élévations latérales':75,'Mollets à la machine':75,'Crunch à la poulie':60};
+const RDEF={'Développé couché':150,'Développé incliné':120,'Pec deck':90,'Extension triceps':90,'Dips assistés':120,'Développé couché haltères':150,'Hack squat':150,'Élévations latérales':75,'Mollets à la machine':75,'Crunch à la poulie':60,'Oiseau à la machine':75,'Écarté poulie haute':90,'Écarté poulie basse':90};
 function restOf(ex){let m={};try{m=JSON.parse(localStorage.getItem('duo-rest')||'{}')}catch(e){}return m[ex.n]||RDEF[ex.n]||(/barre|squat|soulevé/i.test(ex.n+ex.m)?150:120)}
 const fmtT=x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
 const TIMER_URL=()=>/\/seances\/(index\.html)?$/.test(location.pathname)?'../timer/index.html':'timer/index.html';

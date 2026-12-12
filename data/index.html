@@ -527,10 +527,10 @@ const EX=[
  ['jambes','Squat barre',[0,.75,1,1.25,1.5,1.85,2.25],60,70,4,2.5],['jambes','Presse à cuisses',[0,1.5,2,2.5,3,3.6,4.2],120,140,3,10],['jambes','Leg curl assis',[0,.3,.45,.65,.85,1.05,1.25],35,40,3,5],['jambes','Leg extension',[0,.4,.6,.85,1.1,1.35,1.6],45,55,3,5],
  ['dos','Tirage vertical',[0,.5,.7,.9,1.1,1.3,1.5],50,55,4,5],['dos','Rowing assis',[0,.5,.7,.95,1.2,1.45,1.7],50,60,4,5],['dos','Tirage horizontal',[0,.45,.65,.85,1.05,1.25,1.45],45,50,3,5],['dos','Curl barre EZ',[0,.25,.4,.55,.7,.85,1],25,27.5,3,2.5],['dos','Curl marteau',[0,.1,.15,.22,.3,.38,.46],12,14,3,2],
  ['pecs','Développé couché',[0,.5,.75,1,1.25,1.5,1.75],55,60,4,2.5],['pecs','Développé incliné',[0,.15,.22,.3,.38,.46,.55],20,22,3,2],['pecs','Pec deck',[0,.35,.5,.75,1,1.25,1.5],45,50,3,5],['pecs','Extension triceps',[0,.25,.4,.55,.75,.95,1.15],25,30,3,2.5],
- ['jambes','Soulevé de terre roumain',[0,.6,.85,1.1,1.4,1.7,2],35,45,3,2.5],['pecs','Développé militaire',[0,.12,.18,.25,.32,.4,.48],8,10,3,2]
+ ['pecs','Développé couché haltères',[0,.17,.25,.33,.42,.5,.6],14,18,3,2],['jambes','Soulevé de terre roumain',[0,.6,.85,1.1,1.4,1.7,2],35,45,3,2.5]
 ].map(([g,n,std,me,bro,s,inc])=>({g,n,std,base:{me,bro},s,inc}));
 const EXG=Object.fromEntries(EX.map(e=>[e.n,e.g]));
-const GN={dos:'Dos / biceps',pecs:'Pecs / épaules / triceps',jambes:'Jambes / abdos',hautA:'Haut du corps A',hautB:'Haut du corps B',basA:'Bas du corps A',basB:'Bas du corps B'};
+const GN={dos:'Dos / biceps',pecs:'Pecs / épaules / triceps',jambes:'Jambes / abdos'};
 const ZN={dos:'Dos',pecs:'Pecs',jambes:'Jambes'};
 
 /* ---------- données ----------
@@ -607,7 +607,8 @@ const navy=(m,cm)=>m?495/(1.0324-.19077*Math.log10(m.taille-m.cou)+.15456*Math.l
 const MUS={'Squat barre':{Quadriceps:1,Fessiers:1,Ischios:.5},'Presse à cuisses':{Quadriceps:1,Fessiers:.5},'Leg curl assis':{Ischios:1},'Leg extension':{Quadriceps:1},
  'Tirage vertical':{Dos:1,Biceps:.5},'Rowing assis':{Dos:1,Biceps:.5,'Épaules':.5},'Tirage horizontal':{Dos:1,Biceps:.5},'Curl barre EZ':{Biceps:1},'Curl marteau':{Biceps:1},
  'Développé couché':{Pecs:1,Triceps:.5,'Épaules':.5},'Développé incliné':{Pecs:1,'Épaules':.5,Triceps:.5},'Pec deck':{Pecs:1},'Extension triceps':{Triceps:1},'Dips assistés':{Triceps:1,Pecs:.5},'Crunch à la poulie':{Abdos:1},
- 'Soulevé de terre roumain':{Ischios:1,Fessiers:1,Dos:.5},'Développé militaire':{'Épaules':1,Triceps:.5},'Élévations latérales':{'Épaules':1}};
+ 'Développé couché haltères':{Pecs:1,Triceps:.5,'Épaules':.5},'Écarté poulie haute':{Pecs:1},'Écarté poulie basse':{Pecs:1,'Épaules':.5},'Élévations latérales':{'Épaules':1},'Extension triceps au-dessus de la tête':{Triceps:1},
+ 'Pull-over poulie':{Dos:1},'Oiseau à la machine':{'Épaules':1,Dos:.5},'Curl incliné':{Biceps:1},'Curl au pupitre':{Biceps:1},'Hack squat':{Quadriceps:1,Fessiers:1},'Extension lombaire':{Fessiers:1,Ischios:.5},'Soulevé de terre roumain':{Ischios:1,Fessiers:1}};
 const MUSL=['Pecs','Dos','Épaules','Biceps','Triceps','Quadriceps','Ischios','Fessiers','Abdos'];
 function dayTon(w){const by={};H[w].forEach(s=>{by[s.d]=(by[s.d]||0)+sVol(s)});return by}
 /* charge aiguë (7 j) / charge chronique (moyenne hebdo sur 28 j) : zone idéale 0,8 à 1,3 (Gabbett 2016) */
