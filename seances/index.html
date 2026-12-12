@@ -544,6 +544,16 @@ body{display:grid;place-items:center;min-height:100%}
 
 @media (max-height:720px){#pEx{gap:6px}#run:has(#pEx.on) .tbl{gap:4px}#run:has(#pEx.on) .tr:not(.h){padding:3px 6px 3px 4px}#run:has(#pEx.on) .stats .st b{font-size:15px}#run:has(#pEx.on) .exh .scene{height:52px}#run:has(#pEx.on) .exh .gag{width:64px}#run:has(#pEx.on) .exh>div:nth-child(2){padding:6px 14px 8px}#run:has(#pEx.on) .exh h2{font-size:19px}#run:has(#pEx.on) .st{padding:8px 10px}#run:has(#pEx.on) .who button{padding:3px 8px}#run:has(#pEx.on) .tbl{padding:4px 12px 6px}#run:has(#pEx.on) .tr{padding:2px 0}#run:has(#pEx.on) .cell{height:33px}#run:has(#pEx.on) .ck{width:33px;height:33px}#run:has(#pEx.on) .nx{margin:0 6px -4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* accueil Séances : les cartes défilent si l'écran est trop petit, et se compactent */
+.types{overflow-y:auto;justify-content:safe center;padding-bottom:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.types .typ{flex:none;min-height:0}
+.typ .k{white-space:nowrap;gap:8px}
+.typ h2 span{font-size:.72em}
+.pane{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:16px}
+.pane>*{flex-shrink:0}
+.lhero h2 span{font-size:.72em}
+#run:has(#pList.on) .xi p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-height:780px){.types{gap:9px}.types .typ{padding:12px 12px 13px 16px}.typ h2{font-size:26px;margin-top:4px}.typ .m{margin-top:5px}.typ .art{width:104px;height:88px}#home .typ .art .mkb{width:96px;height:80px}#home .typ .art .gg{width:100px;height:100px}.typ{grid-template-columns:1fr 104px}.pgbar{padding:8px 12px}}
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#050505">
@@ -738,12 +748,14 @@ $('#pgBar').onclick=progSheet;
 $('#scrim').addEventListener('click',()=>$('#pgSheet').classList.remove('on'));
 
 /* ---------- écran 1 ---------- */
+/* nom sur la carte : la zone en grand, le reste en plus petit sur la 2e ligne */
+const TNAME=t=>{const[a,...r]=TYPES[t].name.split(' / ');return r.length?`${a}<br><span>/&#8239;${r.join(' / ')}</span>`:a};
 const rec=recommend();
 function buildHome(){
   const i0=Math.max(0,ORDER.indexOf(rec)),ord=ORDER.slice(i0).concat(ORDER.slice(0,i0));pgBar();$('#types').classList.toggle('many',ord.length>3);
   const GAG={pecs:'../img/2fc256d75d24.png',dos:'../img/2fc256d75d24.png',jambes:'../img/2fc256d75d24.png'};
   $('#types').innerHTML=ord.map(t=>{const info=`<div><div class="k"><span>${EX[t].length} exercices</span>${t===rec?'<b><i></i>Au programme</b>':''}</div>
-    <h2>${TYPES[t].name.replace(' / ','<br>/&#8239;')}</h2>
+    <h2>${TNAME(t)}</h2>
     <div class="m">${[S.who,OTH(S.who)].map(w=>`<span class="rbar2"><em>${NAME(w)}</em><i><b style="width:${recov(t,w)}%"></b></i>${recov(t,w)} %</span>`).join('')}</div></div>`;
     return `<button class="typ ${t===rec?'rec':''} ${TYPES[t].name.split(' / ').length>2?'long':''}" data-t="${t}" style="--sc:${TYPES[t].col}" aria-label="Maintenir pour lancer ${TYPES[t].name}">${info}
     <div class="art"><div class="blob"></div><div class="ry"></div><div class="mkb" style="--m:url(${IMG[TPOSE[t]]})"></div><div class="gg" style="--g:url(${GAG[t]})"></div></div></button>`}).join('');
@@ -794,7 +806,7 @@ function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list
   const rk=list.map(ex=>({ex,r:rank(ex,W)})).filter(x=>!x.r.perso),sc=x=>x.r.i+x.r.pct/100;
   const gi=Math.min(TIERS.length-1,Math.floor(rk.reduce((a,x)=>a+sc(x),0)/rk.length)),[gn,gc]=TIERS[gi];
   const hi=rk.reduce((a,x)=>sc(x)>sc(a)?x:a),lo=rk.reduce((a,x)=>sc(x)<sc(a)?x:a);
-  return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>niveau séance</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TYPES[S.type].name}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span><span>${NM(O)}<i><b style="width:${db2/tmO*100}%"></b></i></span></div><div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div></div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
+  return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>niveau séance</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TNAME(S.type)}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span><span>${NM(O)}<i><b style="width:${db2/tmO*100}%"></b></i></span></div>${hi!==lo?`<div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div>`:''}</div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
   <div class="lh"><h2>Exercices</h2><span>${done}/${list.length} faits</span></div>
   <div class="xl">${list.map((ex,k)=>{const dn=L(k,W).filter(x=>x&&x.done).length,db=L(k,O).filter(x=>x&&x.done).length,all=dn===ex.s,es=estimate(ex,W);
    const[xn,xc]=tierOf(rank(ex,W));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${dn||db?`Toi ${dn}/${ex.s} · ${NM(O)} ${db}/${ex.P[O].s}`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm" style="--m:url(${IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
