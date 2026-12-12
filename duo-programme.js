@@ -10,7 +10,7 @@
      la séance proposée est toujours la suivante ; 2 séances par semaine = minimum, 3 = l'idéal fixé, 4 à 6 = encore mieux ;
    - séries finies à 1 à 3 reps de l'échec, double progression (quand toutes les séries touchent le haut de la fourchette,
      la charge monte d'un cran : calculé par Séances dans « Objectif ») ;
-   - exercices qui étirent le muscle sous charge : écarté à la poulie, extension triceps au-dessus de la tête, curl au pupitre,
+   - exercices qui étirent le muscle sous charge : écarté à la poulie, extension triceps au-dessus de la tête, curl sur banc incliné,
      leg curl assis (Maeo 2021, 2023 ; Pedrosa 2022) ;
    - blocs de 6 semaines : 2 semaines d'apprentissage (premier bloc seulement), montée des charges, semaine légère à la fin ;
    - objectif du bilan physique : en sèche on garde les charges lourdes et on enlève une série d'isolation (récupération
@@ -31,7 +31,8 @@ const CAT={
  'Écarté poulie haute':{m:'Vis-à-vis, de haut en bas (bas des pecs)',inc:2.5,g:'pecs',st0:.1},
  'Écarté poulie basse':{m:'Vis-à-vis, de bas en haut (haut des pecs)',inc:2.5,g:'pecs',st0:.08},
  'Dips assistés':{m:'Machine dips, contrepoids (buste penché)',inc:5,g:'pecs',c:1},
- 'Élévations latérales':{m:'Poulie basse un bras, ou haltères légers (épaule sensible : sans douleur)',inc:1.25,g:'pecs',st0:.05},
+ 'Élévations 3 directions':{m:'Latéral, avant, arrière · poulie ou haltères légers, sans douleur',inc:1.25,g:'pecs',st0:.05},
+ 'Élévations latérales':{m:'Poulie basse un bras, ou haltères légers',inc:1.25,g:'pecs',st0:.05},
  'Extension triceps au-dessus de la tête':{m:'Poulie, corde, dos à la poulie',inc:2.5,g:'pecs',st0:.25},
  'Extension triceps':{m:'Poulie haute, le long du corps',inc:2.5,g:'pecs'},
  /* tirage */
@@ -39,9 +40,9 @@ const CAT={
  'Tirage horizontal':{m:'Poulie basse ou machine Hammer',inc:5,g:'dos',c:1},
  'Pull-over poulie':{m:'Poulie haute, bras tendus, barre vers le bassin',inc:2.5,g:'dos',st0:.3},
  'Oiseau à la poulie':{m:'Poulies croisées ou haltères légers (arrière d’épaules)',inc:1.25,g:'dos',st0:.05},
- 'Curl pupitre sur banc incliné':{m:'Debout face au dossier incliné, haltères, par main',inc:2,g:'dos',st0:.1},
+ 'Curl sur banc incliné':{m:'Debout face au dossier incliné, haltères, par main',inc:2,g:'dos',st0:.1},
  'Curl marteau':{m:'Haltères debout, par main',inc:2,g:'dos'},
- 'Curl à la machine':{m:'Assis, bras de chaque côté, balancier sans triche',inc:5,g:'dos',st0:.25},
+ 'Curl assis':{m:'Assis dos au dossier, bras de chaque côté, balancier sans triche',inc:5,g:'dos',st0:.25},
  /* jambes */
  'Hack squat':{m:'Hack squat ou pendulum',inc:10,g:'jambes',c:1,st0:.6},
  'Leg extension':{m:'Machine quadriceps',inc:5,g:'jambes'},
@@ -62,8 +63,8 @@ const CAT={
 
 /* séances : [exercice, séries, [reps min, max]] dans l'ordre conseillé (gros mouvements d'abord) */
 const SES={
- pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Élévations latérales',3,[12,20]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]]]},
- dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',3,[10,15]],['Oiseau à la poulie',3,[12,20]],['Curl pupitre sur banc incliné',3,[8,12]],['Curl marteau',3,[10,12]],['Curl à la machine',3,[10,12]]]},
+ pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Élévations 3 directions',3,[12,20]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]]]},
+ dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',3,[10,15]],['Curl sur banc incliné',3,[8,12]],['Curl marteau',3,[10,12]],['Curl assis',3,[10,12]]]},
  jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Presse à cuisses',3,[10,15]],['Leg extension',3,[10,15]],['Leg curl assis',3,[10,15]],['Extension lombaire',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[10,15]]]}
 };
 
