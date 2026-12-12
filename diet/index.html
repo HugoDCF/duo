@@ -401,6 +401,7 @@ input{-webkit-user-select:text;user-select:text}
 <meta name="apple-mobile-web-app-title" content="DuO">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="../duo-science.js"></script>
 <script src="../duo-app.js" defer></script>
 </head>
 <body>
@@ -541,7 +542,10 @@ const SUPS=[['crea','Créatine 5 g'],['whey','Whey'],['omega','Oméga-3']];
 const PROF0={me:{name:'Hugo',goal:'masse',kg:70,cm:178,age:21,sex:'h',act:1.55,split:'pdj',cap:.35},bro:{name:'Maxime',goal:'seche',kg:88,cm:185,age:22,sex:'h',act:1.55,split:'equi',cap:.35}};
 if(DUO_MX)[PROF0.me,PROF0.bro]=[PROF0.bro,PROF0.me];
 const GOALS={masse:['Prise de masse',+300,2],seche:['Sèche',-450,2.2],recompo:['Recompo',0,2]};
-function targets(pr){
+/* objectifs : calcul partagé (duo-science.js) : vraie dépense, rythme selon ancienneté et % de gras, protéines sur la masse maigre */
+function targets(pr,key){if(window.DuoScience){const k=S&&S.prof&&S.prof.bro===pr?'bro':'me',P=DuoScience.plan(k,{pr,date:key});return{k:P.k,p:P.p,g:P.g,l:P.l,f:P.f,s:50,sa:5,ags:Math.round(P.k*.1/9),w:P.w,P}}
+ return targets0(pr)}
+function targets0(pr){
  const bmr=10*pr.kg+6.25*pr.cm-5*pr.age+(pr.sex==='h'?5:-161),[,dk,pk]=GOALS[pr.goal],k=Math.round((bmr*pr.act+dk)/50)*50,p=Math.round(pr.kg*pk/5)*5,l=Math.round(pr.kg*.9/5)*5,g=Math.max(0,Math.round((k-p*4-l*9)/4/5)*5);
  return{k,p,g,l,f:30,s:50,sa:5,ags:Math.round(k*.1/9),w:Math.round(pr.kg*.035*4)/4};
 }
@@ -558,11 +562,11 @@ function fresh(){S={prof:structuredClone(PROF0),fav:structuredClone(FAV0),rec:{m
  for(let i=1;i<=6;i++){const d=new Date();d.setDate(d.getDate()-i);const k=iso(d);
   D.me[k]={m:{pdj:[],midi:[],col:[],soir:[{n:'Journée',k:2900,p:i===4?110:145,g:420,l:70,f:26,s:60,sa:6}]},w:9,s:{crea:1}};
   D.bro[k]={m:{pdj:[],midi:[],col:[],soir:[{n:'Journée',k:2500,p:i<4?200:150,g:250,l:80,f:30,s:40,sa:5}]},w:12,s:{crea:1}}}}
-if(!S)fresh();S.prof.me.split??='pdj';S.prof.bro.split??='equi';S.rec??={me:[],bro:[]};
+if(!S)fresh();/* le bilan physique peut avoir créé le profil avant la première ouverture de Diet */S.prof??={};for(const k of ['me','bro'])S.prof[k]={...PROF0[k],...(S.prof[k]||{})};S.fav??=structuredClone(FAV0);S.days??={me:{},bro:{}};S.days.me??={};S.days.bro??={};S.prof.me.split??='pdj';S.prof.bro.split??='equi';S.rec??={me:[],bro:[]};
 /* ---------- quota de la semaine : on lisse les écarts sur les jours restants ---------- */
 const WCAP=.15;
 const wkStart=key=>{const d=new Date(key+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
-function weekInfo(k=who,key=dkey()){const pr=S.prof[k],T=targets(pr),s=wkStart(key),td=iso(new Date()),days=[];
+function weekInfo(k=who,key=dkey()){const pr=S.prof[k],T=targets(pr,key),s=wkStart(key),td=iso(new Date()),days=[];
  for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const ky=iso(d),v=S.days[k][ky],t=v?sum(v):null;days.push({ky,t,logged:!!(t&&t.k>0),fut:ky>td,cur:ky===key})}
  const idx=days.findIndex(x=>x.cur),on=pr.wk!==false;let gap=0;days.slice(0,idx).forEach(x=>{if(x.logged)gap+=x.t.k-T.k});
  const left=7-idx;let adj=on?Math.max(-T.k*WCAP,Math.min(T.k*WCAP,-gap/left)):0;adj=Math.abs(adj)<50?0:Math.round(adj/10)*10;
@@ -939,17 +943,17 @@ function goalSheet(){const pr=S.prof[who],mine=who==='me',el=$('#goals');
  const draw=()=>{const T=targets(pr);
   el.innerHTML=`<div class="grab"></div><h3>${mine?'Mes objectifs':'Objectifs de '+pr.name}</h3><p class="s">Calculés depuis le gabarit et le but. Le poids se suit dans Data.</p>
   <div class="gg">${Object.entries(GOALS).map(([k,[n]])=>`<button data-g="${k}" aria-pressed="${pr.goal===k}">${n}</button>`).join('')}</div>
-  <div class="man"><label>Poids (kg)<input id="gK" inputmode="decimal" value="${pr.kg}"></label><label>Taille (cm)<input id="gC" inputmode="numeric" value="${pr.cm}"></label><label>Âge<input id="gA" inputmode="numeric" value="${pr.age}"></label><label>Séances / sem.<input id="gS" inputmode="numeric" value="${pr.act>=1.725?6:pr.act>=1.55?4:2}"></label></div>
+  <div class="man"><label>Poids (kg)<input id="gK" inputmode="decimal" value="${pr.kg}"></label><label>Taille (cm)<input id="gC" inputmode="numeric" value="${pr.cm}"></label><label>Âge<input id="gA" inputmode="numeric" value="${pr.age}"></label><label>Séances / sem.<input id="gS" inputmode="numeric" value="${pr.spw||(pr.act>=1.725?6:pr.act>=1.55?4:2)}"></label></div>
   <div class="src" style="margin:14px 2px 6px">Répartition des repas</div><div class="gg" style="grid-template-columns:repeat(2,1fr);margin:0">${Object.entries(SPLITS).map(([k,[n,w]])=>`<button data-sp="${k}" aria-pressed="${(pr.split||'equi')===k}">${n}<small style="display:block;font-size:10.5px;font-weight:500;opacity:.7">${w.map(x=>Math.round(x*100)).join(' / ')} %</small></button>`).join('')}</div>
   <div class="src" style="margin:12px 2px 6px">Horaires des repas (début de chaque créneau)</div><div class="hrs">${MEALS.map(([m,n],i)=>`<label>${n}<input type="time" step="900" data-h="${i}" value="${hm((pr.hrs||HRS0)[i])}"><small>${hm((pr.hrs||HRS0)[i])} – ${hm((pr.hrs||HRS0)[(i+1)%4])}</small></label>`).join('')}</div>
   <div class="src" style="margin:12px 2px 6px">Si je saute un repas, chaque repas suivant grossit au plus de</div><div class="gg" style="margin:0">${CAPS.map(([c,l])=>`<button data-cap="${c}" aria-pressed="${(pr.cap??.35)===c}">${l}</button>`).join('')}</div>
   <div class="src" style="margin:12px 2px 6px">Ce qui compte, c’est la semaine : si je dépasse un jour, les jours suivants s’ajustent (±15 % max)</div><div class="gg" style="grid-template-columns:repeat(2,1fr);margin:0"><button data-wk="1" aria-pressed="${pr.wk!==false}">Équilibrer la semaine</button><button data-wk="0" aria-pressed="${pr.wk===false}">Jour par jour</button></div>
-  <div class="calc">Par jour (base) : <b>${sp(T.k)} kcal</b> · <b>${T.p} g</b> protéines · ${T.g} g glucides · ${T.l} g lipides · ${T.f} g fibres · ${dec(T.w)} L d’eau</div>
+  <div class="calc">Par jour (base) : <b>${sp(T.k)} kcal</b> · <b>${T.p} g</b> protéines · ${T.g} g glucides · ${T.l} g lipides · ${T.f} g fibres · ${dec(T.w)} L d’eau</div>${T.P?`<div class="calc" style="margin-top:8px;line-height:1.5">Ta dépense : <b>${sp(T.P.tdee)} kcal</b> ${T.P.O&&T.P.wt>.05?`(ajustée à ${Math.round(T.P.wt*100)} % sur ce que tu as vraiment mangé et pesé ces 4 semaines)`:T.P.F.steps?`(calculée avec ${T.P.F.realSteps?'tes vrais pas':'ton activité'} : ${sp(T.P.F.steps)} pas/jour)`:'(formule)'}. Rythme visé : <b>${T.P.perWeek>0?'+':T.P.perWeek<0?'−':''}${dec(Math.abs(T.P.perWeek))} kg/sem.</b> (${dec(Math.abs(T.P.rate))} % du poids, selon ton ancienneté et ${Math.round(T.P.bf)} % de gras${T.P.bfMeasured?'':' estimé'}). Protéines : ${dec(T.p/T.P.lean)} g par kg de masse maigre. Mis à jour chaque lundi.</div>`:''}
   <button class="btn" id="gOk">OK</button>`;
   el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{if(!mine)return;pr.split=b.dataset.sp;draw()});el.querySelectorAll('[data-h]').forEach(i=>{i.disabled=!mine;i.onchange=()=>{const[h,m]=i.value.split(':').map(Number);if(isNaN(h))return;const H=[...(pr.hrs||HRS0)];H[+i.dataset.h]=h*60+(m||0);if(H.every((v,j)=>!j||v>H[j-1])){pr.hrs=H}else toast('Les créneaux doivent se suivre dans l’ordre');draw()}});el.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{if(!mine)return;pr.wk=b.dataset.wk==='1';draw()});el.querySelectorAll('[data-cap]').forEach(b=>b.onclick=()=>{if(!mine)return;pr.cap=+b.dataset.cap;draw()});
   el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(!mine)return toast('Seul '+pr.name+' peut changer ses objectifs');pr.goal=b.dataset.g;draw()});
   const bind=(id,fn)=>{const i=el.querySelector(id);i.disabled=!mine;i.onchange=()=>{fn(+i.value.replace(',','.'));draw()}};
-  bind('#gK',v=>pr.kg=v||pr.kg);bind('#gC',v=>pr.cm=v||pr.cm);bind('#gA',v=>pr.age=v||pr.age);bind('#gS',v=>pr.act=v>=6?1.725:v>=3?1.55:1.375);
+  bind('#gK',v=>pr.kg=v||pr.kg);bind('#gC',v=>pr.cm=v||pr.cm);bind('#gA',v=>pr.age=v||pr.age);bind('#gS',v=>{pr.spw=v;pr.act=pr.neat!=null?Math.round((pr.neat+.045*v)*1000)/1000:v>=6?1.725:v>=3?1.55:1.375});
   el.querySelector('#gOk').onclick=()=>{closeS();save();render()}};
  draw();openS('#goals')}
 $('#goalBtn').onclick=goalSheet;

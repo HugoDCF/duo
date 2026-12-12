@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DuO · Bilan physique</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--a:#c8f04a;--bg:#050505;--w:#f2f2f0;--w2:#c9cac6;--mu:#8a8d86;--ln:rgba(255,255,255,.08);--c1:#121213;--c2:#18181a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{color:var(--w);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center}
+button,input{font:inherit;color:inherit;border:0;background:none}
+.app{width:100%;max-width:440px;height:100%;padding:calc(18px + var(--st)) 22px calc(18px + var(--sb));display:flex;flex-direction:column;position:relative;overflow:hidden}
+.glow{position:absolute;left:50%;top:-140px;width:520px;height:400px;translate:-50% 0;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 18%,transparent),transparent);pointer-events:none}
+.bar{display:flex;align-items:center;gap:12px;position:relative}
+.back{width:38px;height:38px;border-radius:99px;background:var(--c1);display:grid;place-items:center;cursor:pointer;flex:none}
+.back svg{width:18px;height:18px}
+.back[hidden]{visibility:hidden;display:grid}
+.steps{flex:1;display:flex;gap:6px}
+.steps i{flex:1;height:5px;border-radius:9px;background:var(--c2);transition:background .3s}
+.steps i.on{background:var(--a)}
+.x{color:var(--mu);font-size:13px;font-weight:600;cursor:pointer;flex:none}
+.scroll{flex:1;overflow-y:auto;margin:0 -22px;padding:0 22px 12px;position:relative;-webkit-overflow-scrolling:touch}
+.k{margin:22px 0 4px;color:var(--a);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+h1{margin:0 0 6px;font-size:27px;letter-spacing:-.03em;line-height:1.12}
+p.l{margin:0 0 18px;color:var(--mu);font-size:14px}
+.lab{display:block;font-size:12px;font-weight:800;color:var(--w2);letter-spacing:.05em;text-transform:uppercase;margin:18px 4px 8px}
+.lab small{text-transform:none;letter-spacing:0;font-weight:600;color:var(--mu)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.seg.wrap{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.seg button{min-height:52px;border-radius:16px;background:var(--c1);border:1.5px solid var(--ln);font-weight:700;font-size:14.5px;cursor:pointer;padding:8px 10px;line-height:1.2}
+.seg button small{display:block;font-size:11.5px;font-weight:500;color:var(--mu);margin-top:2px}
+.seg button[aria-pressed=true]{border-color:var(--a);background:color-mix(in srgb,var(--a) 10%,var(--c1))}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{background:var(--c1);border:1.5px solid var(--ln);border-radius:18px;padding:10px 14px 8px;display:block;cursor:text}
+.f:focus-within{border-color:var(--a)}
+.f span{display:block;font-size:12px;font-weight:700;color:var(--mu)}
+.f div{display:flex;align-items:baseline;gap:6px}
+.f input{width:100%;min-width:0;font-size:26px;font-weight:800;letter-spacing:-.02em;outline:none;padding:2px 0}
+.f input::placeholder{color:#3d3e3b}
+.f em{font-style:normal;color:var(--mu);font-weight:700;font-size:14px}
+.f.bad{border-color:#ff6b6b}
+.hint{margin:10px 4px 0;color:var(--mu);font-size:12.5px}
+.live{margin-top:14px;background:var(--c1);border-radius:18px;padding:12px 14px;font-size:13.5px;color:var(--w2);display:flex;gap:10px;align-items:center}
+.live b{color:var(--a);font-size:20px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.t{background:var(--c1);border-radius:20px;padding:14px;border:1px solid var(--ln)}
+.t small{display:block;color:var(--mu);font-size:12px;font-weight:700}
+.t b{display:block;font-size:26px;font-weight:900;letter-spacing:-.03em;margin-top:2px;font-variant-numeric:tabular-nums}
+.t b em{font-style:normal;font-size:14px;color:var(--mu);font-weight:700;margin-left:3px}
+.t i{display:block;font-style:normal;font-size:12.5px;color:var(--w2);margin-top:2px}
+.t.big{grid-column:1/-1;background:color-mix(in srgb,var(--a) 8%,var(--c1));border-color:color-mix(in srgb,var(--a) 35%,transparent)}
+.t.big b{color:var(--a)}
+.feed{margin-top:14px;display:grid;gap:8px;color:var(--mu);font-size:12.5px}
+.feed div{display:flex;gap:10px}
+.feed svg{flex:none;width:16px;height:16px;margin-top:1px;color:var(--a)}
+.go{flex:none;height:58px;border-radius:99px;background:var(--a);color:#050505;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 0 30px -8px var(--a);margin-top:10px}
+.go:disabled{opacity:.35;box-shadow:none}
+.err{min-height:18px;color:#ff6b6b;font-size:13px;font-weight:600;text-align:center;margin-top:6px}
+.pg{display:none;animation:in .3s ease}.pg.on{display:block}
+@keyframes in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+</style></head><body>
+<div class="app"><div class="glow"></div>
+ <div class="bar"><button class="back" id="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="steps" id="steps"><i></i><i></i><i></i><i></i></div><button class="x" id="later">Plus tard</button></div>
+ <div class="scroll" id="sc">
+  <!-- 1. gabarit -->
+  <section class="pg on" data-p="0">
+   <div class="k">Bilan physique · 1/4</div>
+   <h1 id="t0">Salut, on fait ton bilan</h1>
+   <p class="l">2 minutes. Ça sert à calculer ton vrai niveau de force pour le rank, tes calories dans Diet et tes prédictions dans Data.</p>
+   <span class="lab">Sexe</span>
+   <div class="seg" id="sex"><button data-v="h">Homme</button><button data-v="f">Femme</button></div>
+   <span class="lab">Ton gabarit</span>
+   <div class="grid">
+    <label class="f"><span>Âge</span><div><input id="age" inputmode="numeric" maxlength="2"><em>ans</em></div></label>
+    <label class="f"><span>Taille</span><div><input id="cm" inputmode="numeric" maxlength="3"><em>cm</em></div></label>
+    <label class="f" style="grid-column:1/-1"><span>Poids aujourd’hui</span><div><input id="kg" inputmode="decimal" maxlength="5"><em>kg</em></div></label>
+   </div>
+   <p class="hint">Le poids s’ajoute à ta courbe dans Data (pesée du jour).</p>
+  </section>
+  <!-- 2. mensurations -->
+  <section class="pg" data-p="1">
+   <div class="k">Bilan physique · 2/4</div>
+   <h1>Tes mensurations</h1>
+   <p class="l">Avec un mètre ruban, sans serrer. Le tour de taille et le tour de cou suffisent pour estimer ton % de gras. Le reste est facultatif.</p>
+   <div class="grid">
+    <label class="f"><span>Tour de taille <small>(nombril)</small></span><div><input id="taille" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+    <label class="f"><span>Tour de cou</span><div><input id="cou" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+   </div>
+   <div class="live" id="bfLive"></div>
+   <span class="lab">Facultatif</span>
+   <div class="grid">
+    <label class="f"><span>Bras (contracté)</span><div><input id="bras" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+    <label class="f"><span>Poitrine</span><div><input id="poitrine" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+    <label class="f"><span>Épaules</span><div><input id="epaules" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+    <label class="f"><span>Cuisse</span><div><input id="cuisse" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+    <label class="f"><span>Mollet</span><div><input id="mollet" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+   </div>
+   <span class="lab">Ton ossature <small>· fixe ton potentiel musculaire</small></span>
+   <div class="grid">
+    <label class="f"><span>Poignet <small>(sous l’os)</small></span><div><input id="poignet" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+    <label class="f"><span>Cheville <small>(le plus fin)</small></span><div><input id="cheville" inputmode="decimal" maxlength="5"><em>cm</em></div></label>
+   </div>
+   <p class="hint">Une grosse ossature porte plus de muscle : tes prédictions visent alors un plafond plus haut. Ça ne change pas, à mesurer une seule fois.</p>
+   <p class="hint">Pas de mètre sous la main ? Passe, tu pourras les ajouter dans Data.</p>
+  </section>
+  <!-- 3. objectif -->
+  <section class="pg" data-p="2">
+   <div class="k">Bilan physique · 3/4</div>
+   <h1>Ton objectif</h1>
+   <p class="l">On adapte tes calories et tes prédictions à ça.</p>
+   <span class="lab">Ce que tu veux</span>
+   <div class="seg" id="goal"><button data-v="masse">Prendre du muscle<small>prise de masse</small></button><button data-v="seche">Perdre du gras<small>sèche</small></button><button data-v="recompo">Les deux<small>recompo</small></button></div>
+   <div class="grid" style="margin-top:12px">
+    <label class="f" style="grid-column:1/-1"><span>Poids visé</span><div><input id="target" inputmode="decimal" maxlength="5"><em>kg</em></div></label>
+   </div>
+   <span class="lab">Séances par semaine</span>
+   <div class="seg" id="spw"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6+</button></div>
+   <span class="lab">Au quotidien, hors sport</span>
+   <div class="seg wrap" id="neat"><button data-v="1.2">Surtout assis<small>bureau, cours</small></button><button data-v="1.3">Un peu debout<small>je marche un peu</small></button><button data-v="1.42">Souvent debout<small>je bouge beaucoup</small></button><button data-v="1.55">Physique<small>métier manuel</small></button></div>
+   <span class="lab">Tu fais de la muscu depuis</span>
+   <div class="seg wrap" id="exp"><button data-v="0">Je débute<small>novembre 2026</small></button><button data-v="1">Moins de 6 mois</button><button data-v="2">6 mois à 1 an</button><button data-v="3">1 à 3 ans</button><button data-v="4" style="grid-column:1/-1">Plus de 3 ans</button></div>
+  </section>
+  <!-- 4. résultat -->
+  <section class="pg" data-p="3">
+   <div class="k">Bilan physique · 4/4</div>
+   <h1 id="t3">Ton point de départ</h1>
+   <p class="l">Calculé avec tes réponses. Tu pourras refaire ton bilan dans Paramètres.</p>
+   <div class="res" id="res"></div>
+   <div class="feed">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b style="color:var(--w2)">Rank</b> : ta force est jugée par rapport à ton vrai poids, dès tes 3 premières séances.</span></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b style="color:var(--w2)">Diet</b> : calories et protéines réglées sur ton gabarit et ton objectif.</span></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b style="color:var(--w2)">Data</b> : prédictions calées sur ton % de gras, ton ancienneté et ton poids visé.</span></div>
+   </div>
+  </section>
+ </div>
+ <div class="err" id="err" role="alert"></div>
+ <button class="go" id="go">Continuer</button>
+</div>
+<script src="../duo-science.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ls=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const TK=iso(new Date());
+try{const c=localStorage.getItem('duo-col');if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--a',c)}catch(e){}
+const MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),NAME=MX?'Maxime':'Hugo',BRO=MX?'Hugo':'Maxime';
+/* valeurs par défaut de la Diet (mêmes que diet/index.html) */
+const P0={h:{name:'Hugo',goal:'masse',kg:70,cm:178,age:21,sex:'h',act:1.55,split:'pdj',cap:.35},m:{name:'Maxime',goal:'seche',kg:88,cm:185,age:22,sex:'h',act:1.55,split:'equi',cap:.35}};
+const GOALS={masse:['Prise de masse',+300,2],seche:['Sèche',-450,2.2],recompo:['Recompo',0,2]};
+const START='2026-11-29';/* début de la muscu à deux */
+const EXP_M=[0,3,9,24,48];/* ancienneté en mois (milieu de chaque tranche) */
+const D0=ls('duo-diet-v3'),pr0={...(MX?P0.m:P0.h),...((D0&&D0.prof&&D0.prof.me)||{})};
+const done=!!pr0.bilan;/* bilan déjà fait : on modifie, valeurs pré-remplies */
+const P=ls('duo-poids'),pw=((P&&P.me)||[]).slice().sort((a,b)=>a[0].localeCompare(b[0]));
+const M=ls('duo-mens'),mLast=((M&&M.me)||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)).pop()||{};
+const lastKg=pw.length?+pw[pw.length-1][1]:null;
+$('#t0').textContent=done?`Ton bilan, ${NAME}`:`Salut ${NAME}, on fait ton bilan`;
+if(done)$('#later').textContent='Fermer';
+
+/* dépense : activité de tous les jours + environ 4,5 % par séance de la semaine */
+const act=(s,n)=>n==null?(s>=6?1.725:s>=3?1.55:1.375):Math.round((n+.045*s)*1000)/1000;
+/* ---------- état ---------- */
+const S={neat:pr0.neat??(done?1.3:null),sex:pr0.sex||'h',goal:pr0.goal||'masse',spw:pr0.spw&&act(pr0.spw,pr0.neat)===pr0.act?pr0.spw:(pr0.act>=1.725?6:pr0.act>=1.55?4:2),exp:pr0.exp!=null?pr0.exp:(done?0:null)};
+const NUM=['age','cm','kg','taille','cou','poignet','cheville','bras','poitrine','epaules','cuisse','mollet','target'];
+const init={age:pr0.age,cm:pr0.cm,kg:lastKg||pr0.kg,target:pr0.target,taille:mLast.taille,cou:mLast.cou,bras:mLast.bras,poitrine:mLast.poitrine,epaules:mLast.epaules,cuisse:mLast.cuisse,mollet:mLast.mollet,poignet:mLast.poignet,cheville:mLast.cheville};
+/* première fois : les anciennes valeurs d'exemple sont seulement des indications ; une vraie pesée ou mensuration est reprise telle quelle */
+NUM.forEach(id=>{const v=init[id];if(v==null||v==='')return;const real=done||(id==='kg'&&lastKg)||(mLast[id]!=null);$('#'+id)[real?'value':'placeholder']=String(v).replace('.',',')});
+const num=id=>{const v=parseFloat(($('#'+id).value||'').replace(',','.'));return isFinite(v)?v:null};
+const LIM={age:[12,90],cm:[130,230],kg:[35,250],target:[35,250],taille:[50,180],cou:[25,60],bras:[18,60],poitrine:[60,170],epaules:[70,180],cuisse:[30,95],mollet:[20,60],poignet:[12,25],cheville:[15,32]};
+const ok=id=>{const v=num(id),[a,b]=LIM[id];return v!=null&&v>=a&&v<=b};
+function seg(id,key){const el=$('#'+id);const draw=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(S[key])===b.dataset.v));
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;draw();if(key==='goal')suggest();upd()};draw()}
+seg('sex','sex');seg('goal','goal');seg('spw','spw');seg('exp','exp');seg('neat','neat');
+/* poids visé proposé selon l'objectif tant qu'il n'est pas rempli */
+function suggest(){const kg=num('kg');if(!kg||$('#target').value)return;$('#target').placeholder=String(Math.round(kg+(S.goal==='masse'?5:S.goal==='seche'?-6:0))).replace('.',',')}
+
+/* ---------- calculs (mêmes formules que Diet et Data) ---------- */
+const navy=(taille,cou,cm)=>taille&&cou&&taille>cou?495/(1.0324-.19077*Math.log10(taille-cou)+.15456*Math.log10(cm))-450:null;
+function targets(pr){if(window.DuoScience){const P=DuoScience.plan('me',{pr:{...pr,since:pr.exp?iso(new Date(new Date().setMonth(new Date().getMonth()-EXP_M[pr.exp]))):START},bf:pr.bf});return{k:P.k,p:P.p,P}}const bmr=10*pr.kg+6.25*pr.cm-5*pr.age+(pr.sex==='h'?5:-161),[,dk,pk]=GOALS[pr.goal];return{k:Math.round((bmr*pr.act+dk)/50)*50,p:Math.round(pr.kg*pk/5)*5}}
+const f1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
+function bfLive(){const cm=num('cm')||pr0.cm,b=S.sex==='h'?navy(num('taille'),num('cou'),cm):null,el=$('#bfLive');
+ el.innerHTML=S.sex!=='h'?'Le calcul du % de gras par le cou et la taille est fait pour les hommes : il sera estimé autrement.':b!=null&&b>2&&b<60?`<b>${f1(b)} %</b><span>de gras estimé (méthode US Navy, ±3 %)</span>`:'Remplis taille et cou pour voir ton % de gras.'}
+
+/* ---------- pages ---------- */
+let pg=0;const N=4;
+function need(){if(pg===0)return['age','cm','kg'].filter(id=>!ok(id));if(pg===1)return['taille','cou','bras','poitrine','epaules','cuisse','mollet','poignet','cheville'].filter(id=>$('#'+id).value&&!ok(id));
+ if(pg===2){const b=[];if($('#target').value&&!ok('target'))b.push('target');return b}return[]}
+function upd(){$('#err').textContent='';$$('.f').forEach(f=>f.classList.remove('bad'));
+ const go=$('#go');go.textContent=pg===N-1?(done?'Enregistrer':'C’est parti'):pg===1&&!['taille','cou','bras','poitrine','epaules','cuisse','mollet','poignet','cheville'].some(id=>$('#'+id).value)?'Passer':'Continuer';
+ go.disabled=(pg===0&&need().length>0)||(pg===2&&(S.exp==null||S.neat==null));bfLive()}
+function show(n){pg=n;$$('.pg').forEach(p=>p.classList.toggle('on',+p.dataset.p===n));$$('#steps i').forEach((i,k)=>i.classList.toggle('on',k<=n));$('#back').hidden=n===0;$('#sc').scrollTop=0;if(n===2)suggest();if(n===3)result();upd()}
+NUM.forEach(id=>{const i=$('#'+id);i.oninput=()=>{i.value=i.value.replace(/[^\d.,]/g,'');if(id==='kg')suggest();upd()};i.onkeydown=e=>{if(e.key==='Enter'){i.blur();if(!$('#go').disabled)$('#go').click()}}});
+
+function data(){const kg=num('kg'),cm=num('cm'),age=num('age'),tgt=ok('target')?num('target'):(parseFloat(($('#target').placeholder||'').replace(',','.'))||kg);
+ return{kg,cm,age,sex:S.sex,goal:S.goal,act:act(S.spw,S.neat),neat:S.neat,spw:S.spw,target:tgt,exp:S.exp??0}}
+function result(){const d=data(),h=d.cm/100,bf0=d.sex==='h'?navy(num('taille'),num('cou'),d.cm):null,T=targets({...d,bf:bf0>2&&bf0<60?bf0:null}),bmi=d.kg/h/h,taille=num('taille'),cou=num('cou'),bf=d.sex==='h'?navy(taille,cou,d.cm):null,bfOk=bf!=null&&bf>2&&bf<60;
+ const lean=d.kg*(1-(bfOk?bf:(d.sex==='h'?18:26))/100),ffmi=lean/h/h+6.1*(1.8-h);
+ const W=num('poignet'),A=num('cheville'),fr=W&&A?Math.max(-2,Math.min(2,23.5*((Math.sqrt(W/2.54)/22.667+Math.sqrt(A/2.54)/17.0104)/(Math.sqrt(17.5/2.54)/22.667+Math.sqrt(22.5/2.54)/17.0104)-1))):null,cap=(d.sex==='h'?23.5:20)+(fr||0),capKg=cap*h*h/(1-.12);
+ const diff=d.target-d.kg,rate=d.goal==='seche'?.5:d.goal==='masse'?.25:.15,wk=Math.abs(diff)<.5?0:Math.ceil(Math.abs(diff)/rate);
+ const bmiT=bmi<18.5?'maigre':bmi<25?'normal':bmi<30?'surpoids (le muscle compte aussi)':'élevé',ffT=ffmi<18?'peu musclé, tout à gagner':ffmi<20?'dans la moyenne':ffmi<22?'au-dessus de la moyenne':ffmi<24?'très musclé':'niveau élite';
+ const bfT=bf==null?'':d.sex==='h'?(bf<10?'très sec':bf<15?'sec':bf<20?'dans la moyenne':bf<25?'un peu de gras à perdre':'du gras à perdre'):'';
+ $('#t3').textContent=done?'Ton bilan à jour':'Ton point de départ';
+ $('#res').innerHTML=`<div class="t big"><small>Par jour dans Diet</small><b>${T.k.toLocaleString('fr-FR')}<em>kcal</em></b><i>${T.p} g de protéines · ${GOALS[d.goal][0].toLowerCase()}</i></div>
+ <div class="t"><small>% de gras</small><b>${bfOk?f1(bf):'—'}<em>${bfOk?'%':''}</em></b><i>${bfOk?bfT:'mensurations à ajouter'}</i></div>
+ <div class="t"><small>Niveau musculaire</small><b>${f1(ffmi)}<em>FFMI</em></b><i>${ffT}${bfOk?'':' (estimé)'}</i></div>
+ <div class="t"><small>IMC</small><b>${f1(bmi)}</b><i>${bmiT}</i></div>
+ <div class="t"><small>Potentiel naturel</small><b>${f1(cap)}<em>FFMI</em></b><i>${fr==null?'ossature moyenne (à mesurer)':fr>.4?'grosse ossature':fr<-.4?'ossature fine':'ossature moyenne'} · ≈ ${Math.round(capKg)} kg à 12 %</i></div>
+ <div class="t" style="grid-column:1/-1"><small>Poids visé</small><b>${f1(d.target)}<em>kg</em></b><i>${wk?`${diff>0?'+':'−'}${f1(Math.abs(diff))} kg · ≈ ${wk} sem.`:'garder ton poids'}</i></div>`}
+
+/* ---------- enregistrement ---------- */
+function save(){const d=data(),since=d.exp?iso(new Date(new Date().setMonth(new Date().getMonth()-EXP_M[d.exp]))):START;
+ /* profil : rangé dans la Diet (synchronisé, lu par Data et Séances) */
+ let D=ls('duo-diet-v3');if(!D||!D.prof)D={...(D||{}),prof:{}};
+ const base=MX?P0.m:P0.h,other=MX?P0.h:P0.m;
+ D.prof.me={...base,...(D.prof.me||{}),name:NAME,kg:d.kg,cm:d.cm,age:d.age,sex:d.sex,goal:d.goal,act:d.act,neat:d.neat,spw:d.spw,target:Math.round(d.target*10)/10,exp:d.exp,since,bilan:TK};
+ D.prof.bro=D.prof.bro||{...other,name:BRO};
+ lsSet('duo-diet-v3',D);
+ /* pesée du jour (référence à jeun le matin, sinon après repas : Data corrige l'écart) */
+ const Pp=ls('duo-poids')||{me:[],bro:[]},hh=new Date().getHours(),tag=hh>=4&&hh<11?'jeun':hh>=18||hh<4?'soir':'repas';Pp.me=Pp.me||[];Pp.bro=Pp.bro||[];
+ const same=Pp.me.find(x=>x[0]===TK&&(x[2]||'jeun')===tag);
+ if(same)same[1]=d.kg;else if(!(lastKg&&Math.abs(lastKg-d.kg)<.05&&pw[pw.length-1][0]===TK))Pp.me.push([TK,d.kg,tag]);
+ lsSet('duo-poids',Pp);
+ /* mensurations du jour */
+ const Mm=ls('duo-mens')||{me:[],bro:[]},m={};Mm.me=Mm.me||[];Mm.bro=Mm.bro||[];
+ ['cou','epaules','poitrine','bras','taille','cuisse','mollet','poignet','cheville'].forEach(k=>{if(ok(k))m[k]=num(k)});
+ if(Object.keys(m).length){const t=Mm.me.find(x=>x.d===TK)||{...mLast,d:TK};Mm.me=Mm.me.filter(x=>x.d!==TK).concat([{...t,...m,d:TK}]);lsSet('duo-mens',Mm)}}
+
+$('#go').onclick=async()=>{const bad=need();if(bad.length){bad.forEach(id=>$('#'+id).closest('.f').classList.add('bad'));$('#err').textContent='Vérifie les valeurs en rouge';return}
+ if(pg<N-1){show(pg+1);return}
+ $('#go').disabled=true;$('#go').textContent='Enregistrement…';save();try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}
+ /* envoi tout de suite à l'autre téléphone (sinon au prochain démarrage) */
+ try{const sy=parent!==window&&parent.duoSync;if(sy&&sy.pushAll)await Promise.race([sy.pushAll(),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+ try{parent.duoBilanDone?parent.duoBilanDone():location.reload()}catch(e){}};
+$('#back').onclick=()=>{if(pg>0)show(pg-1)};
+$('#later').onclick=()=>{try{sessionStorage.setItem('duo-bilan-later','1')}catch(e){}try{parent.duoBilanDone&&parent.duoBilanDone(true)}catch(e){}};
+show(0);
+})();
+</script>
+</body></html>
