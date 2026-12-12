@@ -31,15 +31,15 @@ const CAT={
  'Écarté poulie haute':{m:'Vis-à-vis, de haut en bas (bas des pecs)',inc:2.5,g:'pecs',st0:.1},
  'Écarté poulie basse':{m:'Vis-à-vis, de bas en haut (haut des pecs)',inc:2.5,g:'pecs',st0:.08},
  'Dips assistés':{m:'Machine dips, contrepoids (buste penché)',inc:5,g:'pecs',c:1},
- 'Élévations 3 directions':{m:'Latéral, avant, arrière · poulie ou haltères légers, sans douleur',inc:1.25,g:'pecs',st0:.05},
- 'Élévations latérales':{m:'Poulie basse un bras, ou haltères légers',inc:1.25,g:'pecs',st0:.05},
+ 'Élévations frontales':{m:'Poulie ou haltères légers, sans douleur',inc:1.25,g:'pecs',st0:.05},
+ 'Élévations arrière':{m:'Buste penché, poulie ou haltères légers (arrière d’épaules)',inc:1.25,g:'pecs',st0:.04},
+ 'Élévations latérales':{m:'Sur le côté, poulie ou haltères légers, sans douleur',inc:1.25,g:'pecs',st0:.05},
  'Extension triceps au-dessus de la tête':{m:'Poulie, corde, dos à la poulie',inc:2.5,g:'pecs',st0:.25},
  'Extension triceps':{m:'Poulie haute, le long du corps',inc:2.5,g:'pecs'},
  /* tirage */
  'Tirage vertical':{m:'Poulie haute ou tractions',inc:5,g:'dos',c:1},
  'Tirage horizontal':{m:'Poulie basse ou machine Hammer',inc:5,g:'dos',c:1},
  'Pull-over poulie':{m:'Poulie haute, bras tendus, barre vers le bassin',inc:2.5,g:'dos',st0:.3},
- 'Oiseau à la poulie':{m:'Poulies croisées ou haltères légers (arrière d’épaules)',inc:1.25,g:'dos',st0:.05},
  'Curl sur banc incliné':{m:'Debout face au dossier incliné, haltères, par main',inc:2,g:'dos',st0:.1},
  'Curl marteau':{m:'Haltères debout, par main',inc:2,g:'dos'},
  'Curl assis':{m:'Assis dos au dossier, bras de chaque côté, balancier sans triche',inc:5,g:'dos',st0:.25},
@@ -63,9 +63,9 @@ const CAT={
 
 /* séances : [exercice, séries, [reps min, max]] dans l'ordre conseillé (gros mouvements d'abord) */
 const SES={
- pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Élévations 3 directions',3,[12,20]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]]]},
+ pecs:{name:'Pecs / épaules / triceps',ex:[['Développé couché haltères',3,[6,10]],['Écarté poulie haute',3,[10,15]],['Écarté poulie basse',3,[10,15]],['Dips assistés',3,[6,12]],['Extension triceps au-dessus de la tête',3,[10,15]],['Extension triceps',3,[10,15]],['Élévations frontales',2,[12,15]],['Élévations arrière',3,[12,20]],['Élévations latérales',3,[12,20]]]},
  dos:{name:'Dos / biceps',ex:[['Tirage vertical',3,[8,12]],['Tirage horizontal',3,[8,12]],['Pull-over poulie',3,[10,15]],['Curl sur banc incliné',3,[8,12]],['Curl marteau',3,[10,12]],['Curl assis',3,[10,12]]]},
- jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Presse à cuisses',3,[10,15]],['Leg extension',3,[10,15]],['Leg curl assis',3,[10,15]],['Extension lombaire',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[10,15]]]}
+ jambes:{name:'Jambes / abdos',ex:[['Hack squat',3,[6,10]],['Leg curl assis',3,[10,15]],['Presse à cuisses',2,[12,15]],['Leg extension',3,[10,15]],['Extension lombaire',3,[10,15]],['Mollets à la machine',3,[10,15]],['Crunch à la poulie',3,[10,15]]]}
 };
 
 const TPL={k:'ppl',n:'Pecs · Dos · Jambes',seq:['pecs','dos','jambes'],why:'Une zone par séance, toujours dans le même ordre : l’app te propose la suivante. Plus tu viens souvent, plus chaque muscle revient vite : à 3 séances il bosse 1 fois par semaine, à 6 séances 2 fois.'};
