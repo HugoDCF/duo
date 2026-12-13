@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rotation des drosophiles</title>
+<meta name="claude:search" content="Petite application mobile pour suivre un élevage de drosophiles en pots et savoir quoi faire chaque jour : lancer un pot neuf, nourrir, laver un pot fini ou surveiller des pupes, à la date du jour ou à une date passée. Une étagère de neuf pots illustrés montre l'état de chaque culture, avec les prochaines étapes et un réglage de l'espèce. Planning de rotation de cultures de mouches à fruits, tracker d'élevage d'insectes nourriciers.">
+<meta name="theme-color" content="#ffd23f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drosophiles">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121210);--ink:light-dark(#15130f,#f3efe4);--mut:light-dark(#5f594c,#b6af9f);--card:light-dark(#f6f2e7,#1f1e1a);--line:light-dark(#e3ddcc,#36342d);--acc:light-dark(#1652f0,#86a8ff);--accink:light-dark(#fff,#0a1024);--y:#ffd23f;--k:#15130f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.w{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+h2{font-size:24px;line-height:1.1;margin:0;font-weight:800}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--y);color:var(--k);padding-top:max(14px,env(safe-area-inset-top))}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+h1{font-size:clamp(32px,9vw,46px);line-height:1.05;font-weight:800;margin:4px 0 4px;letter-spacing:-.015em}
+#date{margin:0;font-weight:500;color:#3b3526}
+.ib{width:44px;height:44px;border-radius:50%;border:2px solid var(--k);background:transparent;display:grid;place-items:center;flex:none;margin-top:4px;color:var(--k)}
+.shelf{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-top:18px;padding:0 2px;border-bottom:7px solid var(--k);align-items:end}
+.jar{background:none;border:0;padding:0 0 6px;display:flex;flex-direction:column;align-items:center;color:var(--k);border-radius:10px}
+.jar svg{width:100%;max-width:48px;height:auto;display:block}
+.jar b{font-size:15px;line-height:22px;min-width:22px;margin-top:3px;border-radius:999px;text-align:center}
+.jar.hot b{background:var(--k);color:var(--y);padding:0 6px}
+#sum{margin:0;padding:10px 0 14px;font-weight:500;font-size:15px;color:#3b3526}
+</style>
+<header>
+  <div class="w">
+    <div class="top">
+      <div>
+        <h1>Mes drosophiles</h1>
+        <p id="date">&nbsp;</p>
+      </div>
+      <button class="ib" id="gear" data-a="gear" aria-label="Réglages">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="18" r="2.2"/></svg>
+      </button>
+    </div>
+    <div class="shelf" id="shelf" aria-label="Étagère des 9 pots"></div>
+    <p id="sum">Chargement…</p>
+  </div>
+</header>
+
+<style>
+.sec{padding-block:22px 6px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+#cnt{margin:0;font-weight:600;color:var(--acc)}
+.task{background:var(--card);border-radius:18px;padding:14px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;margin-bottom:10px}
+.num{width:46px;height:46px;border-radius:13px;background:var(--y);color:var(--k);display:grid;place-items:center;font-weight:800;font-size:21px}
+.task h3{margin:0;font-size:18px;line-height:1.25;font-weight:700;padding-top:2px}
+.task p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.task.done{background:transparent;border:2px solid var(--card)}
+.task.done .num{background:var(--card);color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.b{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:600;font-size:16px}
+.b.p{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.b.wide{width:100%;margin-top:16px}
+.b.danger{background:#c62828;border-color:#c62828;color:#fff}
+.b.ghost{border-color:transparent;padding:0 10px;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+.how{border-top:1px solid var(--line);margin-top:6px}
+.how summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:500}
+.how[open] summary::after{content:"–"}
+.how ol{margin:0 0 14px;padding-left:22px;color:var(--mut)}
+.how li{margin-bottom:6px}
+</style>
+<main>
+<section class="sec w" aria-labelledby="h-todo">
+  <div class="hd"><h2 id="h-todo">À faire aujourd’hui</h2><p id="cnt"></p></div>
+  <div id="todo"></div>
+  <details class="how">
+    <summary>Comment lancer un pot</summary>
+    <ol>
+      <li>Mets 2 à 3 cm de milieu humide au fond du pot propre.</li>
+      <li>Saupoudre 5 ou 6 grains de levure de boulanger dessus.</li>
+      <li>Plante un support : filtre à café plié ou fibre de bois.</li>
+      <li>Tapote le pot source pour faire descendre les mouches, puis verses-en environ 50 dans le pot neuf.</li>
+      <li>Referme et appuie sur « Fait » : l’app note la date.</li>
+    </ol>
+  </details>
+</section>
+
+<style>
+.ev{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.ev b{font-weight:600}
+.ev span small{display:block;color:var(--mut);font-size:14px}
+#next .mut{margin:0;padding:10px 0;border-top:1px solid var(--line)}
+</style>
+<section class="sec w" aria-labelledby="h-next">
+  <div class="hd"><h2 id="h-next">À venir</h2></div>
+  <div id="next"></div>
+</section>
+
+<style>
+.pot{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;min-height:56px}
+.pn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--card);border:2px solid var(--line)}
+.pn.prod{background:var(--y);border-color:var(--y);color:var(--k)}
+.pn.inc{border-color:var(--y)}
+.pn.end,.pn.dirty,.pn.pdue{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pot strong{display:block;font-weight:600}
+.pot small{display:block;color:var(--mut);font-size:14px;line-height:1.35}
+.bar{display:flex;position:relative;height:8px;border-radius:4px;overflow:hidden;margin-top:7px;background:var(--line)}
+.bar i{background:light-dark(#fbeab0,#4a4122)}
+.bar u{background:var(--y)}
+.bar s{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
+.chev{font-size:22px;color:var(--mut)}
+footer{padding-block:18px 40px;color:var(--mut);font-size:14px}
+footer p{margin:0 0 4px}
+</style>
+<section class="sec w" aria-labelledby="h-pots">
+  <div class="hd"><h2 id="h-pots">Mes 9 pots</h2><p class="mut" style="margin:0;font-size:14px">Touche un pot pour le modifier</p></div>
+  <div id="pots"></div>
+</section>
+</main>
+<footer class="w">
+  <p id="sync">Connexion…</p>
+  <p>Délais estimés pour 24 à 26 °C. Plus froid, tout ralentit.</p>
+</footer>
+
+<style>
+#back{position:fixed;inset:0;background:rgba(10,9,6,.5);z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin-inline:auto;max-width:640px;z-index:21;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;padding:22px max(16px,env(safe-area-inset-left)) max(22px,env(safe-area-inset-bottom));max-height:90vh;overflow:auto;transform:translateY(105%);transition:transform .22s ease-out;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+#sheet.on{transform:none}
+#sheet h2{margin-bottom:6px}
+#sheet p{margin:0 0 12px}
+.lab{display:block;font-weight:600;margin:18px 0 8px!important}
+.hint{color:var(--mut);font-size:14px;margin-top:8px!important}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:600;padding:0 8px}
+.seg button[aria-pressed=true],.opts button[aria-pressed=true]{border-color:var(--k);background:var(--y);color:var(--k)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.opts button{min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--card);text-align:left;padding:8px 12px;font-weight:600;line-height:1.25}
+#sheet textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+#sheet input[type=date]{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.ul{margin:0 0 12px;padding-left:20px}
+#toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));margin-inline:auto;max-width:480px;background:var(--k);color:#fff;border:1px solid #3a372f;border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:30;transform:translateY(160%);transition:transform .2s}
+#toast.on{transform:none}
+#toast button{background:none;border:0;color:var(--y);font-weight:700;min-height:44px;padding:0 14px;flex:none}
+</style>
+<div id="back" hidden data-a="backdrop"></div>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Détails"></div>
+<div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button data-a="undo">Annuler</button></div>
+
+<script>
+{
+const KEY='droso-rotation-v1';
+const SP={mel:{nm:'melanogaster',start:12,end:35,watch:7},hyd:{nm:'hydei',start:24,end:50,watch:10}};
+const EST=5; // pots déjà en production : supposés produire depuis 5 jours
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const fmt=s=>parse(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+let showBak=false,S=null,undo=[],ref=null,loaded=false,sync='wait',chosen='mel',confirmReset=false,day=today(),locked=false,obOpen=false,lastFocus=null,tt=null,wr=false,again=false;
+
+function fresh(sp){
+  const t=today(),P=SP[sp];
+  return {v:1,sp,every:7,feed:2,lastSeed:null,lastFed:null,ts:Date.now(),
+    pots:[1,2,3,4,5,6,7,8,9].map(n=>n<=3?{n,s:'seed',d:add(t,-(P.start+EST)),est:t}:n===4?{n,s:'pupae',d:t}:{n,s:'clean',d:t})};
+}
+function valid(o){
+  if(!o||typeof o!=='object'||!Array.isArray(o.pots)||o.pots.length!==9) return null;
+  const okd=v=>typeof v==='string'&&DATE.test(v)?v:null;
+  const pots=o.pots.map((p,i)=>{
+    const q={n:i+1,s:['seed','pupae','dirty','clean'].includes(p&&p.s)?p.s:'clean',d:okd(p&&p.d)||today()};
+    if(okd(p&&p.est)) q.est=p.est;
+    if(p&&p.bad===true) q.bad=true;
+    return q;
+  });
+  return {v:1,sp:SP[o.sp]?o.sp:'mel',every:[5,7,10].includes(o.every)?o.every:7,feed:[1,2,3].includes(o.feed)?o.feed:2,lastSeed:okd(o.lastSeed),lastFed:okd(o.lastFed),ts:Number(o.ts)||0,pots};
+}
+function loadLocal(){try{return valid(JSON.parse(localStorage.getItem(KEY)))}catch(e){return null}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+function info(p,t,P){
+  if(p.s==='seed'){
+    const age=diff(t,p.d);
+    if(age<P.start) return {ph:'inc',age,go:add(p.d,P.start)};
+    if(age<P.end) return {ph:'prod',age,end:add(p.d,P.end)};
+    return {ph:'end',age};
+  }
+  if(p.s==='pupae'){const until=add(p.d,P.watch);return {ph:diff(t,until)<0?'pupae':'pdue',until}}
+  return {ph:p.s};
+}
+
+function plan(t){
+  const P=SP[S.sp];
+  const I=S.pots.map(p=>Object.assign({p},info(p,t,P)));
+  const of=ph=>I.filter(x=>x.ph===ph);
+  const clean=of('clean'),inc=of('inc'),prod=of('prod').sort((a,b)=>a.age-b.age),ends=of('end'),dirty=of('dirty'),pup=of('pupae'),pdue=of('pdue');
+  const T=[],hot=new Set(),used=[];
+  const since=S.lastSeed?diff(t,S.lastSeed):1e9;
+  // Lancés de l'intervalle en cours ; 2 pots si rien n'incubait au début de l'intervalle, sinon 1
+  const seeded=I.filter(x=>x.p.s==='seed'),recent=seeded.filter(x=>x.age>=0&&x.age<S.every);
+  let want;
+  if(!recent.length) want=inc.length?(since>=S.every?1:0):2;
+  else{
+    const r0=recent.reduce((m,x)=>x.p.d<m?x.p.d:m,recent[0].p.d);
+    const cover=seeded.some(x=>!recent.includes(x)&&x.p.d<r0&&diff(r0,x.p.d)<P.start);
+    want=Math.max(0,(cover?1:2)-recent.length);
+  }
+  if(want){
+    if(!prod.length){
+      T.push({ic:'!',t:'Rien à lancer pour l’instant',d:'Aucun pot ne produit encore. Lance dès que des mouches sortent.',info:1});
+    }else{
+      const free=clean.slice(0,want);
+      free.forEach((c,i)=>{
+        const mid=(P.start+P.end)/2,peak=[...prod].sort((a,b)=>Math.abs(a.age-mid)-Math.abs(b.age-mid));
+        const s=peak[i%peak.length].p.n;used.push(s);hot.add(c.p.n);hot.add(s);
+        T.push({n:c.p.n,ic:c.p.n,t:`Lance le pot ${c.p.n}`,d:`Environ 50 mouches du pot ${s}, milieu frais, quelques grains de levure et un support.`,b:[['seed','Fait',1]]});
+      });
+      if(free.length<want) T.push({ic:'!',info:1,t:'Plus de pot propre',d:(ends.length+dirty.length+pdue.length)?'Lave d’abord un pot fini (plus bas), puis lance-le.':'Tous tes pots sont occupés. Lance dès qu’un pot se libère.'});
+    }
+  }
+  const fedAgo=S.lastFed?diff(t,S.lastFed):1e9;
+  const pool=[...prod].sort((a,b)=>b.age-a.age);
+  const src=pool.find(x=>!used.includes(x.p.n))||pool[0]||ends[0];
+  if(fedAgo<=0){
+    T.push({ic:'fly',done:1,t:'Repas fait',d:`Prochain repas ${fmt(add(t,S.feed))}`});
+  }else if(fedAgo>=S.feed){
+    if(src) hot.add(src.p.n);
+    T.push({ic:'fly',t:src?`Nourris avec le pot ${src.p.n}`:'Nourris tes dendrobates',d:'Saupoudre les mouches de calcium et vitamines avant de les donner.'+(src?'':' Aucun pot ne produit : prends ce qui sort encore.'),b:[['feed','Fait',1]]});
+  }else{
+    T.push({ic:'fly',done:1,t:'Pas de repas aujourd’hui',d:`Prochain repas ${fmt(add(S.lastFed,S.feed))}`,b:[['feed','J’ai nourri quand même',0]]});
+  }
+  pdue.forEach(x=>{hot.add(x.p.n);T.push({n:x.p.n,ic:x.p.n,t:`Pot ${x.p.n} : plus rien ne sort ?`,d:'Les pupes n’ont rien donné : vide-le et lave-le.',b:[['wash','Lavé',1],['emerge','Ça sort encore',0]]})});
+  ends.forEach(x=>{hot.add(x.p.n);T.push({n:x.p.n,ic:x.p.n,t:`Vide et lave le pot ${x.p.n}`,d:'Il a fini de produire. Donne les dernières mouches, puis lave-le à l’eau chaude.',b:[['wash','Lavé',1]]})});
+  dirty.forEach(x=>{hot.add(x.p.n);T.push({n:x.p.n,ic:x.p.n,t:`Vide et lave le pot ${x.p.n}`,d:x.p.bad?'Moisissure ou acariens : vide-le loin des autres pots et lave-le à l’eau très chaude.':'Il attend d’être lavé.',b:[['wash','Lavé',1]]})});
+  pup.forEach(x=>T.push({n:x.p.n,ic:x.p.n,done:1,t:`Pot ${x.p.n} : attends`,d:`Des pupes peuvent encore éclore. Décide le ${fmt(x.until)}`,b:[['emerge','Des mouches sortent',0],['toss','Le jeter',0]]}));
+  const E=[];
+  if(S.lastSeed&&since<S.every) E.push([add(S.lastSeed,S.every),'Lancer un pot neuf']);
+  inc.forEach(x=>E.push([x.go,`Pot ${x.p.n} commence à produire`]));
+  prod.forEach(x=>E.push([x.end,`Pot ${x.p.n} fini, à laver`]));
+  pup.forEach(x=>E.push([x.until,`Pot ${x.p.n} : décider pour les pupes`]));
+  const ev=E.filter(e=>{const k=diff(e[0],t);return k>0&&k<=28}).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  return {I,T,hot,ev,P,c:{prod:prod.length,inc:inc.length,pup:pup.length+pdue.length,clean:clean.length,wash:ends.length+dirty.length}};
+}
+
+function desc(x){
+  switch(x.ph){
+    case 'inc':return ['En démarrage',`Lancé le ${fmt(x.p.d)} · mouches vers le ${fmt(x.go)}`];
+    case 'prod':return ['En production',(x.p.est?'Date estimée · ':`Lancé le ${fmt(x.p.d)} · `)+`fini vers le ${fmt(x.end)}`];
+    case 'end':return ['Fini','À vider et laver'];
+    case 'pupae':return ['Pupes à surveiller',`Décide le ${fmt(x.until)}`];
+    case 'pdue':return ['Pupes, à décider','Plus rien ne sort ? Lave-le'];
+    case 'dirty':return [x.p.bad?'Moisi ou acariens':'À laver',''];
+    default:return ['Propre, prêt',''];
+  }
+}
+
+function jar(ph,bad){
+  const med=ph==='clean'?'':`<rect x="7" y="41" width="26" height="17" rx="5" fill="${ph==='end'||ph==='dirty'?(bad?'#7f8d6b':'#5a4634'):'#d39340'}"/>`;
+  const sup=(ph==='inc'||ph==='prod'||ph==='end')?'<path d="M13 43 17 23 21 43 25 25 28 43" fill="none" stroke="#f6ecd4" stroke-width="2" stroke-linejoin="round"/>':'';
+  const lar=ph==='inc'?'<path d="M11 50h3M18 54h3M25 49h3" stroke="#fff6e0" stroke-width="2" stroke-linecap="round"/>':'';
+  const fl=ph==='prod'?[[12,21],[24,17],[29,29],[16,34],[22,28],[11,38],[28,37]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.9" ry="1.3" fill="#15130f"/>`).join(''):'';
+  const pu=(ph==='pupae'||ph==='pdue')?[[10,29],[14,35],[27,32],[30,24],[20,37]].map(([x,y])=>`<rect x="${x}" y="${y}" width="2.4" height="4.8" rx="1.2" fill="#7a4a1c"/>`).join(''):'';
+  return `<svg viewBox="0 0 40 62" aria-hidden="true"><rect x="10" y="1.5" width="20" height="9" rx="3" fill="#efe2c4" stroke="#15130f" stroke-width="2"/><rect x="5" y="9" width="30" height="51" rx="7" fill="rgba(255,255,255,.6)" stroke="#15130f" stroke-width="2.2"/>${med}${sup}${lar}${pu}${fl}<path d="M10 15v24" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/></svg>`;
+}
+const FLY='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><ellipse cx="7.5" cy="9.5" rx="5.2" ry="3" transform="rotate(-28 7.5 9.5)" fill="#fff" stroke="#15130f" stroke-width="1.4"/><ellipse cx="16.5" cy="9.5" rx="5.2" ry="3" transform="rotate(28 16.5 9.5)" fill="#fff" stroke="#15130f" stroke-width="1.4"/><ellipse cx="12" cy="14.5" rx="3.2" ry="5.6" fill="#15130f"/><circle cx="12" cy="7.6" r="2.7" fill="#c0392b"/></svg>';
+const LBL={clean:'propre',inc:'en démarrage',prod:'en production',end:'fini',pupae:'pupes',pdue:'pupes à décider',dirty:'à laver'};
+
+function card(x){
+  const ic=x.ic==='fly'?FLY:esc(x.ic);
+  let btns=(x.b||[]).map(([a,l,pr])=>`<button class="b${pr?' p':''}" data-a="${a}" data-n="${x.n||0}">${esc(l)}</button>`).join('');
+  const first=x.b&&x.b[0]&&x.b[0][0];
+  if(['seed','feed','wash'].includes(first)) btns+=`<button class="b ghost" data-a="when" data-do="${first}" data-n="${x.n||0}" data-t="${esc(x.t)}">Autre jour</button>`;
+  return `<article class="task${x.done?' done':''}"><span class="num">${ic}</span><div><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>${btns?`<div class="acts">${btns}</div>`:''}</div></article>`;
+}
+function potRow(x,P){
+  const [st,sub]=desc(x);let bar='';
+  if(x.ph==='inc'||x.ph==='prod'){
+    const a=Math.min(Math.max(x.age,0),P.end);
+    bar=`<span class="bar" aria-hidden="true"><i style="width:${P.start/P.end*100}%"></i><u style="width:${(P.end-P.start)/P.end*100}%"></u><s style="left:${a/P.end*100}%"></s></span>`;
+  }
+  return `<button class="pot" data-a="pot" data-n="${x.p.n}"><span class="pn ${x.ph}">${x.p.n}</span><span><strong>${esc(st)}</strong>${sub?`<small>${esc(sub)}</small>`:''}${bar}</span><span class="chev" aria-hidden="true">›</span></button>`;
+}
+function syncText(){return sync==='ok'?'Sauvegardé sur ton compte Claude.':sync==='local'?'Sauvegardé sur cet appareil.':'Connexion à ta sauvegarde…'}
+function renderSync(){$('#sync').textContent=syncText()}
+
+function render(){
+  day=today();
+  $('#date').textContent=cap(parse(day).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+  renderSync();
+  if(!S){
+    $('#shelf').innerHTML=Array.from({length:9},(_,i)=>`<div class="jar">${jar('clean')}<b>${i+1}</b></div>`).join('');
+    $('#todo').innerHTML='<p class="mut">Chargement…</p>';
+    return;
+  }
+  const R=plan(day);
+  $('#shelf').innerHTML=R.I.map(x=>`<button class="jar${R.hot.has(x.p.n)?' hot':''}" data-a="pot" data-n="${x.p.n}" aria-label="Pot ${x.p.n}, ${LBL[x.ph]}">${jar(x.ph,x.p.bad)}<b>${x.p.n}</b></button>`).join('');
+  const c=R.c;
+  $('#sum').textContent=[[c.prod,'en production'],[c.inc,'en démarrage'],[c.pup,'avec pupes'],[c.wash,'à laver'],[c.clean,c.clean>1?'propres':'propre']].filter(a=>a[0]).map(a=>a[0]+' '+a[1]).join(' · ');
+  const todo=R.T.filter(x=>!x.done&&!x.info).length;
+  $('#cnt').textContent=todo?`${todo} ${todo>1?'choses':'chose'} à faire, dans l’ordre`:'Rien d’urgent';
+  $('#todo').innerHTML=R.T.map(card).join('');
+  $('#next').innerHTML=R.ev.length?R.ev.map(([d,l])=>{const k=diff(d,day);return `<div class="ev"><b>${esc(fmt(d))}</b><span>${esc(l)}<small>dans ${k} jour${k>1?'s':''}</small></span></div>`}).join(''):'<p class="mut">Rien de prévu dans les 4 prochaines semaines.</p>';
+  $('#pots').innerHTML=R.I.map(x=>potRow(x,R.P)).join('');
+}
+
+function setPot(n,o){S.pots=S.pots.map(p=>p.n===n?Object.assign({},o,{n}):p)}
+function commit(msg){S.ts=Date.now();saveLocal();push();render();if(msg)toast(msg)}
+function change(fn,msg){undo.push(JSON.stringify(S));if(undo.length>30)undo.shift();fn();commit(msg)}
+function toast(m){const el=$('#toast');$('#tmsg').textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),6000)}
+
+async function push(){
+  if(!ref||!loaded||!S) return;
+  if(wr){again=true;return}
+  wr=true;
+  try{await ref.set(JSON.parse(JSON.stringify(S)));sync='ok'}catch(e){sync='local'}
+  wr=false;renderSync();
+  if(again){again=false;push()}
+}
+
+function sheet(h,lk){
+  locked=!!lk;
+  const s=$('#sheet');
+  const wasOpen=!s.hidden;
+  $('#toast').classList.remove('on');
+  s.innerHTML=h;s.hidden=false;$('#back').hidden=false;
+  void s.offsetWidth;s.classList.add('on');
+  if(!wasOpen){lastFocus=document.activeElement;const f=s.querySelector('button');if(f)f.focus({preventScroll:true})}
+}
+function closeSheet(){
+  const s=$('#sheet');s.classList.remove('on');s.hidden=true;$('#back').hidden=true;obOpen=false;locked=false;
+  if(lastFocus&&lastFocus.isConnected&&lastFocus.focus)lastFocus.focus({preventScroll:true});
+}
+const seg=(a,opts,cur)=>opts.map(([v,l])=>`<button data-a="${a}" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join('');
+
+const bump=(k,d)=>{if(!S[k]||d>S[k])S[k]=d};
+const dl=d=>d===today()?'':` (${fmt(d)})`;
+function pickDate(id){const el=$(id),v=el?el.value:'',t=today();return v&&DATE.test(v)&&v<=t?v:t}
+function potSheet(n){
+  const t=today(),P=SP[S.sp],p=S.pots[n-1],x=Object.assign({p},info(p,t,P));
+  const [st,sub]=desc(x);
+  const cur=p.s==='seed'?(p.est?'prod':'now'):(p.s==='dirty'&&p.bad?'bad':p.s);
+  const O=[['now','Lancé'],['prod','En production, date inconnue'],['pupae','Pupes à surveiller'],['dirty','À laver'],['bad','Moisi ou acariens'],['clean','Propre, prêt']];
+  sheet(`<h2>Pot ${n}</h2><p class="mut">${esc(st+(sub?' · '+sub:''))}</p>
+    <label class="lab" for="pot-when">Date</label>
+    <input type="date" id="pot-when" value="${t}" max="${t}">
+    <p class="hint">Change la date si ce n’est pas aujourd’hui, puis touche le nouvel état.</p>
+    <div class="opts">${O.map(([k,l])=>`<button data-a="set" data-n="${n}" data-s="${k}" aria-pressed="${k===cur}">${l}</button>`).join('')}</div>
+    <button class="b wide" data-a="close">Fermer</button>`);
+}
+function setFrom(n,k){
+  const d=pickDate('#pot-when'),P=SP[S.sp],cur=S.pots[n-1];
+  const stillProd=cur.s==='seed'&&info(cur,today(),P).ph==='prod';
+  const M={now:[{s:'seed',d},'lancé'],prod:[stillProd?cur:{s:'seed',d:add(d,-(P.start+EST)),est:d},'en production'],pupae:[{s:'pupae',d},': pupes à surveiller'],dirty:[{s:'dirty',d},'à laver'],bad:[{s:'dirty',d,bad:true},'à vider et laver'],clean:[{s:'clean',d},'propre']};
+  const [o,l]=M[k];
+  closeSheet();
+  change(()=>{setPot(n,o);if(k==='now')bump('lastSeed',d)},`Pot ${n} ${l}${k==='prod'?'':dl(d)}`);
+}
+function doAct(a,n,d){
+  const P=SP[S.sp],w=dl(d);
+  switch(a){
+    case 'seed':change(()=>{setPot(n,{s:'seed',d});bump('lastSeed',d)},`Pot ${n} lancé${w}`);break;
+    case 'feed':change(()=>bump('lastFed',d),`Repas noté${w}`);break;
+    case 'wash':change(()=>setPot(n,{s:'clean',d}),`Pot ${n} propre${w}`);break;
+    case 'emerge':change(()=>setPot(n,{s:'seed',d:add(d,-(P.end-P.watch))}),`Pot ${n} en production`);break;
+    case 'toss':change(()=>setPot(n,{s:'dirty',d}),`Pot ${n} à laver`);break;
+  }
+}
+function whenSheet(a,n,title){
+  const t=today();
+  sheet(`<h2>${esc(title)}</h2><p class="mut">Quand l’as-tu fait ?</p>
+    <div class="seg">${[[t,'Aujourd’hui'],[add(t,-1),'Hier'],[add(t,-2),'Avant-hier']].map(([v,l])=>`<button data-a="whenpick" data-do="${a}" data-n="${n}" data-v="${v}">${l}</button>`).join('')}</div>
+    <label class="lab" for="when-date">Ou une autre date</label>
+    <input type="date" id="when-date" value="${add(t,-3)}" max="${t}">
+    <button class="b p wide" data-a="whengo" data-do="${a}" data-n="${n}">Valider cette date</button>
+    <button class="b wide" data-a="close" style="margin-top:8px">Annuler</button>`);
+}
+function setSheet(){
+  sheet(`<h2>Réglages</h2>
+    <p class="lab">Espèce de drosophile</p>
+    <div class="seg">${seg('sp',[['mel','Melanogaster'],['hyd','Hydei']],S.sp)}</div>
+    <p class="hint">Petites (environ 2 mm) : melanogaster. Plus grosses (environ 3 mm) : hydei.</p>
+    <p class="lab">Lancer un pot neuf tous les</p>
+    <div class="seg">${seg('every',[[5,'5 jours'],[7,'7 jours'],[10,'10 jours']],S.every)}</div>
+    <p class="lab">Nourrir les dendrobates tous les</p>
+    <div class="seg">${seg('feedev',[[1,'1 jour'],[2,'2 jours'],[3,'3 jours']],S.feed)}</div>
+    <p class="lab">Sauvegarde</p>
+    <div class="acts" style="margin-top:0"><button class="b" data-a="bakcopy">Copier ma sauvegarde</button><button class="b" data-a="bakopen">Restaurer…</button></div>
+    ${showBak?'<label class="lab" for="bak">Colle ta sauvegarde ici</label><textarea id="bak" rows="4" spellcheck="false"></textarea><p class="hint" id="bakmsg"></p><button class="b p" data-a="bakgo">Restaurer</button>':''}
+    <p class="hint">${esc(syncText())} La sauvegarde copiée sert à passer d’un appareil à l’autre.</p>
+    <div class="acts">${confirmReset?'<button class="b danger" data-a="reset2">Oui, tout reprendre</button><button class="b" data-a="reset0">Non</button>':'<button class="b" data-a="reset">Repartir de zéro</button>'}</div>
+    <button class="b wide" data-a="close">Fermer</button>`);
+}
+function onboard(){
+  obOpen=true;
+  sheet(`<h2>On démarre</h2>
+    <p>Je pars de ce que tu as dit :</p>
+    <ul class="ul"><li>Pots 1 à 3 : en production</li><li>Pot 4 : pupes à surveiller</li><li>Pots 5 à 9 : propres</li></ul>
+    <p class="hint">Numérote tes pots au marqueur. Tu pourras corriger chaque pot en le touchant.</p>
+    <p class="lab">Quelle espèce ?</p>
+    <div class="seg">${seg('ob',[['mel','Melanogaster'],['hyd','Hydei']],chosen)}</div>
+    <p class="hint">Petites (environ 2 mm) : melanogaster. Plus grosses (environ 3 mm) : hydei. Dans le doute, garde melanogaster.</p>
+    <button class="b p wide" data-a="start">C’est parti</button>
+    ${S?'<button class="b wide" data-a="close" style="margin-top:8px">Annuler</button>':''}`,!S);
+}
+function refocus(a,v){const b=document.querySelector(`#sheet [data-a="${a}"][data-v="${v}"]`);if(b)b.focus({preventScroll:true})}
+
+function act(a,el){
+  const n=+el.dataset.n||0,t=today();
+  switch(a){
+    case 'seed':case 'feed':case 'wash':case 'emerge':case 'toss':if(S)doAct(a,n,t);break;
+    case 'when':if(S)whenSheet(el.dataset.do,n,el.dataset.t);break;
+    case 'whenpick':{const v=el.dataset.v;closeSheet();if(S&&DATE.test(v)&&v<=t)doAct(el.dataset.do,n,v);break}
+    case 'whengo':{const v=pickDate('#when-date');closeSheet();if(S)doAct(el.dataset.do,n,v);break}
+    case 'pot':if(S)potSheet(n);break;
+    case 'set':setFrom(n,el.dataset.s);break;
+    case 'gear':if(S){confirmReset=false;showBak=false;setSheet()}break;
+    case 'bakcopy':{const txt=JSON.stringify(S);const fall=()=>{showBak=true;setSheet();const ta=$('#bak');ta.value=txt;ta.focus();ta.select();$('#bakmsg').textContent='Copie ce texte et garde-le dans tes notes.'};
+      try{navigator.clipboard.writeText(txt).then(()=>toast('Sauvegarde copiée'),fall)}catch(e){fall()}break}
+    case 'bakopen':showBak=!showBak;setSheet();if(showBak)$('#bak').focus();break;
+    case 'bakgo':{let v=null;try{v=valid(JSON.parse($('#bak').value))}catch(e){}
+      if(!v){$('#bakmsg').textContent='Ce texte n’est pas une sauvegarde valide.';break}
+      showBak=false;closeSheet();change(()=>{S=v},'Sauvegarde restaurée');break}
+    case 'sp':{const v=el.dataset.v;change(()=>{S.sp=v;S.pots=S.pots.map(p=>p.est?Object.assign({},p,{d:add(p.est,-(SP[v].start+EST))}):p)},null);setSheet();refocus(a,v);break}
+    case 'every':change(()=>{S.every=+el.dataset.v},null);setSheet();refocus(a,el.dataset.v);break;
+    case 'feedev':change(()=>{S.feed=+el.dataset.v},null);setSheet();refocus(a,el.dataset.v);break;
+    case 'ob':chosen=el.dataset.v;onboard();refocus(a,chosen);break;
+    case 'start':{if(S)undo.push(JSON.stringify(S));S=fresh(chosen);closeSheet();commit('C’est prêt');break}
+    case 'reset':confirmReset=true;setSheet();break;
+    case 'reset0':confirmReset=false;setSheet();break;
+    case 'reset2':confirmReset=false;chosen=S.sp;onboard();break;
+    case 'undo':if(undo.length){S=JSON.parse(undo.pop());commit(null)}$('#toast').classList.remove('on');break;
+    case 'close':closeSheet();break;
+    case 'backdrop':if(!locked)closeSheet();break;
+  }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!locked)closeSheet()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==day)render()});
+setInterval(()=>{if(today()!==day)render()},60000);
+
+async function connect(){
+  const c=window.claude;
+  if(!c||typeof c.use!=='function'){sync='local';renderSync();if(!S&&!obOpen)onboard();return}
+  try{
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    const id=user?await user.id():null;
+    if(!db||!id){sync='local';renderSync();if(!S&&!obOpen)onboard();return}
+    ref=db.doc(`data/users/${id}/app`);
+    const tm=setTimeout(()=>{if(!loaded){sync='local';renderSync();if(!S&&!obOpen)onboard()}},10000);
+    ref.onSnapshot(snap=>{
+      const r=snap.exists?valid(snap.data()):null;
+      if(r&&(!S||r.ts>S.ts)){S=r;saveLocal();if(obOpen)closeSheet();render()}
+      if(!snap.metadata.fromCache&&!loaded){
+        loaded=true;clearTimeout(tm);sync='ok';renderSync();
+        if(S&&(!r||S.ts>r.ts))push();
+        if(!S&&!obOpen)onboard();
+      }
+    },()=>{clearTimeout(tm);sync='local';renderSync();if(!S&&!obOpen)onboard()});
+  }catch(e){sync='local';renderSync();if(!S&&!obOpen)onboard()}
+}
+
+S=loadLocal();
+render();
+if(!S)setTimeout(()=>{if(!S&&!obOpen)onboard()},3000);
+connect();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
