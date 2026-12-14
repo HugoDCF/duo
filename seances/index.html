@@ -557,6 +557,10 @@ body{display:grid;place-items:center;min-height:100%}
 #run:has(#pList.on) .xi.dn{background:color-mix(in srgb,var(--a) 9%,#0d0d0e);outline:1.5px solid var(--a50)}
 #run:has(#pList.on) .xi.dn h3{color:var(--a)}
 #run:has(#pList.on) .xi.dn .xm{opacity:.35}
+.gag.ico{animation:none;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.xi .xm.ico{width:50px;height:50px}
+#run:has(#pEx.on) .exh .gag.ico{width:56px;bottom:8px}
+
 #run:has(#pList.on) .xi.go{outline:1.5px dashed var(--a25)}
 .xi .st8{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--a);color:#050505}
 .xi.go .st8{background:transparent;color:var(--a);border:1px solid var(--a50)}
@@ -620,6 +624,9 @@ body{display:grid;place-items:center;min-height:100%}
 <script>
 const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
 const IMG={souleve:'../img/bab847264c2a.png',encourage:'../img/628f2cbd6f6f.png',joie:'../img/516ab805c567.png',trophee:'../img/807ba70d2712.png'};
+/* icônes d'exercices (planches E1/E2) ; les alternatives prennent l'icône du mouvement proche */
+const EXI={'Développé couché haltères':'developpe-couche-halteres','Développé incliné':'developpe-couche-halteres','Écarté poulie haute':'ecarte-poulie-haute','Pec deck':'ecarte-poulie-haute','Écarté poulie basse':'ecarte-poulie-basse','Dips assistés':'dips-assistes','Extension triceps au-dessus de la tête':'extension-triceps-tete','Extension triceps':'extension-triceps','Élévations frontales':'elevations-frontales','Élévations arrière':'elevations-arriere','Élévations latérales':'elevations-laterales','Tirage vertical':'tirage-vertical','Tirage horizontal':'tirage-horizontal','Rowing assis':'tirage-horizontal','Pull-over poulie':'pull-over-poulie','Curl sur banc incliné':'curl-banc-incline','Curl marteau':'curl-marteau','Curl assis':'curl-assis','Hack squat':'hack-squat','Presse à cuisses':'hack-squat','Leg curl assis':'leg-curl-assis','Leg extension':'leg-extension','Extension lombaire':'extension-lombaire','Mollets à la machine':'mollets-machine','Crunch à la poulie':'crunch-poulie'};
+const exIco=n=>{const k=EXI[n]||(/pendulum|presse/i.test(n)?'hack-squat':/rowing/i.test(n)?'tirage-horizontal':null);return k?`../img/exercices/${k}.png`:null};
 const XPOSE=['souleve','encourage'];const TPOSE={pecs:'souleve',dos:'encourage',jambes:'joie'};
 const lsj=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 /* poids du corps : dernière pesée à jeun (Data / Accueil), sinon le poids du profil Diet */
@@ -823,7 +830,7 @@ function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list
   return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>niveau séance</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TNAME(S.type)}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span><span>${NM(O)}<i><b style="width:${db2/tmO*100}%"></b></i></span></div>${hi!==lo?`<div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div>`:''}</div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
   <div class="lh"><h2>Exercices</h2><span>${done}/${list.length} faits</span></div>
   <div class="xl">${list.map((ex,k)=>{const dn=L(k,W).filter(x=>x&&x.done).length,db=L(k,O).filter(x=>x&&x.done).length,all=dn===ex.s,es=estimate(ex,W);
-   const[xn,xc]=tierOf(rank(ex,W));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${all?'<b class="st8">Fait</b>':dn?`<b class="st8">${dn}/${ex.s}</b>`:''}${dn||db?`Toi ${dn}/${ex.s} · ${NM(O)} ${db}/${ex.P[O].s}`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm" style="--m:url(${IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
+   const[xn,xc]=tierOf(rank(ex,W));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${all?'<b class="st8">Fait</b>':dn?`<b class="st8">${dn}/${ex.s}</b>`:''}${dn||db?`Toi ${dn}/${ex.s} · ${NM(O)} ${db}/${ex.P[O].s}`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm${exIco(ex.n)?' ico':''}" style="--m:url(${exIco(ex.n)||IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
   ${PG[W].tips.fin?`<div class="fin">${PG[W].tips.fin}</div>`:''}<div class="lf">Dans l’ordre conseillé, ou selon les machines libres</div>`}
 function bindList(){document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>openEx(+b.dataset.x))}
 function openEx(k){S.ex=k;$('#pEx').innerHTML=exPage(k);bindPages();showPane('pEx')}
@@ -839,7 +846,7 @@ function exPage(k){
      <button class="cell ${v.est?'':'v'}" data-c="${k},${i},0" aria-label="Charge série ${i+1}"><span class="n">${f(v.w)}</span></button>
      <button class="cell ${v.est?'':'v'}" data-c="${k},${i},1" aria-label="Reps série ${i+1}"><span class="n">${v.r}</span></button>
      <button class="ck" data-ok="${k},${i}" aria-label="Valider la série ${i+1}">${OK}</button></div>`}).join('');
-  return`<div class="exh flat-card" style="--rc:${tc}" data-who="${W}"><div class="scene"><div class="ry"></div><svg viewBox="0 0 400 46" preserveAspectRatio="none"><path d="M-5 30C60 10 130 12 200 26S330 40 405 18V60H-5Z"/></svg><div class="gag" aria-hidden="true"></div><span class="who-tag">${NM(W).toUpperCase()}</span><div class="bdg">${hexa(tc)}<span>${tn}</span></div></div><div><h2>${ex.n}</h2><p>${ex.m} · <span style="white-space:nowrap">${ex.s} × ${ex.r[0]}–${ex.r[1]}</span></p><p class="rir">${RIRT(ex.P[W].rir)}</p></div></div>
+  return`<div class="exh flat-card" style="--rc:${tc}" data-who="${W}"><div class="scene"><div class="ry"></div><svg viewBox="0 0 400 46" preserveAspectRatio="none"><path d="M-5 30C60 10 130 12 200 26S330 40 405 18V60H-5Z"/></svg>${exIco(ex.n)?`<div class="gag ico" style="--ic:url(${exIco(ex.n)})" aria-hidden="true"></div>`:'<div class="gag" aria-hidden="true"></div>'}<span class="who-tag">${NM(W).toUpperCase()}</span><div class="bdg">${hexa(tc)}<span>${tn}</span></div></div><div><h2>${ex.n}</h2><p>${ex.m} · <span style="white-space:nowrap">${ex.s} × ${ex.r[0]}–${ex.r[1]}</span></p><p class="rir">${RIRT(ex.P[W].rir)}</p></div></div>
    ${nx}
    <div class="stats"><div class="st"><div class="l">Moyenne</div><b class="n">${dm?'—':f(rd(h.avgW,.5))+' kg'}</b><small>${dm?'1re fois':'× '+f(h.avgR)}</small></div><div class="st"><div class="l">Dernière</div><b class="n">${dm?'—':f(h.last[0])+' kg'}</b><small>${dm?'charge de départ':h.last[1].join('·')}</small></div><div class="st goal"><div class="l">Objectif</div><b class="n">${f(es.w)} × ${es.t}</b><small>${ex.s} séries</small></div></div>
    <div class="tbl"><div class="tr h"><span>Série</span><span>Kg</span><span>Reps</span><span>✓</span></div>${rows}</div>
