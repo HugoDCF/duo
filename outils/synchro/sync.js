@@ -115,6 +115,29 @@ async function sendInbox(){const H=ls('duo-hist');if(!H||!H.bro||!partnerSeen)re
  for(const s of H.bro){const id=s.d+'|'+s.t,j=JSON.stringify(s);if(known.get(id)===j||M.out[id]===j)continue;
   await setDoc(doc(db,'people',other(me),'inbox',id.replace(/[^\w-]/g,'_')),{s:j,from:me,t:Date.now()});M.out[id]=j;setMeta(M)}}
 
+
+/* ---------- réinitialiser mon compte : mes données repartent de zéro, ici et sur le serveur ----------
+   Gardés : le compte et son code, la couleur, les réglages du timer, les aliments favoris et le profil
+   (sauf le bilan physique, qui se rouvre). Les données de l'autre ne sont pas touchées.
+   duels:true efface aussi le duel en cours et la liste des duels (communs aux deux). */
+const RESET_LOCAL=['duo-sum','duo-sum-diet','duo-rec','duo-rest-last','duo-cmd','duo-go','duo-live','duo-run','duo-live-fold'];
+async function resetMe(opt={}){
+ const out={};
+ for(const key in KEYS){const cur=ls(key);let v;
+  if(KEYS[key].slot)v=[];
+  else{const p=part(key,cur,'me')||{},prof=p.prof&&typeof p.prof==='object'?{...p.prof}:p.prof;if(prof){delete prof.bilan;delete prof.since}
+   v={days:{},rec:[]};if(prof!==undefined)v.prof=prof;if(p.fav!==undefined)v.fav=p.fav}
+  lsSet(key,put(key,cur,'me',v));out[key]=v}
+ RESET_LOCAL.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+ if(opt.duels)['duo-duel','duo-duels','duo-duel-demo'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+ let server=false;
+ if(me&&db){const M=meta();
+  for(const key in out){M.pushed[key]=await writeKey(key,out[key])}
+  M.out={};setMeta(M);
+  if(opt.duels){await deleteDoc(doc(db,'duo','duel')).catch(()=>{});await setDoc(doc(db,'duo','ledger'),{list:[]}).catch(()=>{});duelDoc=null;ledger=[]}
+  server=true;status({at:Date.now(),err:null})}
+ bump();return{server}}
+
 /* ---------- réception ---------- */
 function assemble(snap){const docs={};snap.forEach(d=>docs[d.id]=d.data());const out={};
  for(const id in docs){if(id.includes('~'))continue;const m=docs[id];let s=m.v||'';
@@ -194,7 +217,7 @@ function toast(t){try{const f=document.querySelector('iframe.on'),w=f&&f.content
 
 const api={
  ready:!!CFG,
- init,login,logout,pushAll,
+ init,login,logout,pushAll,resetMe,
  me:()=>me,
  state:()=>({ready:!!CFG,authKnown,me,...(ls('duo-sync-st')||{}),duel:duelDoc}),
  onChange:f=>{listeners.add(f);return()=>listeners.delete(f)},

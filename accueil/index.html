@@ -358,6 +358,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .tgl[aria-pressed=true]::after{translate:18px 0}
 .wbtn{display:flex;gap:8px;padding:12px 0}
 .wbtn button{flex:1;height:44px;border-radius:14px;background:#1d1d20;font-weight:700;font-size:13.5px}
+.rzp{margin:4px 2px 14px;color:var(--w2);font-size:13.5px;line-height:1.45}
+.rzl{display:flex;flex-direction:column;gap:10px;padding:12px 14px}.rzl b{font-size:13px}.rzl small{display:block;color:var(--mu);font-size:12.5px;line-height:1.4}
+.rzt{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border-radius:16px;background:var(--c1);text-align:left;font-size:14px}.rzt small{color:var(--mu);font-size:12px}
+.rzt i{flex:none;width:44px;height:26px;border-radius:99px;background:#2c2c2e;position:relative;transition:background .2s}.rzt i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:translate .2s}
+.rzt[aria-pressed=true] i{background:#ff6b6b}.rzt[aria-pressed=true] i::after{translate:18px 0}
+.rzn{display:block;width:100%;height:44px;margin-top:6px;border-radius:16px;color:var(--mu);font-weight:600}
 .out{display:block;width:100%;height:48px;margin-top:18px;border-radius:16px;background:#1a0f10;color:#ff6b6b;font-weight:700}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -597,7 +603,21 @@ function sheetSet(){openSheet(`<div class="sh"><b>Paramètres</b><button class="
  <div class="sg">Couleur de l'app</div><div class="grp"><div class="chips" id="chips">${COLORS.map((c,i)=>`<button style="--c:${c}" data-col="${c}" aria-label="Couleur ${i+1}" aria-pressed="${c===COL}"></button>`).join('')}</div></div>
  <div class="sg">Objectifs</div><div class="grp"><div class="li" id="bilan" role="button"><span>Bilan physique<br><small style="color:var(--mu)">${bilanTxt()}</small></span><small style="color:var(--a)">${bilanDone()?'Modifier ›':'À faire ›'}</small></div><div class="li" data-goto="diet" role="button"><span>Calories, protéines, poids cible</span><small>dans Diet ›</small></div><div class="li" data-goto="timer" role="button"><span>Repos et minuteur</span><small>dans Timer ›</small></div></div>
  <div class="sg">Duo</div><div class="grp">${syncRow()}<div class="li" id="duels" role="button"><span>Duels et points</span><small>voir ›</small></div></div>
+ <div class="sg">Compte</div><div class="grp"><div class="li" id="reset" role="button"><span>Réinitialiser mon compte<br><small style="color:var(--mu)">tout effacer pour repartir de zéro</small></span><small style="color:#ff6b6b">›</small></div></div>
  <button class="out" id="logout">Se déconnecter</button>`)}
+let RZ_DUELS=false;
+function sheetReset(){const ok=synced();openSheet(`<div class="sh"><b>Réinitialiser mon compte</b><button class="rb" id="close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <p class="rzp">Tes données repartent de zéro, sur ce téléphone${ok?' et sur le serveur':''}. ${N_BRO} ne perd rien de ses propres données.</p>
+ <div class="grp rzl"><div><b>Effacé</b><small>séances, records et rank, pesées, mensurations, sommeil, pas, repas de la Diet, flamme, bilan physique (il se rouvre)</small></div><div><b>Gardé</b><small>ton compte et ton code, la couleur, les réglages du timer, tes aliments favoris</small></div></div>
+ <button class="rzt" id="rzDuel" aria-pressed="${RZ_DUELS}"><span>Effacer aussi les duels<br><small>communs à toi et ${N_BRO}</small></span><i></i></button>
+ ${ok?'':`<p class="rzp" style="color:#ff6b6b">Tu n'es pas connecté : seules les données de ce téléphone seront effacées, le serveur les renverra à la prochaine connexion.</p>`}
+ <button class="out" id="rzGo">Tout effacer</button><button class="rzn" id="rzNo">Annuler</button>`)}
+async function doReset(b){const sy=(()=>{try{return parent!==window&&parent.duoSync}catch(_){return null}})();
+ if(!sy||!sy.resetMe){toast('Réinitialisation impossible ici');return}
+ b.disabled=true;b.textContent='Effacement…';
+ try{const r=await sy.resetMe({duels:RZ_DUELS});toast(r.server?'Compte remis à zéro':'Remis à zéro sur ce téléphone');
+  setTimeout(()=>{try{(parent!==window?parent:window).location.reload()}catch(_){location.reload()}},1200)}
+ catch(err){b.disabled=false;b.textContent='Tout effacer';toast('Erreur : '+(err&&err.message||err))}}
 
 /* ---------- pavé de saisie (comme Séances) ---------- */
 let PD=null;
@@ -615,7 +635,7 @@ function pdClick(b){if(!PD)return false;const e=LIVE.list[PD.k],kg=PD.fl===0,st=
  if(b.dataset.pst!=null){const d=+b.dataset.pst;PD.buf='';if(kg)PD.w=Math.max(0,Math.round((PD.w+d*st)*100)/100);else PD.r=Math.max(0,PD.r+d);pdKeep();drawPd();render();return true}
  if(b.id==='pgo'){if(kg){PD.fl=1;PD.buf='';drawPd();return true}pdKeep();PD=null;closeSheet();$('#okset')?.click();return true}
  return false}
-QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
+QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}if(e.target.closest('#reset')){sheetReset();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
  if(b.dataset.goto){closeSheet();go(b.dataset.goto);return}
  if(b.id==='close'){closeSheet();return}
  if(b.dataset.meal){closeSheet();lsSet('duo-diet-go',{m:b.dataset.meal,t:Date.now()});go('diet');return}
@@ -624,6 +644,9 @@ QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount(
   if(new Date().getHours()<11)try{const dt=ls('duo-diet-v3');if(dt&&dt.prof&&dt.prof.me){dt.prof.me.kg=tmpKg;lsSet('duo-diet-v3',dt)}}catch(_){}
   if(SUM&&SUM.me){SUM.me.kg=tmpKg;SUM.me.kgLast=tmpKg;lsSet('duo-sum',SUM)}closeSheet();render();toast('Pesée enregistrée');try{parent.duoWarm&&parent.duoWarm('data')}catch(_){}return}
  if(b.dataset.col){COL=b.dataset.col;setCol(COL);try{localStorage.setItem('duo-col',COL)}catch(_){}QS.querySelectorAll('[data-col]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+ if(b.id==='rzDuel'){RZ_DUELS=!RZ_DUELS;b.setAttribute('aria-pressed',RZ_DUELS);return}
+ if(b.id==='rzNo'){sheetSet();return}
+ if(b.id==='rzGo'){doReset(b);return}
  if(b.id==='logout'){try{localStorage.removeItem('duo-login')}catch(_){}try{(parent!==window?parent:window).location.reload()}catch(_){location.reload()}}};
 
 /* ---------- actions ---------- */
