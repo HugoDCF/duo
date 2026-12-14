@@ -5,6 +5,7 @@
 <meta name="apple-mobile-web-app-title" content="DuO">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
 <title>DuO · Compte</title>
+<script src="../duo-faceid.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--a:#c8f04a;--bg:#050505;--w:#f2f2f0;--w2:#c9cac6;--mu:#8a8d86;--ln:rgba(255,255,255,.08);--c1:#121213;--c2:#18181a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -37,6 +38,11 @@ p.l{margin:0;color:var(--mu);font-size:14px}
 .foot{margin-top:auto;padding-top:20px;color:var(--mu);font-size:12.5px;display:grid;gap:8px}
 .foot div{display:flex;gap:10px;align-items:flex-start}
 .foot svg{flex:none;width:16px;height:16px;margin-top:1px;color:var(--a)}
+.fid{display:none;flex-direction:column;margin-top:26px;gap:12px}
+.fid p{margin:0;color:var(--mu);font-size:14px}
+.fid .ic{width:64px;height:64px;color:var(--a)}
+.app.step2 .who,.app.step2 .tabs,.app.step2 .code,.app.step2 #go,.app.step2 .foot,.app.step2 #skip,.app.step2 p.l{display:none}
+.app.step2 .fid{display:flex}
 .skip{margin-top:6px;color:var(--mu);font-size:13px;text-decoration:underline;cursor:pointer;align-self:center}
 </style></head><body>
 <div class="app"><div class="glow"></div>
@@ -47,6 +53,9 @@ p.l{margin:0;color:var(--mu);font-size:14px}
  <div class="tabs" id="mode"><button data-m="new" aria-pressed="true">Première fois</button><button data-m="old" aria-pressed="false">J’ai déjà un compte</button></div>
  <div class="code"><label for="c">Ton code secret</label><input id="c" type="password" inputmode="numeric" autocomplete="current-password" maxlength="20" placeholder="••••••"><small id="hint">Choisis 6 chiffres ou plus. Il te servira si tu changes de téléphone.</small></div>
  <button class="go" id="go" disabled>Créer mon compte</button>
+ <div class="fid" id="fid"><svg class="ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14V9a5 5 0 0 1 5-5h5M34 4h5a5 5 0 0 1 5 5v5M44 34v5a5 5 0 0 1-5 5h-5M14 44H9a5 5 0 0 1-5-5v-5M17 18v3M31 18v3M24 18v8h-2M18 31c3.2 2.6 8.8 2.6 12 0"/></svg>
+  <p>L’app s’ouvrira en te regardant, sans taper ton code. Ton code reste le secours si Face ID ne marche pas.</p>
+  <button class="go" id="fidOn">Activer Face ID</button><button class="skip" id="fidNo">Pas maintenant</button></div>
  <div class="err" id="err" role="alert"></div>
  <div class="foot">
   <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Tu ne te connectes qu’une fois : le téléphone s’en souvient.</span></div>
@@ -70,8 +79,17 @@ $('#c').oninput=upd;
 $('#c').onkeydown=e=>{if(e.key==='Enter'&&!$('#go').disabled)$('#go').click()};
 $('#go').onclick=async()=>{if(!S){$('#err').textContent='Ouvre l’app DuO depuis l’écran d’accueil';return}
  busy=true;upd();$('#go').textContent='Connexion…';
- try{await S.login(who,$('#c').value,mode==='new');try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}parent.duoAccountDone&&parent.duoAccountDone()}
+ const code=$('#c').value;
+ try{await S.login(who,code,mode==='new');try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}
+  /* proposer Face ID juste après la connexion par code */
+  const F=window.duoFaceId;if(F){try{await F.savePin(code)}catch(e){}
+   if(!F.enabled()&&await F.available()){$('.app').classList.add('step2');$('h1').textContent='Active Face ID';return}}
+  done()}
  catch(e){busy=false;setMode(mode);$('#err').textContent=e.message||'Erreur, réessaie'}};
+function done(){parent.duoAccountDone&&parent.duoAccountDone()}
+$('#fidOn').onclick=async()=>{$('#err').textContent='';try{await window.duoFaceId.enable();try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}done()}
+ catch(e){$('#err').textContent=e&&e.name==='NotAllowedError'?'Face ID pas activé. Réessaie ou passe pour l’instant.':(e.message||'Face ID indisponible')}};
+$('#fidNo').onclick=()=>{window.duoFaceId.later();done()};
 $('#skip').onclick=()=>{try{sessionStorage.setItem('duo-acct-later','1')}catch(e){}parent.duoAccountDone&&parent.duoAccountDone(true)};
 })();
 </script>
