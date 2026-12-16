@@ -469,7 +469,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div class="sec">Succès <span id="badSub"></span></div>
   <div class="card"><div id="badges"></div><button class="more" id="allBadges"><span>Tous les succès</span><span>→</span></button></div>
 
-  <div class="sec">Rapport du mois</div>
+  <div class="sec" id="monthSec">Rapport du mois</div>
   <button class="card month" id="monthBtn"></button>
 
   <div class="demo-tag" id="demoTag">Données de démo : les vraies arrivent dès ta première séance terminée.</div>
@@ -900,6 +900,8 @@ function render(){
  $('#allBadges').onclick=openBadges;
 
  const pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);
+ /* pas de rapport d'un mois où le compte n'existait pas encore */
+ {const st=(ls('duo-open')||{})[w];const f0=ACC&&st&&st.length?st.slice().sort()[0]:null,noM=!!f0&&f0>=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),1));$('#monthSec').hidden=noM;$('#monthBtn').hidden=noM}
  $('#monthBtn').innerHTML=`<span><b>Bilan de ${pm.toLocaleDateString('fr-FR',{month:'long'})}</b><span class="sub">Séances, records, rank, points forts et faibles, sommeil, corps</span></span><span class="go">Voir</span>`;
  $('#demoTag').style.display=demo?'':'none';
 }

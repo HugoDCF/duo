@@ -942,7 +942,7 @@ $('#finBtn').onclick=()=>{if($('#pSum').classList.contains('on'))endRun();else s
 /* archive la séance terminée dans duo-hist (lu par Data : rank, records, compteurs) */
 function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null')||{me:[],bro:[]},d=new Date(),dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,dur=Math.min(3*3600,runSec());
  for(const w of ['me','bro']){const lg=S.log[w];if(!lg)continue;const ex={};EX[S.type].forEach((e,k)=>{const sets=(lg[k]||[]).filter(x=>x&&x.done).map(x=>[x.w,x.r]);if(sets.length)ex[e.n]=sets});
-  if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex})}
+  if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex,at:Date.now()})}
  localStorage.setItem('duo-hist',JSON.stringify(H))}catch(e){}}
 function endRun(){archiveRun();clearInterval(tick);tick=0;S.running=false;S.log={};S.t0=0;
  /* séance finie : on efface tout de suite sa trace, sinon elle repart au prochain rechargement (retour du Timer, réouverture de l'app) */

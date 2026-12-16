@@ -17,7 +17,8 @@ const other=p=>p==='hugo'?'maxime':'hugo';
 
 /* ---------- données par personne, jour par jour ---------- */
 function stepsBy(p){const P=ls('duo-pas'),a=P&&P[slot(p)]||[],by={};a.forEach(([d,n])=>{by[d]=Math.max(by[d]||0,+n||0)});return by}
-function sessionsBy(p){const H=ls('duo-hist'),a=H&&H[slot(p)]||[],by={};a.forEach(s=>{by[s.d]=(by[s.d]||0)+1});return by}
+/* t0 : début exact du duel ; une séance finie avant, le jour même, ne compte pas */
+function sessionsBy(p,t0){const H=ls('duo-hist'),a=H&&H[slot(p)]||[],by={};a.forEach(s=>{if(t0&&s.at&&s.at<t0)return;by[s.d]=(by[s.d]||0)+1});return by}
 function weights(p){const P=ls('duo-poids'),a=P&&P[slot(p)]||[];return a.filter(x=>x[2]==='jeun'||x[2]==='toilettes').map(x=>[x[0],+x[1]]).sort((a,b)=>a[0].localeCompare(b[0]))}
 const GOALS={masse:[300,2],seche:[-450,2.2],recompo:[0,2]};
 function prof(p){const D=ls('duo-diet-v3');return D&&D.prof&&D.prof[slot(p)]||null}
@@ -61,7 +62,7 @@ function kgProgress(p,start,upTo,goal){const w=weights(p),d=dir(p);if(!d)return{
  return{v:Math.round(v*10)/10,at}}
 function progress(duel,p,upTo=today()){if(!duel)return{v:0,at:null};
  if(duel.kind==='kg')return kgProgress(p,duel.start,upTo,duel.goal);
- const by=KINDS[duel.kind].daily(p);let v=0,at=null;Object.keys(by).sort().forEach(d=>{if(d<duel.start||d>upTo)return;v+=by[d];if(at==null&&v>=duel.goal)at=d});
+ const by=duel.kind==='seances'?sessionsBy(p,duel.t0):KINDS[duel.kind].daily(p);let v=0,at=null;Object.keys(by).sort().forEach(d=>{if(d<duel.start||d>upTo)return;v+=by[d];if(at==null&&v>=duel.goal)at=d});
  return{v,at}}
 
 /* ---------- objectif calé sur les 4 dernières semaines ---------- */
@@ -81,7 +82,7 @@ function pick(last){const ok=Object.keys(KINDS).filter(k=>PEOPLE.every(p=>KINDS[
  const order=['seances','pas','macros','kg'],i=Math.max(-1,order.indexOf(last&&last.kind));
  for(let j=1;j<=order.length;j++){const k=order[(i+j)%order.length];if(ok.includes(k))return k}return 'seances'}
 function create(last,start=today()){const kind=pick(last),goal=calibrate(kind),K=KINDS[kind];
- return{id:start+'-'+kind+'-'+Math.random().toString(36).slice(2,6),kind,goal,title:K.title(goal),pts:K.pts+(kind==='pas'&&goal>=150000?5:0),start,end:addD(start,DAYS-1),status:'on'}}
+ return{id:start+'-'+kind+'-'+Math.random().toString(36).slice(2,6),kind,goal,title:K.title(goal),pts:K.pts+(kind==='pas'&&goal>=150000?5:0),start,end:addD(start,DAYS-1),status:'on',t0:start===today()?Date.now():0}}
 
 /* ---------- arbitrage : gagnant, ou échec au bout de 30 jours ---------- */
 function judge(duel,now=today()){if(!duel||duel.status!=='on')return null;const upTo=now<duel.end?now:duel.end;

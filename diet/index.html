@@ -640,14 +640,17 @@ function render(){
  bind();
 }
 function wkRender(T,mine){const W=weekInfo(),B=W.T,L=['L','M','M','J','V','S','D'];
+ /* jours d'avant ton premier jour dans l'app : ni « oubliés », ni point d'interrogation */
+ const D0=(()=>{try{const o=JSON.parse(localStorage.getItem('duo-open')||'{}');return localStorage.getItem('duo-me')&&o.me&&o.me.length?o.me.slice().sort()[0]:''}catch(e){return''}})();
  const eat=W.days.reduce((a,x)=>a+(x.logged?x.t.k:0),0),pd=W.days.filter(x=>x.logged&&x.t.p>=B.p*.95).length,pn=W.days.filter(x=>x.logged).length;
  const bars=W.days.map((x,i)=>{const v=x.logged?x.t.k:0,tg=x.cur?T.k:B.k,h=Math.min(1.25,v/B.k),ov=x.logged&&!x.cur&&v>B.k*1.1,lo=x.logged&&!x.cur&&v<B.k*.9;
-  return `<button class="wb ${x.cur?'cur':''} ${x.fut?'fut':''} ${ov?'ov':''} ${lo?'lo':''}" ${x.fut?'disabled':''} data-day="${x.ky}" aria-label="${x.ky}"><span class="col"><i style="height:${h*80}%"></i><u style="bottom:${Math.min(1.25,tg/B.k)*80}%"></u>${!x.logged&&!x.fut&&!x.cur?'<b class="q">?</b>':''}</span><em>${L[i]}</em><s class="${x.logged&&x.t.p>=B.p*.95?'ok':''}"></s></button>`}).join('');
- const miss=W.days.filter(x=>!x.logged&&!x.fut&&!x.cur&&x.ky<iso(new Date())),JN=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],jn=ky=>JN[new Date(ky+'T12:00').getDay()];
+  return `<button class="wb ${x.cur?'cur':''} ${x.fut?'fut':''} ${ov?'ov':''} ${lo?'lo':''}" ${x.fut?'disabled':''} data-day="${x.ky}" aria-label="${x.ky}"><span class="col"><i style="height:${h*80}%"></i><u style="bottom:${Math.min(1.25,tg/B.k)*80}%"></u>${!x.logged&&!x.fut&&!x.cur&&x.ky>=D0?'<b class="q">?</b>':''}</span><em>${L[i]}</em><s class="${x.logged&&x.t.p>=B.p*.95?'ok':''}"></s></button>`}).join('');
+ const miss=W.days.filter(x=>!x.logged&&!x.fut&&!x.cur&&x.ky<iso(new Date())&&x.ky>=D0),JN=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],jn=ky=>JN[new Date(ky+'T12:00').getDay()];
  const g=Math.round(W.gap/10)*10,me=off===0?'Aujourd’hui':'Ce jour-là';
  let msg;if(!W.on)msg='Équilibrage sur la semaine désactivé dans les objectifs.';
  else if(W.adj)msg=`${me} : <b>${W.adj>0?'+':'−'}${sp(Math.abs(W.adj))} kcal</b> (objectif ${sp(T.k)}) pour ${W.adj<0?'compenser les jours au-dessus':'rattraper les jours en dessous'}.`;
  else if(W.idx===0)msg='Nouvelle semaine : on repart à zéro.';
+ else if(!eat)msg='Note tes repas : la semaine s’équilibre au fil des jours.';
  else msg='Pile dans le quota de la semaine 👌';
  $('#wk').innerHTML=`<div class="wk"><div class="wh"><b>${mine?'Ma semaine':'Sa semaine'}</b><span class="n">${sp(eat)} <small>/ ${sp(B.k*7)} kcal</small></span></div><div class="wbs">${bars}</div>${mine&&miss.length?`<div class="wmiss"><span>Rien de noté ${miss.map(x=>jn(x.ky)).join(', ')}. Compté comme tenu en attendant : une estimation suffit.</span><button data-day="${miss[miss.length-1].ky}">Remplir</button></div>`:''}<p>${msg}</p><p class="ws"><span>Écart avant ${off===0?'aujourd’hui':'ce jour'} <b class="n ${Math.abs(g)<=B.k*.05?'':g>0?'pl':'mi'}">${g>0?'+':g<0?'−':''}${sp(Math.abs(g))} kcal</b></span><span>Protéines tenues <b class="n">${pd}/${pn} j</b></span></p></div>`;
 }
