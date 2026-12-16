@@ -209,6 +209,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .tz .prev{justify-content:flex-start;margin-top:8px}
 .toast{position:absolute;left:50%;bottom:calc(100px + var(--sb));transform:translate(-50%,16px);z-index:80;background:#161616;border:1px solid var(--ln2);color:var(--w);font-size:13px;padding:10px 16px;border-radius:14px;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.act{pointer-events:auto}.toast u{color:var(--a);font-weight:800;text-decoration:none;margin-left:10px}
 @media (max-height:700px){.ttl h1{font-size:38px}.pi{height:36px}.cell,.ck{height:40px}.ck{width:40px}.exh{padding:10px 12px}.st{padding:8px 10px}.keys button{height:44px}}
 
 /* ===== V7 : aplats cartoon + néon + cadre téléphone ===== */
@@ -590,7 +591,7 @@ body{display:grid;place-items:center;min-height:100%}
 
  <!-- écran 1 -->
  <section class="view" id="home" aria-label="Séance du jour">
-  <header class="top"><button class="lw" id="lw" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span class="hello">Salut <b id="hname">Hugo</b>, on y va&nbsp;?</span><button class="rb" id="setBtn" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></header>
+  <header class="top"><button class="lw" id="lw" aria-label="DuO"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span class="hello">Salut <b id="hname">Hugo</b>, on y va&nbsp;?</span><button class="rb" id="setBtn" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></header>
   <button class="pgbar" id="pgBar" aria-label="Mon programme"></button>
   <div class="types" id="types"></div>
   <div class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4.6 15a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg>Maintiens une séance pour la lancer</div>
@@ -598,7 +599,7 @@ body{display:grid;place-items:center;min-height:100%}
 
  <!-- séance -->
  <section class="view off" id="run" aria-label="Séance en cours">
-  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><span class="rr"><button class="rb" id="setBtn2" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="rb" id="finBtn">Fin</button></span></header>
+  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="DuO"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><span class="rr"><button class="rb" id="setBtn2" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="rb" id="finBtn">Fin</button></span></header>
   <div class="panes"><div class="pane" id="pList"></div><div class="pane" id="pEx"></div><div class="pane sum" id="pSum"></div></div>
  </section>
 
@@ -690,7 +691,7 @@ const SIGS={me:sigOf('me'),bro:sigOf('bro')};
 
 
 const $=s=>document.querySelector(s);
-const f=n=>String(Math.round(n*10)/10).replace('.',',');
+const f=n=>String(Math.round(n*100)/100).replace('.',','); /* 3,75 kg reste 3,75 (plaques de 1,25) */
 const rd=(x,inc)=>Math.round(x/inc)*inc;
 const e1=(w,r)=>w*(1+r/30);
 const bwW=w=>w==='me'?ME.bw:BRO.bw;
@@ -704,7 +705,7 @@ let COL=(()=>{try{return localStorage.getItem('duo-col')||'#c8f04a'}catch(e){ret
 for(const t in TYPES)TYPES[t].col=COL;
 const VIEW=['pecs','dos','jambes'];
 
-let S={type:'pecs',running:false,t0:0,log:{},page:0,who:localStorage.getItem('duo-who')==='bro'?'bro':'me'};
+let S={type:'pecs',running:false,t0:0,log:{},page:0,who:'me'};/* une séance se note toujours sur ton compte */
 /* log[k][i] = {w,r,done} */
 
 function recov(t,who){return Math.min(100,Math.round(TYPES[t].h[who]/72*100/TYPES[t].vol))}
@@ -723,13 +724,15 @@ function rank(ex,who,extra){const bw=bwW(who),hs=ex.demo&&ex.demo[who]?[]:ex[who
   if(!ex.std){const fr=hs[0],b0=fr?e1x(ex,fr[0],Math.max(...fr[1]),who):0;return{perso:true,pct:b0?Math.round((best/b0-1)*100):0,best,i:-1}}
   const ratio=best/bw;let i=0;while(i<6&&ratio>=ex.std[i+1])i++;const nxt=i<6?ex.std[i+1]*bw:null,cur=ex.std[i]*bw;
   return{i,best,nxt,pct:nxt?Math.max(5,Math.min(100,(best-cur)/(nxt-cur)*100)):100}}
-function tierOf(r){return r.perso?['Perso','#7d7f7a']:TIERS[r.i]}
+function tierOf(r){return !r.best?['À tester','#7d7f7a']:r.perso?['Sans palier','#7d7f7a']:TIERS[r.i]}
 function L(k,w=S.who){S.log[w]??={};S.log[w][k]??=[];return S.log[w][k]}
 const NM=w=>w==='me'?ME.name:BRO.name;const NAME=w=>w===S.who?'Toi':NM(w);const OTH=w=>w==='me'?'bro':'me';
 function setOf(k,i,w=S.who){const ex=EX[S.type][k],e=estimate(ex,w);return L(k,w)[i]||{w:e.w,r:e.t,done:false,est:true}}
 function bestLogged(k,w=S.who){const ex=EX[S.type][k];return L(k,w).filter(x=>x&&x.done).reduce((m,x)=>Math.max(m,e1x(ex,x.w,x.r,w)),0)}
 function curRow(k){const ex=EX[S.type][k];for(let i=0;i<ex.s;i++)if(!setOf(k,i).done)return i;return -1}
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
+function toast(t,act){const el=$('#toast');el.textContent=t;el.onclick=null;el.classList.toggle('act',!!act);
+ if(act){const u=document.createElement('u');u.textContent=act[0];el.appendChild(u);el.onclick=()=>{el.classList.remove('on','act');clearTimeout(el._t);act[1]()}}
+ el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on','act'),act?4500:1800)}
 function accent(){document.documentElement.style.setProperty('--a',TYPES[S.type].col)}
 
 /* ---------- programme ---------- */
@@ -772,13 +775,13 @@ function buildHome(){
   const GAG={pecs:'../img/2fc256d75d24.png',dos:'../img/2fc256d75d24.png',jambes:'../img/2fc256d75d24.png'};
   $('#types').innerHTML=ord.map(t=>{const info=`<div><div class="k"><span>${EX[t].length} exercices</span>${t===rec?'<b><i></i>Au programme</b>':''}</div>
     <h2>${TNAME(t)}</h2>
-    <div class="m">${[S.who,OTH(S.who)].map(w=>`<span class="rbar2"><em>${NAME(w)}</em><i><b style="width:${recov(t,w)}%"></b></i>${recov(t,w)} %</span>`).join('')}</div></div>`;
+    <div class="m">${[S.who,OTH(S.who)].map(w=>`<span class="rbar2"><em>${NAME(w)}</em><i><b style="width:${recov(t,w)}%"></b></i>${recov(t,w)} % récup</span>`).join('')}</div></div>`;
     return `<button class="typ ${t===rec?'rec':''} ${TYPES[t].name.split(' / ').length>2?'long':''}" data-t="${t}" style="--sc:${TYPES[t].col}" aria-label="Maintenir pour lancer ${TYPES[t].name}">${info}
     <div class="art"><div class="blob"></div><div class="ry"></div><div class="mkb" style="--m:url(${IMG[TPOSE[t]]})"></div><div class="gg" style="--g:url(${GAG[t]})"></div></div></button>`}).join('');
   if(0)$('#types').innerHTML=ord.map(t=>`<button class="typ ${t===rec?'rec':''}" data-t="${t}" style="--sc:${TYPES[t].col}" aria-label="Maintenir pour lancer ${TYPES[t].name}">
     <div><div class="k"><span>${EX[t].length} exercices</span>${t===rec?'<b><i></i>Recommandée</b>':''}</div>
     <h2>${TYPES[t].name.replace(' / ','<br>/&#8239;')}</h2>
-    <div class="m">${[S.who,OTH(S.who)].map(w=>`<span class="rbar2"><em>${NAME(w)}</em><i><b style="width:${recov(t,w)}%"></b></i>${recov(t,w)} %</span>`).join('')}</div></div>
+    <div class="m">${[S.who,OTH(S.who)].map(w=>`<span class="rbar2"><em>${NAME(w)}</em><i><b style="width:${recov(t,w)}%"></b></i>${recov(t,w)} % récup</span>`).join('')}</div></div>
     <div class="art"><div class="blob"></div><div class="ry"></div><div class="mkb" style="--m:url(${IMG[TPOSE[t]]})"></div>${t===rec?'<i class="st1"></i>':''}</div><span class="hb"><b></b></span></button>`).join('');
   document.querySelectorAll('.typ').forEach(el=>{
     el.addEventListener('pointerdown',e=>startHold(e,el));
@@ -824,13 +827,13 @@ function showPane(id){
 }
 function listPane(){const W=S.who,O=OTH(W);const list=EX[S.type];const done=list.filter((_,k)=>curRow(k)<0).length;
   const tm=list.reduce((a,ex)=>a+ex.s,0),dm=list.reduce((a,ex,k)=>a+L(k,W).filter(x=>x&&x.done).length,0),db2=list.reduce((a,ex,k)=>a+L(k,O).filter(x=>x&&x.done).length,0),tmO=list.reduce((a,ex)=>a+ex.P[O].s,0);
-  const rk=list.map(ex=>({ex,r:rank(ex,W)})).filter(x=>!x.r.perso),sc=x=>x.r.i+x.r.pct/100;
-  const gi=Math.min(TIERS.length-1,Math.floor(rk.reduce((a,x)=>a+sc(x),0)/rk.length)),[gn,gc]=TIERS[gi];
-  const hi=rk.reduce((a,x)=>sc(x)>sc(a)?x:a),lo=rk.reduce((a,x)=>sc(x)<sc(a)?x:a);
-  return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>niveau séance</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TNAME(S.type)}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span><span>${NM(O)}<i><b style="width:${db2/tmO*100}%"></b></i></span></div>${hi!==lo?`<div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div>`:''}</div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
+  const rk=list.map((ex,k)=>({ex,r:rank(ex,W,bestLogged(k))})).filter(x=>!x.r.perso),sc=x=>x.r.i+x.r.pct/100;
+  const plc=(HIST.me||[]).length<3,gi=rk.length?Math.min(TIERS.length-1,Math.floor(rk.reduce((a,x)=>a+sc(x),0)/rk.length)):0,[gn,gc]=plc?['Placement','#7d7f7a']:TIERS[gi];
+  const hi=rk.length?rk.reduce((a,x)=>sc(x)>sc(a)?x:a):null,lo=rk.length?rk.reduce((a,x)=>sc(x)<sc(a)?x:a):null;
+  return`<div class="lhero flat"><div class="rays2"></div><div class="gbdg" style="--rc:${gc}">${hexa(gc,20,22)}<span>${gn}</span><small>${plc?`séance ${Math.min(3,(HIST.me||[]).length+1)}/3`:'niveau séance'}</small></div><div style="position:relative"><div class="t">${done}/${list.length} exercices faits</div><h2>${TNAME(S.type)}</h2><div class="pr"><span>Toi<i><b style="width:${dm/tm*100}%"></b></i></span></div>${hi!==lo&&!plc?`<div class="pf"><span>Point fort <b>${hi.ex.n}</b></span><span>À bosser <b>${lo.ex.n}</b></span></div>`:''}</div><div class="mkb" style="--m:url(${IMG[TPOSE[S.type]]});position:relative"></div></div>
   <div class="lh"><h2>Exercices</h2><span>${done}/${list.length} faits</span></div>
   <div class="xl">${list.map((ex,k)=>{const dn=L(k,W).filter(x=>x&&x.done).length,db=L(k,O).filter(x=>x&&x.done).length,all=dn===ex.s,es=estimate(ex,W);
-   const[xn,xc]=tierOf(rank(ex,W));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${all?'<b class="st8">Fait</b>':dn?`<b class="st8">${dn}/${ex.s}</b>`:''}${dn||db?`Toi ${dn}/${ex.s} · ${NM(O)} ${db}/${ex.P[O].s}`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm${exIco(ex.n)?' ico':''}" style="--m:url(${exIco(ex.n)||IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
+   const[xn,xc]=tierOf(rank(ex,W,bestLogged(k)));return`<button class="xi ${all?'dn':dn?'go':''}" data-x="${k}"><span class="xr" style="--rc:${xc}">${hexa(xc,26,29)}<small>${xn}</small>${all?`<b class="okb">${OK}</b>`:''}</span><span><h3>${ex.n}</h3><p>${all?'<b class="st8">Fait</b>':dn?`<b class="st8">${dn}/${ex.s}</b>`:''}${dn?`${dn}/${ex.s} séries faites`:`${ex.s} séries · ${ex.m}`}</p></span><i class="xm${exIco(ex.n)?' ico':''}" style="--m:url(${exIco(ex.n)||IMG[XPOSE[k%2]]})" aria-hidden="true"></i>${CHEV}</button>`}).join('')}</div>
   ${PG[W].tips.fin?`<div class="fin">${PG[W].tips.fin}</div>`:''}<div class="lf">Dans l’ordre conseillé, ou selon les machines libres</div>`}
 function bindList(){document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>openEx(+b.dataset.x))}
 function openEx(k){S.ex=k;$('#pEx').innerHTML=exPage(k);bindPages();showPane('pEx')}
@@ -846,15 +849,18 @@ function exPage(k){
      <button class="cell ${v.est?'':'v'}" data-c="${k},${i},0" aria-label="Charge série ${i+1}"><span class="n">${f(v.w)}</span></button>
      <button class="cell ${v.est?'':'v'}" data-c="${k},${i},1" aria-label="Reps série ${i+1}"><span class="n">${v.r}</span></button>
      <button class="ck" data-ok="${k},${i}" aria-label="Valider la série ${i+1}">${OK}</button></div>`}).join('');
-  return`<div class="exh flat-card" style="--rc:${tc}" data-who="${W}"><div class="scene"><div class="ry"></div><svg viewBox="0 0 400 46" preserveAspectRatio="none"><path d="M-5 30C60 10 130 12 200 26S330 40 405 18V60H-5Z"/></svg>${exIco(ex.n)?`<div class="gag ico" style="--ic:url(${exIco(ex.n)})" aria-hidden="true"></div>`:'<div class="gag" aria-hidden="true"></div>'}<span class="who-tag">${NM(W).toUpperCase()}</span><div class="bdg">${hexa(tc)}<span>${tn}</span></div></div><div><h2>${ex.n}</h2><p>${ex.m} · <span style="white-space:nowrap">${ex.s} × ${ex.r[0]}–${ex.r[1]}</span></p><p class="rir">${RIRT(ex.P[W].rir)}</p></div></div>
+  return`<div class="exh flat-card" style="--rc:${tc}" data-who="${W}"><div class="scene"><div class="ry"></div><svg viewBox="0 0 400 46" preserveAspectRatio="none"><path d="M-5 30C60 10 130 12 200 26S330 40 405 18V60H-5Z"/></svg>${exIco(ex.n)?`<div class="gag ico" style="--ic:url(${exIco(ex.n)})" aria-hidden="true"></div>`:'<div class="gag" aria-hidden="true"></div>'}<span class="who-tag">${NM(W).toUpperCase()}</span><div class="bdg">${hexa(tc)}<span>${tn}</span></div></div><div><h2>${ex.n}</h2><p>${ex.m} · <span style="white-space:nowrap">${ex.s} séries de ${ex.r[0]} à ${ex.r[1]} reps</span></p><p class="rir">${RIRT(ex.P[W].rir)}</p></div></div>
    ${nx}
-   <div class="stats"><div class="st"><div class="l">Moyenne</div><b class="n">${dm?'—':f(rd(h.avgW,.5))+' kg'}</b><small>${dm?'1re fois':'× '+f(h.avgR)}</small></div><div class="st"><div class="l">Dernière</div><b class="n">${dm?'—':f(h.last[0])+' kg'}</b><small>${dm?'charge de départ':h.last[1].join('·')}</small></div><div class="st goal"><div class="l">Objectif</div><b class="n">${f(es.w)} × ${es.t}</b><small>${ex.s} séries</small></div></div>
+   <div class="stats"><div class="st"><div class="l">Moyenne</div><b class="n">${dm?'—':f(rd(h.avgW,.5))+' kg'}</b><small>${dm?'1re fois':'× '+f(h.avgR)}</small></div><div class="st"><div class="l">Dernière</div><b class="n">${dm?'—':f(h.last[0])+' kg'}</b><small>${dm?'charge de départ':h.last[1].join('·')}</small></div><div class="st goal"><div class="l">Objectif</div><b class="n">${f(es.w)} kg × ${es.t}</b><small>${ex.s} séries · reps</small></div></div>
    <div class="tbl"><div class="tr h"><span>Série</span><span>Kg</span><span>Reps</span><span>✓</span></div>${rows}</div>
    <div class="swh">Glisse vers la droite pour revenir à la liste</div>`;
 }
 function refreshPage(k){if(S.ex===k){$('#pEx').innerHTML=exPage(k);bindPages()}}
 function bindPages(){
-  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.ok.split(',').map(Number);const v=setOf(k,i);L(k)[i]={w:v.w,r:v.r,done:!v.done};if(!v.done&&navigator.vibrate)navigator.vibrate(12);refreshPage(k);if(!v.done&&curRow(k)>=0)proposeRest(k,i);afterDone(k)});
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.ok.split(',').map(Number);const v=setOf(k,i);L(k)[i]={w:v.w,r:v.r,done:!v.done};
+   /* annuler une série faite : un toucher par erreur se rattrape */
+   if(v.done)toast(`Série ${i+1} annulée`,['Rétablir',()=>{L(k)[i]={w:v.w,r:v.r,done:true};refreshPage(k);afterDone(k)}]);
+   if(!v.done&&navigator.vibrate)navigator.vibrate(12);refreshPage(k);if(!v.done&&curRow(k)>=0)proposeRest(k,i);afterDone(k)});
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[k,i,fl]=b.dataset.c.split(',').map(Number);openPad(k,i,fl)});
 }
 function afterDone(k){if(curRow(k)<0){const all=EX[S.type].every((_,j)=>curRow(j)<0);toast(all?'Séance complète':'Exercice terminé');setTimeout(()=>showPane(all?'pSum':'pList'),650)}}
@@ -863,7 +869,7 @@ function afterDone(k){if(curRow(k)<0){const all=EX[S.type].every((_,j)=>curRow(j
 let P=null,rec2=null,simT=0;
 function openPad(k,i,fl){const v=setOf(k,i);P={k,i,fl,buf:'',w:v.w,r:v.r};drawPad();$('#pad').className='pad on';$('#scrim').classList.add('on');mark()}
 function closePad(){$('#pad').classList.remove('on');$('#scrim').classList.remove('on');stopVoice();P=null;document.querySelectorAll('.cell.f').forEach(c=>c.classList.remove('f'))}
-$('#scrim').onclick=closePad;
+$('#scrim').onclick=()=>{closePad();$('#rprop').classList.remove('on');$('#csheet').classList.remove('on')};
 function mark(){document.querySelectorAll('.cell.f').forEach(c=>c.classList.remove('f'));if(P)$(`[data-c="${P.k},${P.i},${P.fl}"]`)?.classList.add('f')}
 function drawPad(){const ex=EX[S.type][P.k],kg=P.fl===0,cur=kg?P.w:P.r,shown=P.buf||f(cur);
   $('#pad').innerHTML=`<div class="grab"></div>
@@ -886,7 +892,10 @@ function drawPad(){const ex=EX[S.type][P.k],kg=P.fl===0,cur=kg?P.w:P.r,shown=P.b
     if(nxt>=0){openPad(k,nxt,0)}else{closePad();afterDone(k)}};
 }
 function commitBuf(){if(!P.buf)return;const v=parseFloat(P.buf.replace(',','.'));if(isNaN(v))return;if(P.fl===0)P.w=v;else P.r=Math.round(v);writeCell()}
-function writeCell(){const o=setOf(P.k,P.i);L(P.k)[P.i]={w:P.w,r:P.r,done:o.done};refreshPage(P.k);mark()}
+function writeCell(){const o=setOf(P.k,P.i),lg=L(P.k);lg[P.i]={w:P.w,r:P.r,done:o.done};
+ /* la charge et les reps tapées passent aux séries suivantes pas encore faites (sauf celles déjà changées à la main) */
+ const n=EX[S.type][P.k].P[S.who].s;for(let j=P.i+1;j<n;j++){const x=lg[j];if(x&&(x.done||!x.auto))continue;const e=setOf(P.k,j);lg[j]={w:P.fl===0?P.w:e.w,r:P.fl===0?e.r:P.r,done:false,auto:true}}
+ refreshPage(P.k);mark()}
 function fillMany(k,arr){const ex=EX[S.type][k];let n=0;for(const[w,r]of arr){const i=curRow(k);if(i<0)break;L(k)[i]={w,r,done:true};n++}return{k,n}}
 /* "60x8, 62,5 kg 7 reps, 60 8" → [[60,8],[62.5,7],[60,8]] ; "pareil" répète la précédente */
 const WORDS={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,'soixante-dix':70,'quatre-vingt':80,'quatre-vingts':80,'quatre-vingt-dix':90,cent:100};
@@ -914,13 +923,13 @@ function voiceMode(){const pad=$('#pad');pad.classList.add('voice');pad._said=''
 /* ---------- résumé ---------- */
 function sumPage(){
   const list=EX[S.type];let vol=0,dn=0,tot=0,ups=0;const s=runSec();
-  const rows=list.map((ex,k)=>{tot+=ex.s;const lg=L(k).filter(x=>x&&x.done);dn+=lg.length;lg.forEach(x=>vol+=x.w*x.r);const b0=rank(ex,S.who),b1=rank(ex,S.who,bestLogged(k));const dm=ex.demo&&ex.demo[S.who],up=!dm&&!b0.perso&&b1.i>b0.i;if(up)ups++;return{ex,b1,up,pr:!dm&&b1.best>b0.best}});
+  const rows=list.map((ex,k)=>{tot+=ex.s;const lg=L(k).filter(x=>x&&x.done);dn+=lg.length;if(!/assist/i.test(ex.n))lg.forEach(x=>vol+=x.w*x.r);const b0=rank(ex,S.who),b1=rank(ex,S.who,bestLogged(k));const dm=ex.demo&&ex.demo[S.who],up=!dm&&!b0.perso&&b1.i>b0.i;if(up)ups++;return{ex,b1,up,pr:!dm&&b1.best>b0.best}});
   const ranked=rows.filter(x=>!x.b1.perso),low=ranked.length?ranked.reduce((m,x)=>x.b1.i<m.b1.i?x:m):null;
   const meV=vol,broLog=list.reduce((a,ex,k)=>a+L(k,OTH(S.who)).filter(x=>x&&x.done).reduce((m,x)=>m+x.w*x.r,0),0),broV=broLog||list.reduce((a,ex)=>{if(ex.demo&&ex.demo[OTH(S.who)])return a;const l=ex[OTH(S.who)][ex[OTH(S.who)].length-1];return a+l[0]*l[1].reduce((x,y)=>x+y,0)},0);
   return`<div class="hd"><div class="lab">${TYPES[S.type].name}</div><h2>${dn?'Séance terminée':'Résumé de la séance'}</h2><div class="mk" style="--m:url(${IMG[ups?'trophee':'joie']})"></div></div>
    <div class="stats"><div class="st"><div class="l">Durée</div><b class="n">${Math.max(0,Math.round(s/60))} min</b></div><div class="st"><div class="l">Volume</div><b class="n">${(vol/1000).toFixed(1).replace('.',',')} t</b></div><div class="st"><div class="l">Séries</div><b class="n">${dn}/${tot}</b></div></div>
-   <div class="bl">${rows.map(x=>{const[tn,tc]=tierOf(x.b1);return`<div>${hexa(tc,18,20)}<span>${x.ex.n}</span>${x.up?`<em class="up">${tn} ↑</em>`:x===low?`<em class="lo">${tn} · point faible</em>`:x.pr?`<em class="up">Record · ${tn}</em>`:`<em style="color:${x.b1.perso?'var(--mu)':tc}">${tn}</em>`}</div>`}).join('')}</div>
-   <div class="cmp"><span>Toi <b class="n">${(meV/1000).toFixed(1).replace('.',',')} t</b></span><span>${NM(OTH(S.who))}${broLog?' aujourd’hui':', dernière fois'} <b class="n">${(broV/1000).toFixed(1).replace('.',',')} t</b></span></div>
+   <div class="bl">${rows.map(x=>{const[tn,tc]=tierOf(x.b1);return`<div>${hexa(tc,18,20)}<span>${x.ex.n}</span>${x.up?`<em class="up">${tn} ↑</em>`:x===low&&(HIST.me||[]).length>=3?`<em class="lo">${tn} · point faible</em>`:x.pr?`<em class="up">Record · ${tn}</em>`:`<em style="color:${x.b1.perso?'var(--mu)':tc}">${tn}</em>`}</div>`}).join('')}</div>
+   <div class="cmp"><span>Toi <b class="n">${(meV/1000).toFixed(1).replace('.',',')} t</b></span><span>${broV?`${NM(OTH(S.who))}${broLog?' aujourd’hui':', dernière fois'} <b class="n">${(broV/1000).toFixed(1).replace('.',',')} t</b>`:`${NM(OTH(S.who))} ne l’a pas encore faite`}</span></div>
    ${dn<tot?`<button class="btn gh" id="asis">Valider les ${tot-dn} séries restantes comme prévu</button>`:''}
    <button class="btn" id="closeRun" style="margin-top:auto">Fermer la séance</button>`;
 }
@@ -933,11 +942,13 @@ $('#finBtn').onclick=()=>{if($('#pSum').classList.contains('on'))endRun();else s
 /* archive la séance terminée dans duo-hist (lu par Data : rank, records, compteurs) */
 function archiveRun(){try{const H=JSON.parse(localStorage.getItem('duo-hist')||'null')||{me:[],bro:[]},d=new Date(),dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,dur=Math.min(3*3600,runSec());
  for(const w of ['me','bro']){const lg=S.log[w];if(!lg)continue;const ex={};EX[S.type].forEach((e,k)=>{const sets=(lg[k]||[]).filter(x=>x&&x.done).map(x=>[x.w,x.r]);if(sets.length)ex[e.n]=sets});
-  if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex})}
+  if(!Object.keys(ex).length)continue;H[w]=(H[w]||[]).filter(x=>!(x.d===dk&&x.t===S.type));H[w].push({d:dk,t:S.type,dur,ex,at:Date.now()})}
  localStorage.setItem('duo-hist',JSON.stringify(H))}catch(e){}}
 function endRun(){archiveRun();clearInterval(tick);tick=0;S.running=false;S.log={};S.t0=0;
  /* séance finie : on efface tout de suite sa trace, sinon elle repart au prochain rechargement (retour du Timer, réouverture de l'app) */
- try{localStorage.removeItem('duo-run');localStorage.removeItem('duo-live')}catch(e){}liveLast=null;$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00'}
+ try{localStorage.removeItem('duo-run');localStorage.removeItem('duo-live')}catch(e){}liveLast=null;$('#run').classList.add('off');$('#home').classList.remove('off');$('#chrono').textContent='0:00';
+ /* la prochaine séance change : Séances, Accueil et Data se remettent à jour tout de suite */
+ try{parent.duoWarm&&(parent.duoWarm('accueil'),parent.duoWarm('data'))}catch(e){}setTimeout(()=>location.reload(),300)}
 
 buildHome();
 function chipsHTML(){return COLORS.map(([n,h])=>`<button class="chip" data-col="${h}" style="--c:${h}" aria-label="${n}" aria-pressed="${h===COL}"><span>${n}</span></button>`).join('')}
@@ -953,12 +964,13 @@ drawChips();setColor(COL);
 document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{$('#app').classList.remove('bg-vert','bg-salle','bg-none');if(b.dataset.bg)$('#app').classList.add(b.dataset.bg);document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
 /* ---------- duo : bascule par le logo ---------- */
-function updWho(){document.querySelectorAll('.lw').forEach(l=>{l.classList.toggle('bro',S.who==='bro');l.setAttribute('aria-label',`Passer sur l’app de ${NM(OTH(S.who))}`)});$('#hname').textContent=NM(S.who)}
+function updWho(){document.querySelectorAll('.lw').forEach(l=>{l.classList.toggle('bro',S.who==='bro');l.setAttribute('aria-label','DuO')});$('#hname').textContent=NM(S.who)}
 function swapWho(){S.who=OTH(S.who);try{localStorage.setItem('duo-who',S.who)}catch(e){}if(navigator.vibrate)navigator.vibrate(15);updWho();
   document.querySelectorAll('.lw').forEach(l=>{l.classList.remove('hop');void l.offsetWidth;l.classList.add('hop')});
   if(!S.running){const ty=S.type;buildHome()}else if($('#pList').classList.contains('on'))showPane('pList');else if($('#pEx').classList.contains('on'))refreshPage(S.ex);else if($('#pSum').classList.contains('on'))refreshSum();
   toast(S.who==='me'?'Retour sur ton app':`Tu es sur l’app de ${BRO.name}`)}
-document.querySelectorAll('.lw').forEach(l=>l.onclick=swapWho);updWho();
+/* pas de bascule vers l'app de l'autre ici : on ne peut pas lancer ni noter une séance pour lui */
+document.querySelectorAll('.lw').forEach(l=>{l.onclick=()=>toast('Les séances se notent sur ton compte');l.setAttribute('aria-label','DuO')});$('#hname').textContent=NM('me');
 
 /* ---------- repos : proposé après ✓, lancé dans le Timer ---------- */
 const RDEF={'Développé couché':150,'Développé incliné':120,'Pec deck':90,'Extension triceps':90,'Dips assistés':120,'Développé couché haltères':150,'Hack squat':150,'Élévations latérales':75,'Mollets à la machine':75,'Crunch à la poulie':60,'Élévations frontales':75,'Élévations arrière':75,'Écarté poulie haute':90,'Écarté poulie basse':90};
@@ -978,7 +990,7 @@ document.querySelectorAll('.nav a')[2].addEventListener('click',e=>{e.preventDef
 (()=>{let r=null;try{r=JSON.parse(localStorage.getItem('duo-run')||'null');localStorage.removeItem('duo-run');if(!r)r=JSON.parse(localStorage.getItem('duo-live')||'null')}catch(e){}if(!r||!EX[r.type])return;
   /* séance oubliée (plus de 6 h) : on ne la relance pas, sinon le chrono repart d'il y a des heures */
   if(!r.t0||Date.now()-r.t0>3*3600e3){try{localStorage.removeItem('duo-live')}catch(e){}return}
-  Object.assign(S,{type:r.type,t0:r.t0,log:r.log||{},who:r.who||S.who,running:true,ex:-1});accent();updWho();
+  Object.assign(S,{type:r.type,t0:r.t0,log:r.log||{},who:'me',running:true,ex:-1});accent();updWho();
   $('#home').classList.add('off');$('#run').classList.remove('off');
   if(r.ex>=0)openEx(r.ex);else showPane('pList');
   runTick()})();
@@ -993,7 +1005,7 @@ let liveLast=null;
 function pushLive(){try{const v=liveSnap(),j=v?JSON.stringify(v):'';if(j===liveLast)return;liveLast=j;if(v)localStorage.setItem('duo-live',j);else localStorage.removeItem('duo-live')}catch(e){}}
 setInterval(pushLive,1000);
 /* séance recommandée, affichée sur l'Accueil */
-try{localStorage.setItem('duo-rec',JSON.stringify({type:rec,name:TYPES[rec].name,n:EX[rec].length,d:new Date().toDateString()}))}catch(e){}
+try{const td=new Date(),tk=`${td.getFullYear()}-${String(td.getMonth()+1).padStart(2,'0')}-${String(td.getDate()).padStart(2,'0')}`;localStorage.setItem('duo-rec',JSON.stringify({type:rec,name:TYPES[rec].name,n:EX[rec].length,d:td.toDateString(),done:(HIST.me||[]).some(x=>x.d===tk)}))}catch(e){}
 /* un « Lancer » envoyé depuis l'Accueil avant que cette page ait fini de charger */
 try{const c=JSON.parse(localStorage.getItem('duo-cmd')||'null');if(c&&c.op==='start'&&Date.now()-c.t<15000&&!S.running&&EX[c.type]){S.type=c.type;accent();startRun();pushLive()}
  if(c&&c.op==='open'&&Date.now()-c.t<15000&&S.running&&c.type===S.type&&EX[S.type][c.k])openEx(c.k)}catch(e){}

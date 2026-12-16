@@ -377,6 +377,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
 <script src="../duo-science.js"></script>
+<script src="../duo-faceid.js"></script>
 <script src="../duo-duel.js"></script>
 <script src="../duo-app.js" defer></script>
 </head>
@@ -538,7 +539,7 @@ function render(){load();RG=0;
  const m=ME(),dm=dietMe(),now=new Date(),dstr=now.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
  const placed=m&&m.placed,rr=m?m.rr:0,nm=m?m.nextMax:0,ng=m?(m.nextGoal??Math.round(nm*15/35)):0;
  const rankHTML=!m?`<section class="rank"><h1 style="font-size:28px">Rank</h1><div class="pts">Ouvre Data une fois pour le calculer</div></section>`
-  :!placed?`<section class="rank">${badge(150,0,'#5a5b5f','')}<h1 style="font-size:32px">Placement</h1><div class="pts" style="justify-content:center">${m.k||0} / 3 séances · ton rank de départ sort à la 3e</div></section>`
+  :!placed?`<section class="rank">${badge(150,0,'#5a5b5f','')}<h1 style="font-size:32px">Placement</h1><div class="pts" style="justify-content:center">${m.k||0} / 3 séances · ${mine()?'ton':'son'} rank de départ sort à la 3e</div></section>`
   :`<section class="rank" aria-label="Rank">
    ${badge(160,m.div,m.c,'../'+m.img)}
    <h1>${m.n} ${m.div}</h1>
@@ -556,12 +557,12 @@ function render(){load();RG=0;
  ${rankHTML}
 
  ${mine()?'':'<div class="ro"><span>Tu regardes l\'accueil de '+N_BRO+'</span><button id="roBack">Revenir</button></div>'}
- <div class="h2"><b>Duel avec ${N_BRO}</b><span>un seul à la fois</span></div>
+ <div class="h2"><b>Duel avec ${mine()?N_BRO:'toi'}</b><span>un seul à la fois</span></div>
  <section class="card duel" id="duel">${duelC()}</section>
 
  <div class="h2"><b>Aujourd'hui</b><span>touche pour remplir</span></div>
  <div class="tiles">
-  ${LIVE||!mine()?'':`<button class="tile w2" id="launch"><div class="go2"><small>Séance du jour · recommandée</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
+  ${LIVE||!mine()?'':`<button class="tile w2" id="launch"><div class="go2"><small>${rec&&rec.done?'Séance faite aujourd’hui · la prochaine':'Séance du jour · recommandée'}</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
   <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Calories</span>${mine()?`<span class="plus">${ico('plus')}</span>`:''}
    <span class="rg">${ring([[kT?kc/kT:0,'var(--a)',1]],{w:10})}<div><b class="n">${kT?fmt(Math.max(0,kT-kc)):'—'}</b><small>kcal rest.</small></div></span><span class="s">${kT?`${fmt(kc)} / ${fmt(kT)}`:'ouvre Diet'}</span></button>
   <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Protéines</span>
@@ -603,7 +604,7 @@ function sheetSet(){openSheet(`<div class="sh"><b>Paramètres</b><button class="
  <div class="sg">Couleur de l'app</div><div class="grp"><div class="chips" id="chips">${COLORS.map((c,i)=>`<button style="--c:${c}" data-col="${c}" aria-label="Couleur ${i+1}" aria-pressed="${c===COL}"></button>`).join('')}</div></div>
  <div class="sg">Objectifs</div><div class="grp"><div class="li" id="bilan" role="button"><span>Bilan physique<br><small style="color:var(--mu)">${bilanTxt()}</small></span><small style="color:var(--a)">${bilanDone()?'Modifier ›':'À faire ›'}</small></div><div class="li" data-goto="diet" role="button"><span>Calories, protéines, poids cible</span><small>dans Diet ›</small></div><div class="li" data-goto="timer" role="button"><span>Repos et minuteur</span><small>dans Timer ›</small></div></div>
  <div class="sg">Duo</div><div class="grp">${syncRow()}<div class="li" id="duels" role="button"><span>Duels et points</span><small>voir ›</small></div></div>
- <div class="sg">Compte</div><div class="grp"><div class="li" id="reset" role="button"><span>Réinitialiser mon compte<br><small style="color:var(--mu)">tout effacer pour repartir de zéro</small></span><small style="color:#ff6b6b">›</small></div></div>
+ <div class="sg">Compte</div><div class="grp">${window.duoFaceId&&localStorage.getItem('duo-me')?`<div class="li" id="fid" role="button"><span>Face ID<br><small style="color:var(--mu)">${duoFaceId.enabled()?'l’app s’ouvre en te regardant':'désactivé · le code sert à ouvrir l’app'}</small></span><small style="color:var(--a)">${duoFaceId.enabled()?'Désactiver':'Activer ›'}</small></div>`:''}<div class="li" id="reset" role="button"><span>Réinitialiser mon compte<br><small style="color:var(--mu)">tout effacer pour repartir de zéro</small></span><small style="color:#ff6b6b">›</small></div></div>
  <button class="out" id="logout">Se déconnecter</button>`)}
 let RZ_DUELS=false;
 function sheetReset(){const ok=synced();openSheet(`<div class="sh"><b>Réinitialiser mon compte</b><button class="rb" id="close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -635,7 +636,8 @@ function pdClick(b){if(!PD)return false;const e=LIVE.list[PD.k],kg=PD.fl===0,st=
  if(b.dataset.pst!=null){const d=+b.dataset.pst;PD.buf='';if(kg)PD.w=Math.max(0,Math.round((PD.w+d*st)*100)/100);else PD.r=Math.max(0,PD.r+d);pdKeep();drawPd();render();return true}
  if(b.id==='pgo'){if(kg){PD.fl=1;PD.buf='';drawPd();return true}pdKeep();PD=null;closeSheet();$('#okset')?.click();return true}
  return false}
-QS.onclick=e=>{if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}if(e.target.closest('#reset')){sheetReset();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
+QS.onclick=e=>{if(e.target.closest('#fid')){const F=window.duoFaceId;if(F.enabled()){F.disable();toast('Face ID désactivé');sheetSet()}else F.enable().then(()=>{toast('Face ID activé');sheetSet()}).catch(err=>toast(err&&err.name==='NotAllowedError'?'Face ID pas activé':((err&&err.message)||'Face ID indisponible')));return}
+ if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}if(e.target.closest('#reset')){sheetReset();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
  if(b.dataset.goto){closeSheet();go(b.dataset.goto);return}
  if(b.id==='close'){closeSheet();return}
  if(b.dataset.meal){closeSheet();lsSet('duo-diet-go',{m:b.dataset.meal,t:Date.now()});go('diet');return}

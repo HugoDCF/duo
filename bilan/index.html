@@ -42,6 +42,8 @@ p.l{margin:0 0 18px;color:var(--mu);font-size:14px}
 .f input::placeholder{color:#3d3e3b}
 .f em{font-style:normal;color:var(--mu);font-weight:700;font-size:14px}
 .f.bad{border-color:#ff6b6b}
+.seg.bad button{border-color:#ff6b6b}
+.go.dim{opacity:.45;box-shadow:none}
 .hint{margin:10px 4px 0;color:var(--mu);font-size:12.5px}
 .live{margin-top:14px;background:var(--c1);border-radius:18px;padding:12px 14px;font-size:13.5px;color:var(--w2);display:flex;gap:10px;align-items:center}
 .live b{color:var(--a);font-size:20px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
@@ -121,7 +123,7 @@ p.l{margin:0 0 18px;color:var(--mu);font-size:14px}
    <span class="lab">Au quotidien, hors sport</span>
    <div class="seg wrap" id="neat"><button data-v="1.2">Surtout assis<small>bureau, cours</small></button><button data-v="1.3">Un peu debout<small>je marche un peu</small></button><button data-v="1.42">Souvent debout<small>je bouge beaucoup</small></button><button data-v="1.55">Physique<small>métier manuel</small></button></div>
    <span class="lab">Tu fais de la muscu depuis</span>
-   <div class="seg wrap" id="exp"><button data-v="0">Je débute<small>novembre 2026</small></button><button data-v="1">Moins de 6 mois</button><button data-v="2">6 mois à 1 an</button><button data-v="3">1 à 3 ans</button><button data-v="4" style="grid-column:1/-1">Plus de 3 ans</button></div>
+   <div class="seg wrap" id="exp"><button data-v="0">Je débute<small>moins d’un mois</small></button><button data-v="1">Moins de 6 mois</button><button data-v="2">6 mois à 1 an</button><button data-v="3">1 à 3 ans</button><button data-v="4" style="grid-column:1/-1">Plus de 3 ans</button></div>
   </section>
   <!-- 4. résultat -->
   <section class="pg" data-p="3">
@@ -169,7 +171,7 @@ const S={neat:pr0.neat??(done?1.3:null),sex:pr0.sex||'h',goal:pr0.goal||'masse',
 const NUM=['age','cm','kg','taille','cou','poignet','cheville','bras','poitrine','epaules','cuisse','mollet','target'];
 const init={age:pr0.age,cm:pr0.cm,kg:lastKg||pr0.kg,target:pr0.target,taille:mLast.taille,cou:mLast.cou,bras:mLast.bras,poitrine:mLast.poitrine,epaules:mLast.epaules,cuisse:mLast.cuisse,mollet:mLast.mollet,poignet:mLast.poignet,cheville:mLast.cheville};
 /* première fois : les anciennes valeurs d'exemple sont seulement des indications ; une vraie pesée ou mensuration est reprise telle quelle */
-NUM.forEach(id=>{const v=init[id];if(v==null||v==='')return;const real=done||(id==='kg'&&lastKg)||(mLast[id]!=null);$('#'+id)[real?'value':'placeholder']=String(v).replace('.',',')});
+NUM.forEach(id=>{const v=init[id];if(v==null||v==='')return;const real=done||(id==='kg'&&lastKg)||(mLast[id]!=null);$('#'+id)[real?'value':'placeholder']=(real?'':'ex. ')+String(v).replace('.',',')});
 const num=id=>{const v=parseFloat(($('#'+id).value||'').replace(',','.'));return isFinite(v)?v:null};
 const LIM={age:[12,90],cm:[130,230],kg:[35,250],target:[35,250],taille:[50,180],cou:[25,60],bras:[18,60],poitrine:[60,170],epaules:[70,180],cuisse:[30,95],mollet:[20,60],poignet:[12,25],cheville:[15,32]};
 const ok=id=>{const v=num(id),[a,b]=LIM[id];return v!=null&&v>=a&&v<=b};
@@ -192,7 +194,7 @@ function need(){if(pg===0)return['age','cm','kg'].filter(id=>!ok(id));if(pg===1)
  if(pg===2){const b=[];if($('#target').value&&!ok('target'))b.push('target');return b}return[]}
 function upd(){$('#err').textContent='';$$('.f').forEach(f=>f.classList.remove('bad'));
  const go=$('#go');go.textContent=pg===N-1?(done?'Enregistrer':'C’est parti'):pg===1&&!['taille','cou','bras','poitrine','epaules','cuisse','mollet','poignet','cheville'].some(id=>$('#'+id).value)?'Passer':'Continuer';
- go.disabled=(pg===0&&need().length>0)||(pg===2&&(S.exp==null||S.neat==null));bfLive()}
+ go.classList.toggle('dim',(pg===0&&need().length>0)||(pg===2&&(S.exp==null||S.neat==null)));go.disabled=false;bfLive()}
 function show(n){pg=n;$$('.pg').forEach(p=>p.classList.toggle('on',+p.dataset.p===n));$$('#steps i').forEach((i,k)=>i.classList.toggle('on',k<=n));$('#back').hidden=n===0;$('#sc').scrollTop=0;if(n===2)suggest();if(n===3)result();upd()}
 NUM.forEach(id=>{const i=$('#'+id);i.oninput=()=>{i.value=i.value.replace(/[^\d.,]/g,'');if(id==='kg')suggest();upd()};i.onkeydown=e=>{if(e.key==='Enter'){i.blur();if(!$('#go').disabled)$('#go').click()}}});
 
@@ -221,7 +223,7 @@ function save(){const d=data(),since=d.exp?iso(new Date(new Date().setMonth(new 
  D.prof.bro=D.prof.bro||{...other,name:BRO};
  lsSet('duo-diet-v3',D);
  /* pesée du jour (référence à jeun le matin, sinon après repas : Data corrige l'écart) */
- const Pp=ls('duo-poids')||{me:[],bro:[]},hh=new Date().getHours(),tag=hh>=4&&hh<11?'jeun':hh>=18||hh<4?'soir':'repas';Pp.me=Pp.me||[];Pp.bro=Pp.bro||[];
+ const Pp=ls('duo-poids')||{me:[],bro:[]},tag='jeun'; /* le poids déclaré au bilan est ton poids de référence, pas une pesée après repas */Pp.me=Pp.me||[];Pp.bro=Pp.bro||[];
  const same=Pp.me.find(x=>x[0]===TK&&(x[2]||'jeun')===tag);
  if(same)same[1]=d.kg;else if(!(lastKg&&Math.abs(lastKg-d.kg)<.05&&pw[pw.length-1][0]===TK))Pp.me.push([TK,d.kg,tag]);
  lsSet('duo-poids',Pp);
@@ -230,7 +232,8 @@ function save(){const d=data(),since=d.exp?iso(new Date(new Date().setMonth(new 
  ['cou','epaules','poitrine','bras','taille','cuisse','mollet','poignet','cheville'].forEach(k=>{if(ok(k))m[k]=num(k)});
  if(Object.keys(m).length){const t=Mm.me.find(x=>x.d===TK)||{...mLast,d:TK};Mm.me=Mm.me.filter(x=>x.d!==TK).concat([{...t,...m,d:TK}]);lsSet('duo-mens',Mm)}}
 
-$('#go').onclick=async()=>{const bad=need();if(bad.length){bad.forEach(id=>$('#'+id).closest('.f').classList.add('bad'));$('#err').textContent='Vérifie les valeurs en rouge';return}
+$('#go').onclick=async()=>{const bad=need();if(bad.length){bad.forEach(id=>$('#'+id).closest('.f').classList.add('bad'));const NM={age:'ton âge',cm:'ta taille',kg:'ton poids'};$('#err').textContent=pg===0&&bad.every(id=>!$('#'+id).value)?'Remplis '+bad.map(id=>NM[id]||id).join(', '):'Vérifie les valeurs en rouge';$('#'+bad[0]).focus();return}
+ if(pg===2&&(S.neat==null||S.exp==null)){const id=S.neat==null?'neat':'exp';$('#err').textContent=S.neat==null?'Choisis ton activité au quotidien':'Dis depuis quand tu fais de la muscu';$('#'+id).scrollIntoView({behavior:'smooth',block:'center'});$('#'+id).classList.add('bad');setTimeout(()=>$('#'+id).classList.remove('bad'),1500);return}
  if(pg<N-1){show(pg+1);return}
  $('#go').disabled=true;$('#go').textContent='Enregistrement…';save();try{navigator.vibrate&&navigator.vibrate([20,40,60])}catch(e){}
  /* envoi tout de suite à l'autre téléphone (sinon au prochain démarrage) */

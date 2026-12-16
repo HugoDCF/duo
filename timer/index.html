@@ -273,6 +273,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .flood>*{position:relative}
 .flood.on{clip-path:circle(150% at 50% 92%)}
 .flood.out{opacity:0}
+.flood:not(.on){transition:none} /* se referme d’un coup, sans bulle qui rétrécit sur la barre du bas */
 .flood .mk{width:140px;aspect-ratio:1.4;background:var(--ink);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .flood h2{margin:0;font-size:40px;font-weight:800;letter-spacing:-.045em;line-height:1}
 .flood p{margin:0;font-size:14px;font-weight:600;opacity:.65}
@@ -394,19 +395,25 @@ const PROG=[
  {n:'Extension triceps',rest:90,w:27.5,r:12,s:3},
  {n:'Dips assistés',rest:120,w:25,r:10,s:3}
 ];
+/* Séance en cours dans Séances : on reprend ses vrais exercices, charges et repos. Sans séance : pas d'exercice inventé. */
+const LIVE=(()=>{try{const v=JSON.parse(localStorage.getItem('duo-live')||'null');return v&&v.list&&v.list.length&&Date.now()-v.t0<3*3600e3?v:null}catch(e){return null}})();
+if(LIVE){PROG.length=0;LIVE.list.forEach(e=>{const nx=e.sets.find(x=>!x.done)||e.sets[e.sets.length-1]||{w:0,r:0};PROG.push({n:e.n,rest:e.rest||120,w:nx.w,r:nx.r,s:e.s})})}
+const IDLE=()=>!LIVE&&P.me.st==='idle'&&!P.me.hist.length&&who==='me';
 /* Données simulées : chacun son timer, son exercice, ses repos de la séance. */
 const P={
- me:{name:N_ME,short:'Toi',ini:N_ME[0],ex:0,set:1,st:'idle',t0:0,why:null,hist:[]},
- bro:{name:N_BRO,short:N_BRO,ini:N_BRO[0],ex:2,set:1,st:'idle',t0:0,why:null,hist:[]}
+ me:{name:N_ME,short:'Toi',ini:N_ME[0],ex:LIVE?Math.max(0,Math.min(PROG.length-1,LIVE.cur|0)):0,set:LIVE?((LIVE.list[LIVE.cur|0]||LIVE.list[0]).sets.findIndex(x=>!x.done)+1||1):1,st:'idle',t0:0,why:null,hist:[]},
+ bro:{name:N_BRO,short:N_BRO,ini:N_BRO[0],ex:Math.min(2,PROG.length-1),set:1,st:'idle',t0:0,why:null,hist:[]}
 };
 const saveRest=()=>{try{const m=JSON.parse(localStorage.getItem('duo-rest')||'{}');PROG.forEach(e=>m[e.n]=e.rest);localStorage.setItem('duo-rest',JSON.stringify(m))}catch(e){}};
 (()=>{try{const m=JSON.parse(localStorage.getItem('duo-rest')||'{}');PROG.forEach(e=>{if(m[e.n])e.rest=m[e.n]})}catch(e){}})();
 /* repos réglé depuis l'Accueil ou Séances : appliqué tout de suite */
+/* une séance démarre ou s'arrête pendant que le minuteur est au repos : on recharge pour prendre ses exercices */
+addEventListener('storage',e=>{if(e.key==='duo-live'&&!!e.newValue!==!!LIVE&&P.me.st==='idle'&&P.bro.st==='idle')location.reload()});
 addEventListener('storage',e=>{if(e.key!=='duo-rest'||!e.newValue)return;try{const m=JSON.parse(e.newValue);PROG.forEach(x=>{if(m[x.n])x.rest=m[x.n]})}catch(_){}});
 let PLACE=(()=>{try{return +localStorage.getItem('duo-place')||15}catch(e){return 15}})();
 let GRACE=(()=>{try{return +localStorage.getItem('duo-grace')||10}catch(e){return 10}})();
 let ARM=null;
-let who=localStorage.getItem('duo-who')==='bro'?'bro':'me',mode='rest',speed=1,vt=0,last=performance.now(),beeped={};
+let FROMS=false,who='me',mode='rest',speed=1,vt=0,last=performance.now(),beeped={};
 let CH={run:false,acc:0,t0:0,laps:[]};
 let GA={len:45,rest:30,ph:'hold',run:false,t0:0,acc:0,round:1,rounds:3,done:false,b:{}};
 
@@ -472,6 +479,8 @@ function endRest(k,elo){
  p.hist.push({ex:p.ex,s:p.set,real:Math.round(el),tg:ex.rest,why:p.why});
  p.st='idle';p.set++;if(p.set>ex.s){p.set=1;p.ex=(p.ex+1)%PROG.length}
  const over=el-ex.rest;
+ /* repos lancé depuis Séances : fini, on retourne à l'exercice */
+ if(k==='me'&&FROMS){FROMS=false;setTimeout(()=>{if(window.duoGo)duoGo('seances')},1400)}
  toast(over>5?`Repos ${fmt(el)} compté (+${fmt(over)})${p.why==='poids'?' · temps de chargement':p.why==='recup'?' · besoin de récup noté':''}`:`Repos ${fmt(el)} · série suivante : ${kg(im.w)} kg × ${im.r}${im.d?` (${im.d})`:''}`);
  render(true);
 }
@@ -495,8 +504,9 @@ function render(full){
  /* bandeau */
  const setTxt=resting?`Série ${p.set}/${ex.s} faite`:`Prochaine : série ${p.set}/${ex.s}`;
  const lst0=p.hist[p.hist.length-1],nx0=resting?{w:ex.w,r:ex.r,d:0}:(lst0&&lst0.ex===p.ex)?impact(p,lst0.real):{w:ex.w,r:ex.r,d:0};
- if(full)$('#ctx').innerHTML=`<div><div class="t">${p.short==='Toi'?'Ton repos':'Repos de '+p.name}</div><h2>${ex.n}</h2><p>${setTxt}</p></div><button class="fx" id="fxb" aria-label="Régler le temps de repos"><small>Repos ✎</small><b class="n">${fmt(ex.rest)}</b></button>`;
- if(full){$('#ldc').hidden=false;$('#ldc').innerHTML=`<span class="lb3">${resting?'Prochaine série prévue':'Prochaine charge'}</span><b class="n">${kg(nx0.w)}<small>kg</small> × ${nx0.r}</b>${nx0.d?`<em>${nx0.d} rep</em>`:''}`;}
+ const idle=IDLE();
+ if(full)$('#ctx').innerHTML=idle?`<div><div class="t">Pas de séance en cours</div><h2>Minuteur libre</h2><p>Lance une séance dans Séances : le repos se propose après chaque série.</p></div><button class="fx" id="fxb" aria-label="Régler le temps de repos"><small>Repos ✎</small><b class="n">${fmt(ex.rest)}</b></button>`:`<div><div class="t">${p.short==='Toi'?'Ton repos':'Repos de '+p.name}</div><h2>${ex.n}</h2><p>${setTxt}</p></div><button class="fx" id="fxb" aria-label="Régler le temps de repos"><small>Repos ✎</small><b class="n">${fmt(ex.rest)}</b></button>`;
+ if(full&&idle)$('#ldc').hidden=true;else if(full){$('#ldc').hidden=false;$('#ldc').innerHTML=`<span class="lb3">${resting?'Prochaine série prévue':'Prochaine charge'}</span><b class="n">${kg(nx0.w)}<small>kg</small> × ${nx0.r}</b>${nx0.d?`<em>${nx0.d} rep</em>`:''}`;}
  /* cadran */
  $('#cbig').classList.remove('nx');
  if(placing){
@@ -511,7 +521,7 @@ function render(full){
   $('#cbig').textContent=over?'+'+fmt(-rm):fmt(rm);
   $('#csub').innerHTML=over?`Repos réel <b>${fmt(el)}</b>`:`sur <b>${fmt(ex.rest)}</b>`;
  }else{
-  const ap=ARM?Math.min(1,(performance.now()-ARM)/900):0;setDial(ap,false,null);$('#dial').classList.toggle('arm',!!ARM);$('#clb').textContent=ARM?'Lancement':'Pas de repos';$('#cbig').textContent=fmt(ex.rest);$('#csub').innerHTML=ARM?'garde le doigt…':'Valide ta série dans Séances<br>ou maintiens l’écran';
+  const ap=ARM?Math.min(1,(performance.now()-ARM)/900):0;setDial(ap,false,null);$('#dial').classList.toggle('arm',!!ARM);$('#clb').textContent=ARM?'Lancement':'Pas de repos';$('#cbig').textContent=fmt(ex.rest);$('#csub').innerHTML=ARM?'garde le doigt…':IDLE()?'Maintiens l’écran<br>pour lancer un repos':'Valide ta série dans Séances<br>ou maintiens l’écran';
  }
  if(ARM&&p.st==='rest'){const ap=Math.min(1,(performance.now()-ARM)/900);setDial(ap,false,null);$('#dial').classList.add('arm');$('#clb').textContent='On repart';$('#csub').innerHTML='garde le doigt…'}
  if(!full){if(resting)updLow(p,el,over);else updDuo();return}
@@ -527,7 +537,7 @@ function render(full){
   const lst=p.hist[p.hist.length-1],nx=(lst&&lst.ex===p.ex)?impact(p,lst.real):{w:ex.w,r:ex.r,d:0};
   h+=`<div class="hist"><div class="hhd"><span>Tes repos aujourd’hui</span><span>moyenne <b class="n">${avgR?fmt(avgR):'—'}</b> · conseillé ${fmt(ex.rest)}</span></div><div class="bars">${bars}${hs.length?`<span class="tg" style="bottom:${tgy}%"></span>`:''}</div></div>`;
   const sg=suggest(p);if(sg)h+=sg;
-  h+=`<div class="acts"><div class="hh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4.6 15a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg><span><b>Maintiens n’importe où : série ${p.set} finie</b><em>lance ton repos de ${fmt(ex.rest)} · kg et reps plus tard</em></span></div></div><button class="demo-m" id="demoM">Démo : valider ma série dans Séances</button>`;
+  h+=`<div class="acts"><div class="hh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4.6 15a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg><span><b>${IDLE()?'Maintiens n’importe où':'Maintiens n’importe où : série '+p.set+' finie'}</b><em>lance un repos de ${fmt(ex.rest)}${IDLE()?'':' · kg et reps plus tard'}</em></span></div></div>`;
  }
  $('#low').innerHTML=h;$('#low').style.display='contents';
  if(resting)updLow(p,el,over);
@@ -667,7 +677,7 @@ document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>setCol(b.dataset.c))
 (()=>{let g=null;try{g=JSON.parse(localStorage.getItem('duo-go')||'null');localStorage.removeItem('duo-go')}catch(e){}
  if(!g||Date.now()-g.t>600000)return;const k=g.who==='bro'?'bro':'me';let x=PROG.findIndex(e=>e.n===g.n);
  if(x<0){PROG.push({n:g.n,rest:g.rest||120,w:g.w,r:g.r,s:g.s});x=PROG.length-1}else{PROG[x].w=g.w;PROG[x].r=g.r;PROG[x].s=g.s}
- const p=P[k];p.ex=x;p.set=g.set;p.st='idle';p.pend=0;who=k;startRest(k,true);p.t0=vt-Math.min(60,(Date.now()-g.t)/1000);
+ const p=P[k];p.ex=x;p.set=g.set;p.st='idle';p.pend=0;who=k;FROMS=k==='me';startRest(k,true);p.t0=vt-Math.min(60,(Date.now()-g.t)/1000);
 })();
 (()=>{const a=document.querySelectorAll('.nav a')[1];if(a)a.onclick=e=>{e.preventDefault();let b=null;try{b=localStorage.getItem('duo-back')}catch(_){}if(b)location.href=b;else location.href='../seances/'}})();
 render(true);

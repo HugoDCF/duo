@@ -469,7 +469,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div class="sec">Succès <span id="badSub"></span></div>
   <div class="card"><div id="badges"></div><button class="more" id="allBadges"><span>Tous les succès</span><span>→</span></button></div>
 
-  <div class="sec">Rapport du mois</div>
+  <div class="sec" id="monthSec">Rapport du mois</div>
   <button class="card month" id="monthBtn"></button>
 
   <div class="demo-tag" id="demoTag">Données de démo : les vraies arrivent dès ta première séance terminée.</div>
@@ -571,9 +571,10 @@ function demoSteps(){const S={me:[],bro:[]};for(const w in S)for(let i=27;i>=1;i
 /* compte connecté (synchro) : jamais de données d'exemple dans les calculs, on part de zéro */
 const ACC=(()=>{try{return!!localStorage.getItem('duo-me')}catch(e){return false}})();
 let H=ls('duo-hist');if(!H||!(H.me?.length||H.bro?.length)){if(ACC)H={me:[],bro:[]};else{H=demoHist();demo=true}}H.me=H.me||[];H.bro=H.bro||[];
-let SLDEMO=!ls('duo-sommeil');let SL=ls('duo-sommeil')||demoSleep();
-const STDEMO=!ls('duo-pas');
-let ST=ls('duo-pas')||demoSteps();
+/* compte connecté : jamais de nuits ni de pas d'exemple, ni affichés ni comptés */
+let SLDEMO=!ls('duo-sommeil')&&!ACC;let SL=ls('duo-sommeil')||(ACC?{me:[],bro:[]}:demoSleep());
+const STDEMO=!ls('duo-pas')&&!ACC;
+let ST=ls('duo-pas')||(ACC?{me:[],bro:[]}:demoSteps());
 let P=ls('duo-poids');if(!P&&ACC)P={me:[],bro:[]};if(!P){P={me:[],bro:[]};const a={me:68.4,bro:90.2},sl={me:.03,bro:-.05};for(const w in a)for(let i=55;i>=0;i-=1+(R()<.4?1:0)){const base=a[w]+sl[w]*(55-i)+(R()-.5)*.8;P[w].push([iso(addD(TODAY,-i)),Math.round(base*10)/10,'jeun']);if(R()<.2)P[w].push([iso(addD(TODAY,-i)),Math.round((base+.6+R()*.4)*10)/10,R()<.5?'repas':'soir'])}}
 let M=ls('duo-mens')||(ACC?{me:[],bro:[]}:null)||{me:[{d:iso(addD(TODAY,-86)),cou:36.5,epaules:112,poitrine:93,bras:31,taille:79,cuisse:53,mollet:35},{d:iso(addD(TODAY,-26)),cou:36.8,epaules:113,poitrine:94.5,bras:31.8,taille:79.5,cuisse:54,mollet:35.2},{d:iso(addD(TODAY,-3)),cou:37,epaules:114.5,poitrine:96,bras:32.5,taille:79.5,cuisse:55,mollet:35.5}],
  bro:[{d:iso(addD(TODAY,-80)),cou:40,epaules:120,poitrine:104,bras:35,taille:94,cuisse:60,mollet:39},{d:iso(addD(TODAY,-30)),cou:39.8,epaules:120,poitrine:103.5,bras:35.2,taille:92,cuisse:59.5,mollet:39},{d:iso(addD(TODAY,-5)),cou:39.5,epaules:120.5,poitrine:103,bras:35.5,taille:90.5,cuisse:59,mollet:38.8}]};
@@ -590,7 +591,8 @@ const PK={masse:2,seche:2.2,recompo:2},ADJ={masse:300,seche:-450,recompo:0};
 /* machine assistée (dips) : la charge réellement soulevée est le poids du corps moins le contrepoids */
 const isAssist=n=>/assist/i.test(n);
 const sBest=(s,n,w)=>{const a=s.ex[n];if(!a)return 0;const b=isAssist(n)?(w?bwAt(w,s.d):70):0;return Math.max(...a.map(([k,r])=>e1(isAssist(n)?Math.max(0,b-k):k,r)))};
-const sVol=s=>Object.values(s.ex).flat().reduce((x,[k,r])=>x+k*r,0);
+/* volume : une machine assistée ne compte pas (son poids est une aide, pas une charge) */
+const sVol=s=>Object.entries(s.ex).filter(([n])=>!isAssist(n)).flatMap(([,a])=>a).reduce((x,[k,r])=>x+k*r,0);
 /* pesées : référence = matin à jeun ; les autres corrigées par ton écart habituel */
 function offsets(w){const by={};(P[w]||[]).forEach(([d,kg,t])=>{(by[d]=by[d]||{})[t||'jeun']=kg});const o={repas:.6,soir:.8,toilettes:.2};
  for(const t in o){const diffs=Object.values(by).filter(x=>x.jeun!=null&&x[t]!=null).map(x=>x[t]-x.jeun);if(diffs.length>=3)o[t]=med(diffs)}return o}
@@ -703,11 +705,13 @@ const FLAME='<svg viewBox="0 0 24 24" class="fsvg"><defs><linearGradient id="flg
 /* duo-open {me:[iso…]} est écrit à chaque ouverture ; une journée compte si l'app est ouverte ET 3 repas notés dans Diet */
 function mealsOn(w,d){if(D&&D.days&&D.days[w]&&D.days[w][d])return Object.values(D.days[w][d].m||{}).filter(a=>a&&a.length).length;return null}
 function dailyStreak(w){const OP=ls('duo-open')||{},map={};let rr=w==='me'?41:7;const Rr=()=>(rr=(rr*16807)%2147483647)/2147483647;
- const valid=d=>{const m=mealsOn(w,d);if(m!=null)return(OP[w]||[]).includes(d)||demo?m>=3:false;return(D&&D.days&&D.days[w])||localStorage.getItem('duo-me')?false:Rr()>(w==='me'?.05:.16)};
+ /* une journée compte si tu as fait ta séance, ou ouvert l'app et noté 3 repas */
+ const gym=d=>H[w].some(s=>s.d===d),start=ACC?((OP[w]||[]).slice().sort()[0]||TK):null;
+ const valid=d=>{if(gym(d))return true;const m=mealsOn(w,d);if(m!=null)return(OP[w]||[]).includes(d)||demo?m>=3:false;return(D&&D.days&&D.days[w])||localStorage.getItem('duo-me')?false:Rr()>(w==='me'?.05:.16)};
  const days=[];for(let i=120;i>=1;i--)days.push(iso(addD(TODAY,-i)));
- let n=0,best=0,gelWeek=null;days.forEach(d=>{const wk=iso(monday(pd(d)));if(valid(d)){n++;map[d]='ok'}else if(n>0&&gelWeek!==wk){gelWeek=wk;map[d]='gel'}else{n=0;map[d]='ko'}best=Math.max(best,n)});
- const meals=mealsOn(w,TK)??(localStorage.getItem('duo-me')?0:w==='me'?2:3);if(meals>=3){n++;map[TK]='ok';best=Math.max(best,n)}
- const gel=gelWeek===iso(monday(TODAY))?0:1;return{n,best,gel,map,meals}}
+ let n=0,best=0,gelWeek=null;days.forEach(d=>{const wk=iso(monday(pd(d)));if(start&&d<start){map[d]='pre';return}if(valid(d)){n++;map[d]='ok'}else if(n>0&&gelWeek!==wk){gelWeek=wk;map[d]='gel'}else{n=0;map[d]='ko'}best=Math.max(best,n)});
+ const meals=mealsOn(w,TK)??(localStorage.getItem('duo-me')?0:w==='me'?2:3);const gymT=gym(TK);if(meals>=3||gymT){n++;map[TK]='ok';best=Math.max(best,n)}
+ const gel=gelWeek===iso(monday(TODAY))?0:1;return{n,best,gel,map,meals,gymT}}
 function nightScore(w,i){const n=SL[w][i],need=sleepNeed(w,i),sl=slept(n),hrs=Math.min(100,Math.round(sl/need*100)),l7=SL[w].slice(Math.max(0,i-6),i+1),bm=avg(l7.map(x=>x.bed)),wm=avg(l7.map(x=>x.wake));
  const reg=Math.max(0,Math.round(100-(avg(l7.map(x=>Math.abs(x.bed-bm)))+avg(l7.map(x=>Math.abs(x.wake-wm))))*.6)),eff=Math.round(sl/(n.wake-n.bed)*100),lat=n.lat;
  const latS=lat<=15?100:lat<=30?75:45,score=Math.round(hrs*.5+reg*.2+Math.min(100,eff/0.95)*.2+latS*.1);
@@ -765,7 +769,7 @@ function render(){
  $('#rank').innerHTML=RK.placed?`<div class="hex">${octBadge(RK.L,118)}</div><div><div class="lb">Rank</div><h2>${v.n}${v.d?' '+v.d:''}</h2>
   <div class="rr"><span><b class="n">${RK.rr}</b> / 100 pts</span><span>${RK.L<MAXL?'→ '+lname(RK.L+1):'Sommet'}</span></div><div class="bar" style="--rc:${v.c}"><i style="width:${Math.max(3,RK.rr)}%"></i><u style="left:${Math.max(3,RK.rr)}%;width:${Math.min(100-RK.rr,RK.nextGoal)}%"></u></div>
   <div class="last">${RK.mult>1?`<span class="pill up">Montée accélérée ×${String(Math.round(RK.mult*10)/10).replace('.',',')}</span>`:''}${lastS?`<span class="pill ${lastS.delta>=0?'up':'dn'}">${lastS.delta>=0?ARR.u:ARR.d}${sgi(lastS.delta)} dernière séance</span>`:''}${RK.L%3===0&&RK.shield?`<span class="pill">🛡 ${RK.shield} bouclier${RK.shield>1?'s':''}</span>`:''}<span class="pill">Indice ${Math.round(PR.idx)}</span></div></div>`
-  :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.filter(e=>e.type!=='duel').length}/3 séances</h2><div class="sub" style="margin-top:8px">Ton rank de départ sort après 3 séances, d’après ta force.</div></div>`;
+  :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.filter(e=>e.type!=='duel').length}/3 séances</h2><div class="sub" style="margin-top:8px">${mine?"Ton":"Son"} rank de départ sort après 3 séances, d’après ${mine?"ta":"sa"} force.</div></div>`;
 
  /* historique */
  const ev=RK.ev.filter(e=>e.type!=='placement-en-cours');
@@ -784,12 +788,12 @@ function render(){
  /* streak quotidien : ouvrir l'app + remplir sa diet (3 repas), 1 gel par semaine */
  const DS=dailyStreak(w);
  $('#flame').innerHTML=`${FLAME}<b class="n">${DS.n}</b>`;
- $('#strSub').textContent='ouvre l’app et remplis ta diet';
+ $('#strSub').textContent='fais ta séance ou remplis ta diet';
  const WD=['L','M','M','J','V','S','D'],m0=monday(TODAY);
- $('#streak').innerHTML=`<div class="night"><div class="stk"><span class="fl">${FLAME}</span><div><div class="big n">${DS.n}<small>jour${DS.n>1?'s':''}</small></div><div class="sub">Record : <b>${DS.best} jours</b></div></div></div><div style="text-align:right"><div class="big n">${DS.gel}<small>gel</small></div><div class="sub">sauve un jour raté / sem.</div></div></div>
+ $('#streak').innerHTML=`<div class="night"><div class="stk"><span class="fl">${FLAME}</span><div><div class="big n">${DS.n}<small>jour${DS.n>1?'s':''}</small></div><div class="sub">Record : <b>${DS.best} jour${DS.best>1?'s':''}</b></div></div></div><div style="text-align:right"><div class="big n">${DS.gel}<small>gel</small></div><div class="sub">sauve un jour raté / sem.</div></div></div>
   <div class="wk">${WD.map((l,i)=>{const d=iso(addD(m0,i)),st=DS.map[d]||(d>TK?'fut':d===TK?'now':'ko');return`<div class="${st}"><i>${st==='ok'?FLAME:st==='gel'?'❄':st==='now'?'':st==='ko'?'×':''}</i><span>${l}</span></div>`}).join('')}</div>
-  <div class="todo"><div class="ok"><i>✓</i>App ouverte aujourd’hui</div><div class="${DS.meals>=3?'ok':''}"><i>${DS.meals>=3?'✓':DS.meals}</i>Diet remplie <small>(${DS.meals}/3 repas)</small></div></div>
-  <div class="sub" style="margin-top:8px">${DS.meals>=3?'Journée validée : ta flamme continue demain.':`Encore ${3-DS.meals} repas à noter avant minuit pour garder ta flamme.`}</div>`;
+  <div class="todo"><div class="ok"><i>✓</i>App ouverte aujourd’hui</div><div class="${DS.gymT?'ok':''}"><i>${DS.gymT?'✓':'·'}</i>Séance faite</div><div class="${DS.meals>=3?'ok':''}"><i>${DS.meals>=3?'✓':DS.meals}</i>ou Diet remplie <small>(${DS.meals}/3 repas)</small></div></div>
+  <div class="sub" style="margin-top:8px">${DS.meals>=3||DS.gymT?'Journée validée : ta flamme continue demain.':`Fais ta séance ou note encore ${3-DS.meals} repas avant minuit pour garder ta flamme.`}</div>`;
 
  /* sommeil façon Whoop : 7 nuits, 3 anneaux, détail du score, phases vs ta plage habituelle */
  /* pas encore de nuit (compte tout neuf) : message au lieu d'un plantage qui bloquait tout Data et le rank de l'Accueil */
@@ -827,21 +831,22 @@ function render(){
  $('#stepSub').textContent=`objectif ${sp(tg)} / jour`;
  const pc=today?Math.min(1,today[1]/tg):0,C=2*Math.PI*36;
  $('#steps').innerHTML=`<div class="stepsrow"><div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#1f1f21" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--a)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" style="filter:drop-shadow(0 0 5px var(--a))"/></svg><b class="n">${Math.round(pc*100)} %</b></div>
-  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas de démo · Raccourci à installer':`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
+  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?'Installe le raccourci Santé pour voir tes pas':`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
   <div class="fig" style="height:90px"><svg id="figP"></svg></div>
-  <div class="sub" style="margin-top:6px">${Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
+  <div class="sub" style="margin-top:6px">${!ST[w].length?'':Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
 
  /* corps et prédictions (résumé) */
  PJ=project(w);const now=bw(w);
  $('#goalSub').textContent=`Objectif ${f1(PJ.tgt)} kg`;
  $('#bodyK').innerHTML=`<div class="night"><div><div class="big n">${f1(now)}<small>kg</small></div><div class="sub"><b class="${(PJ.rate>0)===(PROF[w].goal!=='seche')?'up':'dn'}">${sg(PJ.rate*7)} kg</b> / semaine (tendance)</div></div><div style="text-align:right"><div class="big n">${PJ.bf!=null?f1(PJ.bf):'—'}<small>% gras</small></div><div class="sub">estimé (taille + cou)</div></div></div>`;
  drawPast();
+ const pw=P[w].map(x=>x[0]).sort(),fewW=ACC&&(pw.length<3||(pd(pw[pw.length-1])-pd(pw[0]))/864e5<14);
  const trAll=trend(w),st0=trAll.length?trAll[0]:[TK,now],tot=PJ.tgt-st0[1],done=now-st0[1],prog=tot?clamp(done/tot,0,1):0,wks=d=>Math.round((d-TODAY)/864e5/7),early=PJ.dReal&&PJ.dOpt?Math.round((PJ.dReal-PJ.dOpt)/864e5/7):0;
  $$('#wPer button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.p===WPER);b.onclick=()=>{WPER=+b.dataset.p;render();drawAll()}});
  $('#bodyMore').innerHTML=`<div class="trip"><div class="th"><span>Trajet vers <b>${f1(PJ.tgt)} kg</b></span><span class="pct">${Math.round(prog*100)} %</span></div>
   <div class="track"><i style="width:${Math.max(4,prog*100)}%"></i><u style="left:${prog*100}%"></u></div>
   <div class="gl"><span>départ ${f1(st0[1])} kg · ${dd(st0[0])}</span><span>reste <b style="color:var(--w2)">${f1(Math.abs(PJ.tgt-now))} kg</b></span></div>
-  <div class="eta"><div><small>À ton rythme</small><b class="n">${PJ.dReal?dd(iso(PJ.dReal)):'—'}</b><em>${PJ.dReal?`dans ${wks(PJ.dReal)} sem.`:(PJ.cR.length?`plafonne vers ${f1(PJ.cR[PJ.cR.length-1][1])} kg`:'pas vers l’objectif')}</em></div><div class="opt"><small>Si 100 %</small><b class="n">${PJ.dOpt?dd(iso(PJ.dOpt)):'—'}</b><em>${early>0?`${early} sem. plus tôt`:'déjà au top'}</em></div><div><small>Gras à l’arrivée</small><b class="n">${PJ.bfEnd!=null?f1(PJ.bfEnd)+' %':'—'}</b><em>${PJ.bf!=null?`aujourd’hui ${f1(PJ.bf)} %`:''}</em></div></div></div>
+  ${fewW?`<div class="sub" style="margin-top:10px">Tes prédictions arrivent après quelques pesées sur 2 semaines (${P[w].length} pour l’instant). Pèse-toi le matin, 2 ou 3 fois par semaine.</div>`:''}<div class="eta"${fewW?' style="display:none"':''}><div><small>À ton rythme</small><b class="n">${PJ.dReal?dd(iso(PJ.dReal)):'—'}</b><em>${PJ.dReal?`dans ${wks(PJ.dReal)} sem.`:(PJ.cR.length?`plafonne vers ${f1(PJ.cR[PJ.cR.length-1][1])} kg`:'pas vers l’objectif')}</em></div><div class="opt"><small>Si 100 %</small><b class="n">${PJ.dOpt?dd(iso(PJ.dOpt)):'—'}</b><em>${early>0?`${early} sem. plus tôt`:'déjà au top'}</em></div><div><small>Gras à l’arrivée</small><b class="n">${PJ.bfEnd!=null?f1(PJ.bfEnd)+' %':'—'}</b><em>${PJ.bf!=null?`aujourd’hui ${f1(PJ.bf)} %`:''}</em></div></div></div>
   <button class="more" id="predBtn"><span>Toutes les prédictions</span><span>→</span></button>
   <div class="sub" style="margin-top:8px">Recalculées chaque lundi sur des moyennes, pour rester stables : un repas raté ou une pesée après le resto ne change rien.</div>`;
  $('#predBtn').onclick=openPred;
@@ -851,8 +856,12 @@ function render(){
  const sl7=a=>avg(a.map(slept)),slNow=sl7(SL[w].slice(-7)),slThen=sl7(SL[w].slice(0,7));
  const spw=e=>H[w].filter(s=>s.d>iso(addD(pd(e),-28))&&s.d<=e).length/4,stThen=avg(ST[w].filter(x=>x[0]<=d30).slice(-7).map(x=>x[1]))||avg(ST[w].slice(0,7).map(x=>x[1]));
  const rows=[['Rank',ev30?lname(ev30.L):'—',RK.placed?lname(RK.L):'—',ev30?RK.L-ev30.L:0,'div.'],['Poids',f1(bwAt(w,d30))+' kg',f1(now)+' kg',now-bwAt(w,d30),'kg'],['Sommeil moyen',dur(slThen),dur(slNow),(slNow-slThen),'min'],['Pas / jour',sp(stThen),sp(a7),Math.round((a7-stThen)/100)*100,''],['Séances / sem.',f1(spw(d30)),f1(spw(TK)),spw(TK)-spw(d30),'']];
+ if(!SL[w].length)rows.splice(rows.findIndex(r=>r[0]==='Sommeil moyen'),1);if(!ST[w].length)rows.splice(rows.findIndex(r=>r[0]==='Pas / jour'),1);
  if(M30&&mL!==M30)rows.splice(2,0,['Tour de bras',f1(M30.bras)+' cm',f1(mL.bras)+' cm',mL.bras-M30.bras,'cm']);
  const good=r=>r[0]==='Poids'?(PROF[w].goal==='seche'?r[3]<0:r[3]>0):r[3]>0;
+ /* pas de comparaison tant que le compte n'a pas 30 jours de données */
+ const first=[H[w][0]&&H[w][0].d,P[w][0]&&P[w][0][0],SL[w][0]&&SL[w][0].d,ST[w][0]&&ST[w][0][0],M[w][0]&&M[w][0].d].filter(Boolean).sort()[0];
+ if(!first||first>d30){$('#cmp').innerHTML=`<div class="sub" style="grid-column:1/-1">La comparaison s’affiche après 30 jours d’utilisation${first?` (le ${dd(iso(addD(pd(first),30)))})`:''}.</div>`}else
  $('#cmp').innerHTML='<span></span><span class="r">J−30</span><span class="r">Auj.</span><span class="r">Écart</span>'+rows.map(r=>`<span>${r[0]}</span><span class="r" style="color:var(--mu)">${r[1]}</span><span class="r">${r[2]}</span><span class="dlt ${Math.abs(r[3])<.05?'':good(r)?'up':'dn'}">${Math.abs(r[3])<.05?'=':(r[4]==='min'||r[4]===''&&r[0]==='Pas / jour'?(r[0]==='Pas / jour'?sgi(r[3]):sgi(r[3])+' min'):sg(r[3]).replace(/,0$/,'')+(r[4]&&r[4]!=='div.'?' '+r[4]:''))}</span>`).join('');
 
  /* mensurations : silhouette */
@@ -874,7 +883,7 @@ function render(){
  const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0),hours=all.reduce((a,s)=>a+s.dur,0)/3600;
  const EQ=[[6000,'éléphants d’Afrique'],[1500,'voitures citadines'],[450,'pianos à queue'],[150000,'baleines bleues'],[200,'motos'],[3500,'camions de pompiers'],[80,N_BRO]].filter(e=>volT/e[0]>=1&&!(e[1]===N_BRO&&w==='bro'));
  const eq=EQ[Math.floor(Math.random()*EQ.length)]||[1000,'tonnes'];
- const sets=all.flatMap(s=>Object.entries(s.ex).flatMap(([n,ss])=>ss.map(x=>[n,...x]))),top=sets.sort((a,b)=>b[1]-a[1]||b[2]-a[2])[0];
+ const sets=all.flatMap(s=>Object.entries(s.ex).filter(([n])=>!isAssist(n)).flatMap(([n,ss])=>ss.map(x=>[n,...x]))),top=sets.sort((a,b)=>b[1]-a[1]||b[2]-a[2])[0];
  const cnt={};all.forEach(s=>Object.keys(s.ex).forEach(n=>cnt[n]=(cnt[n]||0)+1));const fav=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
  let bestW=0;for(let o=0;o<12;o++){const m=addD(monday(TODAY),-o*7);bestW=Math.max(bestW,all.filter(s=>s.d>=iso(m)&&s.d<=iso(addD(m,6))).reduce((a,s)=>a+sVol(s),0))}
  $('#fun').innerHTML=`<button class="night" id="eqBtn" style="width:100%;text-align:left"><div><div class="sub">Total soulevé</div><div class="big n">${f1(volT/1000)}<small>tonnes</small></div></div><div class="eqb"><div class="big n up">${f1(volT/eq[0])}</div><div class="sub">${eq[1]}</div></div></button>
@@ -891,6 +900,8 @@ function render(){
  $('#allBadges').onclick=openBadges;
 
  const pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);
+ /* pas de rapport d'un mois où le compte n'existait pas encore */
+ {const st=(ls('duo-open')||{})[w];const f0=ACC&&st&&st.length?st.slice().sort()[0]:null,noM=!!f0&&f0>=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),1));$('#monthSec').style.display=$('#monthBtn').style.display=noM?'none':''}
  $('#monthBtn').innerHTML=`<span><b>Bilan de ${pm.toLocaleDateString('fr-FR',{month:'long'})}</b><span class="sub">Séances, records, rank, points forts et faibles, sommeil, corps</span></span><span class="go">Voir</span>`;
  $('#demoTag').style.display=demo?'':'none';
 }
