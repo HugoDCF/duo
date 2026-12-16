@@ -48,6 +48,7 @@ function apply(f){try{const d=f.contentDocument;if(!d||!d.head)return;let s=d.ge
 function size(){const h=standalone?Math.max(innerHeight,screen.height):innerHeight;document.querySelectorAll('iframe').forEach(f=>{f.style.height=h+'px';apply(f)})}
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,300));
 [50,300,1000,2500].forEach(ms=>setTimeout(size,ms));
+try{localStorage.setItem('duo-who','me')}catch(e){}
 const read=()=>KEYS.map(k=>{try{return localStorage.getItem(k)}catch(e){return null}}).join('|');
 function frame(name){
   if(F[name])return F[name];
@@ -78,7 +79,9 @@ const SY=window.duoSync;
 function acct(){if(!SY||!SY.ready||document.querySelector('iframe.acct'))return;try{if(sessionStorage.getItem('duo-acct-later'))return}catch(e){}
   const a=document.createElement('iframe');a.className='login acct';a.title='Compte';a.src='compte/';a.addEventListener('load',()=>apply(a));document.body.appendChild(a);size()}
 window.duoAccount=()=>{try{sessionStorage.removeItem('duo-acct-later')}catch(e){}acct()};
-window.duoAccountDone=skip=>{const a=document.querySelector('iframe.acct');if(skip){if(a){a.classList.add('bye');setTimeout(()=>a.remove(),400)}return}location.reload()};
+window.duoAccountDone=skip=>{const a=document.querySelector('iframe.acct');if(skip){if(a){a.classList.add('bye');setTimeout(()=>a.remove(),400)}return}
+  /* compte créé ou connecté : pas d'écran de connexion juste derrière */
+  try{localStorage.setItem('duo-login',String(Date.now()))}catch(e){}location.reload()};
 if(SY&&SY.ready){let had=null;try{had=localStorage.getItem('duo-me')}catch(e){}if(!had)acct();SY.onChange(s=>{if(s.authKnown&&!s.me)acct()})}
 /* Bilan physique : demandé à la première connexion (compte DuO), puis modifiable depuis Paramètres */
 function bilan(){if(document.querySelector('iframe.bilan'))return;const b=document.createElement('iframe');b.className='login bilan';b.title='Bilan physique';b.src='bilan/';b.addEventListener('load',()=>apply(b));document.body.appendChild(b);size()}

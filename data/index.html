@@ -571,9 +571,10 @@ function demoSteps(){const S={me:[],bro:[]};for(const w in S)for(let i=27;i>=1;i
 /* compte connecté (synchro) : jamais de données d'exemple dans les calculs, on part de zéro */
 const ACC=(()=>{try{return!!localStorage.getItem('duo-me')}catch(e){return false}})();
 let H=ls('duo-hist');if(!H||!(H.me?.length||H.bro?.length)){if(ACC)H={me:[],bro:[]};else{H=demoHist();demo=true}}H.me=H.me||[];H.bro=H.bro||[];
-let SLDEMO=!ls('duo-sommeil');let SL=ls('duo-sommeil')||demoSleep();
-const STDEMO=!ls('duo-pas');
-let ST=ls('duo-pas')||demoSteps();
+/* compte connecté : jamais de nuits ni de pas d'exemple, ni affichés ni comptés */
+let SLDEMO=!ls('duo-sommeil')&&!ACC;let SL=ls('duo-sommeil')||(ACC?{me:[],bro:[]}:demoSleep());
+const STDEMO=!ls('duo-pas')&&!ACC;
+let ST=ls('duo-pas')||(ACC?{me:[],bro:[]}:demoSteps());
 let P=ls('duo-poids');if(!P&&ACC)P={me:[],bro:[]};if(!P){P={me:[],bro:[]};const a={me:68.4,bro:90.2},sl={me:.03,bro:-.05};for(const w in a)for(let i=55;i>=0;i-=1+(R()<.4?1:0)){const base=a[w]+sl[w]*(55-i)+(R()-.5)*.8;P[w].push([iso(addD(TODAY,-i)),Math.round(base*10)/10,'jeun']);if(R()<.2)P[w].push([iso(addD(TODAY,-i)),Math.round((base+.6+R()*.4)*10)/10,R()<.5?'repas':'soir'])}}
 let M=ls('duo-mens')||(ACC?{me:[],bro:[]}:null)||{me:[{d:iso(addD(TODAY,-86)),cou:36.5,epaules:112,poitrine:93,bras:31,taille:79,cuisse:53,mollet:35},{d:iso(addD(TODAY,-26)),cou:36.8,epaules:113,poitrine:94.5,bras:31.8,taille:79.5,cuisse:54,mollet:35.2},{d:iso(addD(TODAY,-3)),cou:37,epaules:114.5,poitrine:96,bras:32.5,taille:79.5,cuisse:55,mollet:35.5}],
  bro:[{d:iso(addD(TODAY,-80)),cou:40,epaules:120,poitrine:104,bras:35,taille:94,cuisse:60,mollet:39},{d:iso(addD(TODAY,-30)),cou:39.8,epaules:120,poitrine:103.5,bras:35.2,taille:92,cuisse:59.5,mollet:39},{d:iso(addD(TODAY,-5)),cou:39.5,epaules:120.5,poitrine:103,bras:35.5,taille:90.5,cuisse:59,mollet:38.8}]};
@@ -827,9 +828,9 @@ function render(){
  $('#stepSub').textContent=`objectif ${sp(tg)} / jour`;
  const pc=today?Math.min(1,today[1]/tg):0,C=2*Math.PI*36;
  $('#steps').innerHTML=`<div class="stepsrow"><div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#1f1f21" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--a)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" style="filter:drop-shadow(0 0 5px var(--a))"/></svg><b class="n">${Math.round(pc*100)} %</b></div>
-  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas de démo · Raccourci à installer':`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
+  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?'Installe le raccourci Santé pour voir tes pas':`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
   <div class="fig" style="height:90px"><svg id="figP"></svg></div>
-  <div class="sub" style="margin-top:6px">${Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
+  <div class="sub" style="margin-top:6px">${!ST[w].length?'':Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
 
  /* corps et prédictions (résumé) */
  PJ=project(w);const now=bw(w);
@@ -851,8 +852,12 @@ function render(){
  const sl7=a=>avg(a.map(slept)),slNow=sl7(SL[w].slice(-7)),slThen=sl7(SL[w].slice(0,7));
  const spw=e=>H[w].filter(s=>s.d>iso(addD(pd(e),-28))&&s.d<=e).length/4,stThen=avg(ST[w].filter(x=>x[0]<=d30).slice(-7).map(x=>x[1]))||avg(ST[w].slice(0,7).map(x=>x[1]));
  const rows=[['Rank',ev30?lname(ev30.L):'—',RK.placed?lname(RK.L):'—',ev30?RK.L-ev30.L:0,'div.'],['Poids',f1(bwAt(w,d30))+' kg',f1(now)+' kg',now-bwAt(w,d30),'kg'],['Sommeil moyen',dur(slThen),dur(slNow),(slNow-slThen),'min'],['Pas / jour',sp(stThen),sp(a7),Math.round((a7-stThen)/100)*100,''],['Séances / sem.',f1(spw(d30)),f1(spw(TK)),spw(TK)-spw(d30),'']];
+ if(!SL[w].length)rows.splice(rows.findIndex(r=>r[0]==='Sommeil moyen'),1);if(!ST[w].length)rows.splice(rows.findIndex(r=>r[0]==='Pas / jour'),1);
  if(M30&&mL!==M30)rows.splice(2,0,['Tour de bras',f1(M30.bras)+' cm',f1(mL.bras)+' cm',mL.bras-M30.bras,'cm']);
  const good=r=>r[0]==='Poids'?(PROF[w].goal==='seche'?r[3]<0:r[3]>0):r[3]>0;
+ /* pas de comparaison tant que le compte n'a pas 30 jours de données */
+ const first=[H[w][0]&&H[w][0].d,P[w][0]&&P[w][0][0],SL[w][0]&&SL[w][0].d,ST[w][0]&&ST[w][0][0],M[w][0]&&M[w][0].d].filter(Boolean).sort()[0];
+ if(!first||first>d30){$('#cmp').innerHTML=`<div class="sub" style="grid-column:1/-1">La comparaison s’affiche après 30 jours d’utilisation${first?` (le ${dd(iso(addD(pd(first),30)))})`:''}.</div>`}else
  $('#cmp').innerHTML='<span></span><span class="r">J−30</span><span class="r">Auj.</span><span class="r">Écart</span>'+rows.map(r=>`<span>${r[0]}</span><span class="r" style="color:var(--mu)">${r[1]}</span><span class="r">${r[2]}</span><span class="dlt ${Math.abs(r[3])<.05?'':good(r)?'up':'dn'}">${Math.abs(r[3])<.05?'=':(r[4]==='min'||r[4]===''&&r[0]==='Pas / jour'?(r[0]==='Pas / jour'?sgi(r[3]):sgi(r[3])+' min'):sg(r[3]).replace(/,0$/,'')+(r[4]&&r[4]!=='div.'?' '+r[4]:''))}</span>`).join('');
 
  /* mensurations : silhouette */
