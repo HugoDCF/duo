@@ -769,7 +769,7 @@ function render(){
  $('#rank').innerHTML=RK.placed?`<div class="hex">${octBadge(RK.L,118)}</div><div><div class="lb">Rank</div><h2>${v.n}${v.d?' '+v.d:''}</h2>
   <div class="rr"><span><b class="n">${RK.rr}</b> / 100 pts</span><span>${RK.L<MAXL?'→ '+lname(RK.L+1):'Sommet'}</span></div><div class="bar" style="--rc:${v.c}"><i style="width:${Math.max(3,RK.rr)}%"></i><u style="left:${Math.max(3,RK.rr)}%;width:${Math.min(100-RK.rr,RK.nextGoal)}%"></u></div>
   <div class="last">${RK.mult>1?`<span class="pill up">Montée accélérée ×${String(Math.round(RK.mult*10)/10).replace('.',',')}</span>`:''}${lastS?`<span class="pill ${lastS.delta>=0?'up':'dn'}">${lastS.delta>=0?ARR.u:ARR.d}${sgi(lastS.delta)} dernière séance</span>`:''}${RK.L%3===0&&RK.shield?`<span class="pill">🛡 ${RK.shield} bouclier${RK.shield>1?'s':''}</span>`:''}<span class="pill">Indice ${Math.round(PR.idx)}</span></div></div>`
-  :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.filter(e=>e.type!=='duel').length}/3 séances</h2><div class="sub" style="margin-top:8px">Ton rank de départ sort après 3 séances, d’après ta force.</div></div>`;
+  :`<div class="hex">${octBadge(0,118,{on:false,q:true})}</div><div><div class="lb">Placement</div><h2 style="color:var(--w)">${RK.ev.filter(e=>e.type!=='duel').length}/3 séances</h2><div class="sub" style="margin-top:8px">${mine?"Ton":"Son"} rank de départ sort après 3 séances, d’après ${mine?"ta":"sa"} force.</div></div>`;
 
  /* historique */
  const ev=RK.ev.filter(e=>e.type!=='placement-en-cours');
@@ -790,7 +790,7 @@ function render(){
  $('#flame').innerHTML=`${FLAME}<b class="n">${DS.n}</b>`;
  $('#strSub').textContent='fais ta séance ou remplis ta diet';
  const WD=['L','M','M','J','V','S','D'],m0=monday(TODAY);
- $('#streak').innerHTML=`<div class="night"><div class="stk"><span class="fl">${FLAME}</span><div><div class="big n">${DS.n}<small>jour${DS.n>1?'s':''}</small></div><div class="sub">Record : <b>${DS.best} jours</b></div></div></div><div style="text-align:right"><div class="big n">${DS.gel}<small>gel</small></div><div class="sub">sauve un jour raté / sem.</div></div></div>
+ $('#streak').innerHTML=`<div class="night"><div class="stk"><span class="fl">${FLAME}</span><div><div class="big n">${DS.n}<small>jour${DS.n>1?'s':''}</small></div><div class="sub">Record : <b>${DS.best} jour${DS.best>1?'s':''}</b></div></div></div><div style="text-align:right"><div class="big n">${DS.gel}<small>gel</small></div><div class="sub">sauve un jour raté / sem.</div></div></div>
   <div class="wk">${WD.map((l,i)=>{const d=iso(addD(m0,i)),st=DS.map[d]||(d>TK?'fut':d===TK?'now':'ko');return`<div class="${st}"><i>${st==='ok'?FLAME:st==='gel'?'❄':st==='now'?'':st==='ko'?'×':''}</i><span>${l}</span></div>`}).join('')}</div>
   <div class="todo"><div class="ok"><i>✓</i>App ouverte aujourd’hui</div><div class="${DS.gymT?'ok':''}"><i>${DS.gymT?'✓':'·'}</i>Séance faite</div><div class="${DS.meals>=3?'ok':''}"><i>${DS.meals>=3?'✓':DS.meals}</i>ou Diet remplie <small>(${DS.meals}/3 repas)</small></div></div>
   <div class="sub" style="margin-top:8px">${DS.meals>=3||DS.gymT?'Journée validée : ta flamme continue demain.':`Fais ta séance ou note encore ${3-DS.meals} repas avant minuit pour garder ta flamme.`}</div>`;
@@ -846,7 +846,7 @@ function render(){
  $('#bodyMore').innerHTML=`<div class="trip"><div class="th"><span>Trajet vers <b>${f1(PJ.tgt)} kg</b></span><span class="pct">${Math.round(prog*100)} %</span></div>
   <div class="track"><i style="width:${Math.max(4,prog*100)}%"></i><u style="left:${prog*100}%"></u></div>
   <div class="gl"><span>départ ${f1(st0[1])} kg · ${dd(st0[0])}</span><span>reste <b style="color:var(--w2)">${f1(Math.abs(PJ.tgt-now))} kg</b></span></div>
-  ${fewW?`<div class="sub" style="margin-top:10px">Tes prédictions arrivent après quelques pesées sur 2 semaines (${P[w].length} pour l’instant). Pèse-toi le matin, 2 ou 3 fois par semaine.</div>`:''}<div class="eta"${fewW?' hidden':''}><div><small>À ton rythme</small><b class="n">${PJ.dReal?dd(iso(PJ.dReal)):'—'}</b><em>${PJ.dReal?`dans ${wks(PJ.dReal)} sem.`:(PJ.cR.length?`plafonne vers ${f1(PJ.cR[PJ.cR.length-1][1])} kg`:'pas vers l’objectif')}</em></div><div class="opt"><small>Si 100 %</small><b class="n">${PJ.dOpt?dd(iso(PJ.dOpt)):'—'}</b><em>${early>0?`${early} sem. plus tôt`:'déjà au top'}</em></div><div><small>Gras à l’arrivée</small><b class="n">${PJ.bfEnd!=null?f1(PJ.bfEnd)+' %':'—'}</b><em>${PJ.bf!=null?`aujourd’hui ${f1(PJ.bf)} %`:''}</em></div></div></div>
+  ${fewW?`<div class="sub" style="margin-top:10px">Tes prédictions arrivent après quelques pesées sur 2 semaines (${P[w].length} pour l’instant). Pèse-toi le matin, 2 ou 3 fois par semaine.</div>`:''}<div class="eta"${fewW?' style="display:none"':''}><div><small>À ton rythme</small><b class="n">${PJ.dReal?dd(iso(PJ.dReal)):'—'}</b><em>${PJ.dReal?`dans ${wks(PJ.dReal)} sem.`:(PJ.cR.length?`plafonne vers ${f1(PJ.cR[PJ.cR.length-1][1])} kg`:'pas vers l’objectif')}</em></div><div class="opt"><small>Si 100 %</small><b class="n">${PJ.dOpt?dd(iso(PJ.dOpt)):'—'}</b><em>${early>0?`${early} sem. plus tôt`:'déjà au top'}</em></div><div><small>Gras à l’arrivée</small><b class="n">${PJ.bfEnd!=null?f1(PJ.bfEnd)+' %':'—'}</b><em>${PJ.bf!=null?`aujourd’hui ${f1(PJ.bf)} %`:''}</em></div></div></div>
   <button class="more" id="predBtn"><span>Toutes les prédictions</span><span>→</span></button>
   <div class="sub" style="margin-top:8px">Recalculées chaque lundi sur des moyennes, pour rester stables : un repas raté ou une pesée après le resto ne change rien.</div>`;
  $('#predBtn').onclick=openPred;
@@ -901,7 +901,7 @@ function render(){
 
  const pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);
  /* pas de rapport d'un mois où le compte n'existait pas encore */
- {const st=(ls('duo-open')||{})[w];const f0=ACC&&st&&st.length?st.slice().sort()[0]:null,noM=!!f0&&f0>=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),1));$('#monthSec').hidden=noM;$('#monthBtn').hidden=noM}
+ {const st=(ls('duo-open')||{})[w];const f0=ACC&&st&&st.length?st.slice().sort()[0]:null,noM=!!f0&&f0>=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),1));$('#monthSec').style.display=$('#monthBtn').style.display=noM?'none':''}
  $('#monthBtn').innerHTML=`<span><b>Bilan de ${pm.toLocaleDateString('fr-FR',{month:'long'})}</b><span class="sub">Séances, records, rank, points forts et faibles, sommeil, corps</span></span><span class="go">Voir</span>`;
  $('#demoTag').style.display=demo?'':'none';
 }

@@ -340,7 +340,7 @@ body.lg-img .sc.flat.d-sh:not(.go) .brand b{filter:drop-shadow(.05em .07em 0 col
 </main>
 <script>
 /* dans l'app : écran court, pas d'animation de chargement */
-window.duoFast=!!document.getElementById('ph0');
+window.duoFast=(()=>{try{return parent!==window}catch(e){return true}})(); /* dans l'app (coquille) : connexion courte et vraies infos ; la page seule reste la démo */
 {
 const INFOS=[['Push · demain 18:30'],['Push · ce soir 18:30 avec Léo'],['Léo a validé sa séance hier · à toi'],['Semaine 3/4 · 12 semaines d’affilée'],['Push · 18:30 avec Léo','Série : 12 semaines · 3/4 cette semaine']];let info=0,zoom=!window.duoFast,LD='ld-d';
 const QUOTES=['La douleur d’aujourd’hui, c’est la force de demain.','Une rep de plus que la dernière fois.','Pas d’excuses, juste des résultats.','Le seul mauvais entraînement, c’est celui qu’on n’a pas fait.','Discipline > motivation.','Plus lourd, ensemble.','Ton corps peut. Convaincs ta tête.'];let qi=0;
@@ -393,7 +393,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
 function run(o){o.ts.forEach(clearTimeout);o.ts=[];const at=(f,ms)=>o.ts.push(setTimeout(f,ms)),sc=o.sc,ring=sc.querySelector('.ring'),st=sc.querySelector('.st');if(o.qd){const q=sc.querySelector('.brand p');q.classList.add('q0');at(()=>{q.textContent=QUOTES[qi=(qi+1)%QUOTES.length];q.classList.remove('q0')},600)}o.qd=1;
   sc.classList.remove('scan','ok','out','go','load','ld-a','ld-b','ld-c','ld-d');sc.classList.add(LD);cancelAnimationFrame(o.fr);{const g=sc.querySelector('.gg i');if(g){g.style.animation='none';void g.offsetWidth;g.style.animation=''}}sc.querySelector('.fl p').textContent='On prépare ta séance…';sc.querySelector('.fl .bar i').style.width='0';st.textContent='Face ID';o.tg=1;
   /* vrai Face ID quand l'app en fournit un (window.duoGate), sinon simple animation */
-  const ok=o.ok=()=>{o.wait=null;sc.classList.remove('scan');sc.classList.add('ok');at(()=>sc.classList.add('out'),1800);st.innerHTML=hello()+(window.duoFast?realInfo():INFOS[info]).map(t=>`<small>${t}</small>`).join('');if(zoom){at(()=>sc.classList.add('go'),2600);at(()=>{sc.classList.add('load');fx(o)},4600)}o.tg=.8};
+  const ok=o.ok=()=>{o.wait=null;sc.classList.remove('scan');sc.classList.add('ok');at(()=>sc.classList.add('out'),window.duoFast?1000:1800);st.innerHTML=hello()+(window.duoFast?realInfo():INFOS[info]).map(t=>`<small>${t}</small>`).join('');if(zoom){at(()=>sc.classList.add('go'),2600);at(()=>{sc.classList.add('load');fx(o)},4600)}o.tg=.8};
   o.wait=null;
   at(()=>{const g=window.duoGate;if(g&&g.mode==='setup'){o.wait=g;st.innerHTML=g.label();return}
     sc.classList.add('scan');st.textContent='Regarde ton téléphone';o.tg=3;if(g)gate(o,g,g.run())},window.duoFast?500:1400);

@@ -591,7 +591,7 @@ body{display:grid;place-items:center;min-height:100%}
 
  <!-- écran 1 -->
  <section class="view" id="home" aria-label="Séance du jour">
-  <header class="top"><button class="lw" id="lw" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span class="hello">Salut <b id="hname">Hugo</b>, on y va&nbsp;?</span><button class="rb" id="setBtn" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></header>
+  <header class="top"><button class="lw" id="lw" aria-label="DuO"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span class="hello">Salut <b id="hname">Hugo</b>, on y va&nbsp;?</span><button class="rb" id="setBtn" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></header>
   <button class="pgbar" id="pgBar" aria-label="Mon programme"></button>
   <div class="types" id="types"></div>
   <div class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4.6 15a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg>Maintiens une séance pour la lancer</div>
@@ -599,7 +599,7 @@ body{display:grid;place-items:center;min-height:100%}
 
  <!-- séance -->
  <section class="view off" id="run" aria-label="Séance en cours">
-  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="Passer sur l’app de Maxime"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><span class="rr"><button class="rb" id="setBtn2" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="rb" id="finBtn">Fin</button></span></header>
+  <header class="rtop"><span class="rl"><button class="lw" id="lw2" aria-label="DuO"><span class="lgo lgo-o dim"></span><span class="lgo lgo-o act"></span><span class="lgo lgo-d dim"></span><span class="lgo lgo-d act"></span></button><span id="rleft"></span></span><span class="ch n" id="chrono">0:00</span><span class="rr"><button class="rb" id="setBtn2" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="rb" id="finBtn">Fin</button></span></header>
   <div class="panes"><div class="pane" id="pList"></div><div class="pane" id="pEx"></div><div class="pane sum" id="pSum"></div></div>
  </section>
 
@@ -691,7 +691,7 @@ const SIGS={me:sigOf('me'),bro:sigOf('bro')};
 
 
 const $=s=>document.querySelector(s);
-const f=n=>String(Math.round(n*10)/10).replace('.',',');
+const f=n=>String(Math.round(n*100)/100).replace('.',','); /* 3,75 kg reste 3,75 (plaques de 1,25) */
 const rd=(x,inc)=>Math.round(x/inc)*inc;
 const e1=(w,r)=>w*(1+r/30);
 const bwW=w=>w==='me'?ME.bw:BRO.bw;
@@ -724,7 +724,7 @@ function rank(ex,who,extra){const bw=bwW(who),hs=ex.demo&&ex.demo[who]?[]:ex[who
   if(!ex.std){const fr=hs[0],b0=fr?e1x(ex,fr[0],Math.max(...fr[1]),who):0;return{perso:true,pct:b0?Math.round((best/b0-1)*100):0,best,i:-1}}
   const ratio=best/bw;let i=0;while(i<6&&ratio>=ex.std[i+1])i++;const nxt=i<6?ex.std[i+1]*bw:null,cur=ex.std[i]*bw;
   return{i,best,nxt,pct:nxt?Math.max(5,Math.min(100,(best-cur)/(nxt-cur)*100)):100}}
-function tierOf(r){return r.perso?['Sans palier','#7d7f7a']:TIERS[r.i]}
+function tierOf(r){return !r.best?['À tester','#7d7f7a']:r.perso?['Sans palier','#7d7f7a']:TIERS[r.i]}
 function L(k,w=S.who){S.log[w]??={};S.log[w][k]??=[];return S.log[w][k]}
 const NM=w=>w==='me'?ME.name:BRO.name;const NAME=w=>w===S.who?'Toi':NM(w);const OTH=w=>w==='me'?'bro':'me';
 function setOf(k,i,w=S.who){const ex=EX[S.type][k],e=estimate(ex,w);return L(k,w)[i]||{w:e.w,r:e.t,done:false,est:true}}
@@ -869,7 +869,7 @@ function afterDone(k){if(curRow(k)<0){const all=EX[S.type].every((_,j)=>curRow(j
 let P=null,rec2=null,simT=0;
 function openPad(k,i,fl){const v=setOf(k,i);P={k,i,fl,buf:'',w:v.w,r:v.r};drawPad();$('#pad').className='pad on';$('#scrim').classList.add('on');mark()}
 function closePad(){$('#pad').classList.remove('on');$('#scrim').classList.remove('on');stopVoice();P=null;document.querySelectorAll('.cell.f').forEach(c=>c.classList.remove('f'))}
-$('#scrim').onclick=closePad;
+$('#scrim').onclick=()=>{closePad();$('#rprop').classList.remove('on');$('#csheet').classList.remove('on')};
 function mark(){document.querySelectorAll('.cell.f').forEach(c=>c.classList.remove('f'));if(P)$(`[data-c="${P.k},${P.i},${P.fl}"]`)?.classList.add('f')}
 function drawPad(){const ex=EX[S.type][P.k],kg=P.fl===0,cur=kg?P.w:P.r,shown=P.buf||f(cur);
   $('#pad').innerHTML=`<div class="grab"></div>
@@ -964,7 +964,7 @@ drawChips();setColor(COL);
 document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{$('#app').classList.remove('bg-vert','bg-salle','bg-none');if(b.dataset.bg)$('#app').classList.add(b.dataset.bg);document.querySelectorAll('[data-bg]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
 /* ---------- duo : bascule par le logo ---------- */
-function updWho(){document.querySelectorAll('.lw').forEach(l=>{l.classList.toggle('bro',S.who==='bro');l.setAttribute('aria-label',`Passer sur l’app de ${NM(OTH(S.who))}`)});$('#hname').textContent=NM(S.who)}
+function updWho(){document.querySelectorAll('.lw').forEach(l=>{l.classList.toggle('bro',S.who==='bro');l.setAttribute('aria-label','DuO')});$('#hname').textContent=NM(S.who)}
 function swapWho(){S.who=OTH(S.who);try{localStorage.setItem('duo-who',S.who)}catch(e){}if(navigator.vibrate)navigator.vibrate(15);updWho();
   document.querySelectorAll('.lw').forEach(l=>{l.classList.remove('hop');void l.offsetWidth;l.classList.add('hop')});
   if(!S.running){const ty=S.type;buildHome()}else if($('#pList').classList.contains('on'))showPane('pList');else if($('#pEx').classList.contains('on'))refreshPage(S.ex);else if($('#pSum').classList.contains('on'))refreshSum();

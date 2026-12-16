@@ -18,8 +18,12 @@ if(shell){
 /* Glisser vers le bas une fenêtre qui s'ouvre du bas (celles qui ont une poignée) pour la fermer, comme sur iPhone. */
 (()=>{let sh=null,y0=0,dy=0,t0=0,on=false;
 const sheetOf=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){if([...e.children].some(c=>c.classList.contains('grab')))return e}return null};
-const shut=s=>{const sc=document.getElementById('scrim');if(sc&&getComputedStyle(sc).pointerEvents!=='none'){sc.click();return true}
-  const b=s.querySelector('[aria-label="Fermer"],.x,#close');if(b){b.click();return true}return false};
+const shut=s=>{const sc=document.getElementById('scrim');let ok=false;
+  if(sc&&getComputedStyle(sc).pointerEvents!=='none'){sc.click();ok=true}
+  else{const b=s.querySelector('[aria-label="Fermer"],.x,#close');if(b){b.click();ok=true}}
+  /* filet : si la page n'a pas fermé cette fenêtre-là, on la ferme nous-mêmes */
+  if(ok&&s.classList.contains('on')){s.classList.remove('on');if(sc&&!document.querySelector('.on.sheet,.on.pad,.on[class*=sheet]'))sc.classList.remove('on')}
+  return ok};
 addEventListener('touchstart',e=>{sh=null;const s=sheetOf(e.target);if(!s)return;
   /* une liste qui défile dans la fenêtre : on la laisse défiler tant qu'elle n'est pas en haut */
   for(let x=e.target;x&&x!==s.parentElement;x=x.parentElement)if(x.scrollTop>0)return;

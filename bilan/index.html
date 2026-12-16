@@ -223,7 +223,7 @@ function save(){const d=data(),since=d.exp?iso(new Date(new Date().setMonth(new 
  D.prof.bro=D.prof.bro||{...other,name:BRO};
  lsSet('duo-diet-v3',D);
  /* pesée du jour (référence à jeun le matin, sinon après repas : Data corrige l'écart) */
- const Pp=ls('duo-poids')||{me:[],bro:[]},hh=new Date().getHours(),tag=hh>=4&&hh<11?'jeun':hh>=18||hh<4?'soir':'repas';Pp.me=Pp.me||[];Pp.bro=Pp.bro||[];
+ const Pp=ls('duo-poids')||{me:[],bro:[]},tag='jeun'; /* le poids déclaré au bilan est ton poids de référence, pas une pesée après repas */Pp.me=Pp.me||[];Pp.bro=Pp.bro||[];
  const same=Pp.me.find(x=>x[0]===TK&&(x[2]||'jeun')===tag);
  if(same)same[1]=d.kg;else if(!(lastKg&&Math.abs(lastKg-d.kg)<.05&&pw[pw.length-1][0]===TK))Pp.me.push([TK,d.kg,tag]);
  lsSet('duo-poids',Pp);

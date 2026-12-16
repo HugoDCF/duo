@@ -13,7 +13,8 @@
 html,body{margin:0;height:100%;background:var(--bg)}
 body{color:var(--w);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;justify-content:center}
 button,input{font:inherit;color:inherit;border:0;background:none}
-.app{width:100%;max-width:440px;min-height:100%;padding:calc(36px + var(--st)) 22px calc(28px + var(--sb));display:flex;flex-direction:column;position:relative;overflow:hidden}
+.app{width:100%;max-width:440px;height:100%;padding:calc(36px + var(--st)) 22px calc(28px + var(--sb));display:flex;flex-direction:column;position:relative;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.app>*{flex-shrink:0}
 .glow{position:absolute;left:50%;top:-120px;width:520px;height:420px;translate:-50% 0;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 22%,transparent),transparent);pointer-events:none}
 .logo{width:150px;height:auto;position:relative;align-self:flex-start;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--a) 35%,transparent))}
 h1{margin:22px 0 6px;font-size:26px;letter-spacing:-.03em;line-height:1.15}

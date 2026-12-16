@@ -273,6 +273,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .flood>*{position:relative}
 .flood.on{clip-path:circle(150% at 50% 92%)}
 .flood.out{opacity:0}
+.flood:not(.on){transition:none} /* se referme d’un coup, sans bulle qui rétrécit sur la barre du bas */
 .flood .mk{width:140px;aspect-ratio:1.4;background:var(--ink);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .flood h2{margin:0;font-size:40px;font-weight:800;letter-spacing:-.045em;line-height:1}
 .flood p{margin:0;font-size:14px;font-weight:600;opacity:.65}
