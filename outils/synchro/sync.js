@@ -163,10 +163,16 @@ function onPartner(snap){const data=assemble(snap),M=meta(),first=!partnerSeen;l
   lsSet(key,put(key,cur,'bro',v));changed=true}
  partnerSeen=true;status({partnerAt:Date.now(),partner:!snap.empty});if(changed)bump();if(first){schedule();referee()}}
 /* nuit envoyée par le Raccourci iPhone (people/<moi>/data/sante, champ v = texte de Santé) : rangée dans mes nuits */
-function onSante(snap){const S=window.DuoSante;let raw=null;snap.forEach(d=>{if(d.id==='sante')raw=d.data().v});
- if(!S||typeof raw!=='string'||!raw)return false;const h=hash(raw),M=meta();if(M.sante===h)return false;M.sante=h;setMeta(M);
- const cur=ls('duo-sommeil')||{},n=S.complete(S.parse(raw),cur.me);if(!n)return false;const nv=S.store(n,cur);if(!nv)return false;
- lsSet('duo-sommeil',nv);toast('Nuit reçue de Santé');return true}
+function onSante(snap){const S=window.DuoSante;let doc=null;snap.forEach(d=>{if(d.id==='sante')doc=d.data()});
+ if(!S||!doc)return false;let changed=false;const M=meta();
+ /* pas du jour (p) avec l'heure d'envoi (t) */
+ const x=S.steps&&S.steps(doc.p,doc.t);
+ if(x){const h=hash(x.d+'|'+x.n);if(M.santeP!==h){M.santeP=h;setMeta(M);const nv=S.storeSteps(x,ls('duo-pas'));if(nv){lsSet('duo-pas',nv);changed=true}}}
+ /* nuit (v) */
+ const raw=doc.v;if(typeof raw==='string'&&raw){const h=hash(raw);if(M.sante!==h){M.sante=h;setMeta(M);
+  const cur=ls('duo-sommeil')||{},n=S.complete(S.parse(raw),cur.me),nv=n&&S.store(n,cur);
+  if(nv){lsSet('duo-sommeil',nv);toast('Nuit reçue de Santé');changed=true}}}
+ return changed}
 function onOwn(snap){const data=assemble(snap);let changed=false;if(onSante(snap)){changed=true;schedule()}
  /* données de test encore sur le serveur : retirées (ce téléphone renverra les siennes, déjà nettoyées) */
  for(const key in KEYS){if(data[key]===undefined)continue;const c=cut(key,data[key]);if(JSON.stringify(c)===JSON.stringify(data[key]))continue;

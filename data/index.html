@@ -831,9 +831,10 @@ function render(){
  $('#stepSub').textContent=`objectif ${sp(tg)} / jour`;
  const pc=today?Math.min(1,today[1]/tg):0,C=2*Math.PI*36;
  $('#steps').innerHTML=`<div class="stepsrow"><div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#1f1f21" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--a)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" style="filter:drop-shadow(0 0 5px var(--a))"/></svg><b class="n">${Math.round(pc*100)} %</b></div>
-  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?'Installe le raccourci Santé pour voir tes pas':`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
+  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?(mine?'<button class="tag" id="stInst" style="margin-top:4px">Installer l’envoi auto des pas</button>':'Pas encore de pas reçus'):`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
   <div class="fig" style="height:90px"><svg id="figP"></svg></div>
   <div class="sub" style="margin-top:6px">${!ST[w].length?'':Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
+ if($('#stInst'))$('#stInst').onclick=()=>{openNight();$('#nHowT').style.display='';$('#nHow').scrollIntoView({block:'start'})};
 
  /* corps et prédictions (résumé) */
  PJ=project(w);const now=bw(w);
@@ -1239,7 +1240,7 @@ $('#weighBtn').onclick=openWeigh;
 /* ---------- sommeil : saisie rapide d'une nuit et import depuis Santé ----------
  Une PWA ne peut pas lire Santé. Le Raccourci iPhone « DuO Sommeil » lit les nuits dans Santé
  et les copie dans le presse-papiers ; DuO les colle ici. Sans Raccourci : saisie à la main en 10 s. */
-const SC_NAME='DuO Sommeil';
+const SC_NAME='DuO Sante';
 const parseHealth=t=>window.DuoSante?DuoSante.parse(t):null,estSt=(t,a)=>DuoSante.estSt(t,a),AWK=[3,8,15,25];
 function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  const tm=m=>{m=((Math.round(m)%1440)+1440)%1440;return`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
@@ -1248,20 +1249,16 @@ function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  let bed=ex?ex.bed:usual('bed',-30),wake=ex?ex.wake:usual('wake',450),lat=ex?ex.lat:15,wk=ex?Math.min(3,ex.wk):1;
  const D2=[[TK,'Cette nuit'],[iso(addD(TODAY,-1)),'La nuit d’avant']];
  sheet(`<h3>Ma nuit</h3><p>Ta nuit peut arriver toute seule depuis Santé, ou se noter à la main.</p>
-  <div class="subh">Automatique, chaque matin</div>
-  <div class="box" style="padding:10px 14px"><div class="sub">${lastAuto?`Dernière nuit reçue de Santé : <b style="color:var(--a)">${pd(lastAuto.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</b>.`:'Aucune nuit reçue automatiquement pour l’instant.'} Une fois réglé, ton iPhone envoie ta nuit tout seul quand tu te lèves : tu n’as rien à toucher.</div>
-   <button class="toggle" id="nHow" style="margin-top:8px">Régler l’envoi automatique (une seule fois, 5 min)</button><div id="nHowT" style="display:none" class="sub">
-   <p style="margin:8px 0 4px"><b>A. Le Raccourci</b> (app Raccourcis › + › nomme-le <b>${SC_NAME}</b>) :</p>
-   <ol style="padding-left:18px;margin:4px 0;line-height:1.5">
-   <li><b>Rechercher des échantillons de santé</b> : Type <b>Analyse du sommeil</b>, filtre <b>Date de début</b> est dans les <b>2 derniers jours</b>.</li>
-   <li><b>Répéter avec chaque élément</b>. Dedans, une action <b>Texte</b> : Élément répété › <b>Valeur</b>, tape <b>;</b>, Élément répété › <b>Date de début</b>, tape <b>;</b>, Élément répété › <b>Date de fin</b>.</li>
-   <li>Après « Fin de la répétition » : <b>Combiner le texte</b> avec <b>Nouvelles lignes</b>.</li>
-   <li><b>Obtenir le contenu de l’URL</b> :<br><code data-c style="font-size:10.5px;word-break:break-all;text-decoration:underline dotted">https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=AIzaSyB7Q6HEcTuBhyykFbz4kCjkCBtrJvKB3cA</code><br>Méthode <b>POST</b>, Corps <b>JSON</b> : <b>email</b> = <code>${DUO_MX?'maxime':'hugo'}@duo-app.invalid</code>, <b>password</b> = ton code DuO, <b>returnSecureToken</b> = Booléen Vrai.</li>
-   <li><b>Obtenir la valeur du dictionnaire</b> pour la clé <b>idToken</b>.</li>
-   <li><b>Obtenir le contenu de l’URL</b> :<br><code data-c style="font-size:10.5px;word-break:break-all;text-decoration:underline dotted">https://firestore.googleapis.com/v1/projects/duo-app-2466c/databases/(default)/documents/people/${DUO_MX?'maxime':'hugo'}/data/sante</code><br>Méthode <b>PATCH</b>. En-tête <b>Authorization</b> = <code>Bearer </code> suivi de la Valeur du dictionnaire. Corps <b>JSON</b> : clé <b>fields</b> (Dictionnaire) › <b>v</b> (Dictionnaire) › <b>stringValue</b> (Texte) = le Texte combiné.</li></ol>
-   <p style="margin:8px 0 4px"><b>B. Le déclencheur</b> : Raccourcis › Automatisation › + › <b>Concentration</b> › <b>Sommeil</b> › <b>Lorsque désactivé</b> › <b>Exécuter immédiatement</b> › choisis ${SC_NAME}. Ça se lance quand tu fermes l’écran du réveil, téléphone déverrouillé (Santé est illisible quand l’iPhone est verrouillé). En plus, tu peux ajouter une automatisation <b>Heure de la journée</b> (ex. 10 h) qui lance le même Raccourci : DuO ignore les doublons.</p>
-   <p style="margin:4px 0">Touche une adresse pour la copier.</p><p style="margin:4px 0">Il faut que tes nuits soient dans Santé : active le <b>programme Sommeil</b> (Santé › Sommeil), l’iPhone note ton coucher et ton lever. Pour les <b>phases</b> (profond, paradoxal), ajoute une app qui écoute ta nuit au micro et écrit dans Santé, comme <b>Snollo</b> (gratuit) : DuO prend ses phases toutes seules, sinon il les estime.</p>
-   <p style="margin:4px 0">Tester sans attendre demain : lance le Raccourci à la main, puis rouvre DuO.</p>
+  <div class="subh">Automatique : nuit et pas</div>
+  <div class="box" style="padding:10px 14px"><div class="sub">${lastAuto?`Dernière nuit reçue de Santé : <b style="color:var(--a)">${pd(lastAuto.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</b>.`:'Aucune nuit reçue de Santé pour l’instant.'} Une fois réglé, ton iPhone envoie ta nuit et tes pas tout seul : tu n’as rien à toucher.</div>
+   <button class="toggle" id="nHow" style="margin-top:8px">Installer l’envoi automatique (une seule fois, 2 min)</button><div id="nHowT" style="display:none" class="sub">
+   <ol style="padding-left:18px;margin:8px 0;line-height:1.55">
+   <li><a class="tag" style="display:inline-flex;align-items:center;text-decoration:none;background:var(--a);color:var(--ink)" href="../raccourci/${DUO_MX?'maxime':'hugo'}/${encodeURIComponent(SC_NAME)}.shortcut">Télécharger le Raccourci</a><br>Ouvre le fichier › <b>Ajouter le raccourci</b> › tape ton <b>code DuO</b> quand il le demande.</li>
+   <li>Dans Raccourcis, touche <b>${SC_NAME}</b> une fois pour le lancer. Réponds <b>Toujours autoriser</b> à chaque question (Santé, Google).</li>
+   <li>Onglet <b>Automatisation</b> › <b>+</b> › <b>Concentration</b> › <b>Sommeil</b> › <b>Lorsque désactivé</b> › <b>Exécuter immédiatement</b> › <b>${SC_NAME}</b>. Ta nuit part quand tu fermes l’écran du réveil.</li>
+   <li>Pour les pas dans la journée : <b>+</b> › <b>App</b> › choisis une app que tu ouvres souvent (Instagram, Snapchat…) › <b>Est ouverte</b> › <b>Exécuter immédiatement</b> › <b>${SC_NAME}</b>. Tes pas partent à chaque fois, sans rien t’afficher.</li></ol>
+   <p style="margin:4px 0">Santé ne se lit que quand l’iPhone est déverrouillé : c’est pour ça qu’on part du réveil et de l’ouverture d’une app, pas d’une heure fixe.</p>
+   <p style="margin:4px 0">Pour la nuit, active le <b>programme Sommeil</b> (Horloge › Réveils › Sommeil | Réveil). Pour les <b>phases</b>, ajoute une app qui écoute ta nuit au micro et écrit dans Santé, comme <b>Snollo</b> (gratuit) ; sinon DuO les estime.</p>
    <button class="tag" id="nPaste" style="margin-top:6px">Secours : coller le texte du Raccourci</button>
    <div class="sub" id="nImp" style="margin-top:6px"></div>
    <textarea id="nTxt" placeholder="Appui long ici › Coller" style="display:none;width:100%;height:70px;margin-top:8px;border-radius:12px;background:var(--c2);color:var(--w);border:0;padding:8px;font-size:12px"></textarea></div></div>

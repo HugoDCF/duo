@@ -52,5 +52,12 @@ function complete(n,past){if(!n)return null;const p=(past||[]).slice(-14);
 function store(n,obj){obj=obj||{};obj.me=obj.me||[];obj.bro=obj.bro||[];const ex=obj.me.find(x=>x.d===n.d);
  if(ex&&ex.src==='main')return false;if(ex&&JSON.stringify(ex)===JSON.stringify(n))return false;
  obj.me=obj.me.filter(x=>x.d!==n.d).concat([n]).sort((a,b)=>a.d.localeCompare(b.d)).slice(-120);return obj}
-window.DuoSante={parse:parseHealth,estSt,complete,store,AWK};
+/* pas du jour envoyés par le Raccourci : p = total (texte, format du téléphone), t = heure d'envoi ISO */
+function steps(p,t){const n=Math.round(parseFloat(String(p||'').replace(/[\s\u00a0\u202f]/g,'').replace(',','.')));
+ const m=/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(t||''));if(!m||!isFinite(n)||n<0||n>150000)return null;return{d:m[1],n,h:m[2]+':'+m[3]}}
+/* range les pas dans duo-pas (case « me ») : une valeur par jour, la plus récente ; jamais en dessous d'un total déjà reçu */
+function storeSteps(x,obj){obj=obj||{};obj.me=obj.me||[];obj.bro=obj.bro||[];const old=obj.me.filter(e=>e[0]===x.d),best=Math.max(0,...old.map(e=>+e[1]||0));
+ if(old.length===1&&old[0][1]===x.n)return false;const n=Math.max(best,x.n);
+ obj.me=obj.me.filter(e=>e[0]!==x.d).concat([[x.d,n,x.h]]).sort((a,b)=>a[0].localeCompare(b[0])).slice(-400);return obj}
+window.DuoSante={parse:parseHealth,estSt,complete,store,steps,storeSteps,AWK};
 })();
