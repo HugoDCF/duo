@@ -28,7 +28,8 @@ const neatSteps=n=>{let b=NEAT_STEPS[0];for(const x of NEAT_STEPS)if(Math.abs(x[
 
 /* ---------- corps ---------- */
 const navy=(m,cm)=>m&&m.taille&&m.cou&&m.taille>m.cou?495/(1.0324-.19077*Math.log10(m.taille-m.cou)+.15456*Math.log10(cm))-450:null;
-function lastMens(slot,before){const M=ls('duo-mens'),a=(M&&M[slot]||[]).filter(m=>m.taille&&m.cou&&(!before||m.d<before)).sort((x,y)=>x.d.localeCompare(y.d));return a[a.length-1]||null}
+/* la dernière mesure d'avant la semaine ; s'il n'y en a pas encore (premier bilan cette semaine), la toute première : Diet et le bilan donnent alors les mêmes chiffres */
+function lastMens(slot,before){const M=ls('duo-mens'),all=(M&&M[slot]||[]).filter(m=>m.taille&&m.cou).sort((x,y)=>x.d.localeCompare(y.d)),a=all.filter(m=>!before||m.d<before);return a[a.length-1]||all[0]||null}
 /* % de gras : mesuré (US Navy, hommes) sinon estimé par l'IMC (Deurenberg 1991) */
 function bodyFat(pr,slot,before){const cm=pr.cm||178,m=(pr.sex||'h')==='h'?lastMens(slot,before):null,b=navy(m,cm);
  if(b!=null&&b>3&&b<55)return{bf:b,measured:true};
