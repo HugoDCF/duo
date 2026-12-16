@@ -412,7 +412,7 @@ addEventListener('storage',e=>{if(e.key!=='duo-rest'||!e.newValue)return;try{con
 let PLACE=(()=>{try{return +localStorage.getItem('duo-place')||15}catch(e){return 15}})();
 let GRACE=(()=>{try{return +localStorage.getItem('duo-grace')||10}catch(e){return 10}})();
 let ARM=null;
-let who='me',mode='rest',speed=1,vt=0,last=performance.now(),beeped={};
+let FROMS=false,who='me',mode='rest',speed=1,vt=0,last=performance.now(),beeped={};
 let CH={run:false,acc:0,t0:0,laps:[]};
 let GA={len:45,rest:30,ph:'hold',run:false,t0:0,acc:0,round:1,rounds:3,done:false,b:{}};
 
@@ -478,6 +478,8 @@ function endRest(k,elo){
  p.hist.push({ex:p.ex,s:p.set,real:Math.round(el),tg:ex.rest,why:p.why});
  p.st='idle';p.set++;if(p.set>ex.s){p.set=1;p.ex=(p.ex+1)%PROG.length}
  const over=el-ex.rest;
+ /* repos lancé depuis Séances : fini, on retourne à l'exercice */
+ if(k==='me'&&FROMS){FROMS=false;setTimeout(()=>{if(window.duoGo)duoGo('seances')},1400)}
  toast(over>5?`Repos ${fmt(el)} compté (+${fmt(over)})${p.why==='poids'?' · temps de chargement':p.why==='recup'?' · besoin de récup noté':''}`:`Repos ${fmt(el)} · série suivante : ${kg(im.w)} kg × ${im.r}${im.d?` (${im.d})`:''}`);
  render(true);
 }
@@ -674,7 +676,7 @@ document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>setCol(b.dataset.c))
 (()=>{let g=null;try{g=JSON.parse(localStorage.getItem('duo-go')||'null');localStorage.removeItem('duo-go')}catch(e){}
  if(!g||Date.now()-g.t>600000)return;const k=g.who==='bro'?'bro':'me';let x=PROG.findIndex(e=>e.n===g.n);
  if(x<0){PROG.push({n:g.n,rest:g.rest||120,w:g.w,r:g.r,s:g.s});x=PROG.length-1}else{PROG[x].w=g.w;PROG[x].r=g.r;PROG[x].s=g.s}
- const p=P[k];p.ex=x;p.set=g.set;p.st='idle';p.pend=0;who=k;startRest(k,true);p.t0=vt-Math.min(60,(Date.now()-g.t)/1000);
+ const p=P[k];p.ex=x;p.set=g.set;p.st='idle';p.pend=0;who=k;FROMS=k==='me';startRest(k,true);p.t0=vt-Math.min(60,(Date.now()-g.t)/1000);
 })();
 (()=>{const a=document.querySelectorAll('.nav a')[1];if(a)a.onclick=e=>{e.preventDefault();let b=null;try{b=localStorage.getItem('duo-back')}catch(_){}if(b)location.href=b;else location.href='../seances/'}})();
 render(true);

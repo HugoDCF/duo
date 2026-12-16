@@ -561,7 +561,7 @@ function render(){load();RG=0;
 
  <div class="h2"><b>Aujourd'hui</b><span>touche pour remplir</span></div>
  <div class="tiles">
-  ${LIVE||!mine()?'':`<button class="tile w2" id="launch"><div class="go2"><small>Séance du jour · recommandée</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
+  ${LIVE||!mine()?'':`<button class="tile w2" id="launch"><div class="go2"><small>${rec&&rec.done?'Séance faite aujourd’hui · la prochaine':'Séance du jour · recommandée'}</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
   <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Calories</span>${mine()?`<span class="plus">${ico('plus')}</span>`:''}
    <span class="rg">${ring([[kT?kc/kT:0,'var(--a)',1]],{w:10})}<div><b class="n">${kT?fmt(Math.max(0,kT-kc)):'—'}</b><small>kcal rest.</small></div></span><span class="s">${kT?`${fmt(kc)} / ${fmt(kT)}`:'ouvre Diet'}</span></button>
   <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Protéines</span>

@@ -591,7 +591,8 @@ const PK={masse:2,seche:2.2,recompo:2},ADJ={masse:300,seche:-450,recompo:0};
 /* machine assistée (dips) : la charge réellement soulevée est le poids du corps moins le contrepoids */
 const isAssist=n=>/assist/i.test(n);
 const sBest=(s,n,w)=>{const a=s.ex[n];if(!a)return 0;const b=isAssist(n)?(w?bwAt(w,s.d):70):0;return Math.max(...a.map(([k,r])=>e1(isAssist(n)?Math.max(0,b-k):k,r)))};
-const sVol=s=>Object.values(s.ex).flat().reduce((x,[k,r])=>x+k*r,0);
+/* volume : une machine assistée ne compte pas (son poids est une aide, pas une charge) */
+const sVol=s=>Object.entries(s.ex).filter(([n])=>!isAssist(n)).flatMap(([,a])=>a).reduce((x,[k,r])=>x+k*r,0);
 /* pesées : référence = matin à jeun ; les autres corrigées par ton écart habituel */
 function offsets(w){const by={};(P[w]||[]).forEach(([d,kg,t])=>{(by[d]=by[d]||{})[t||'jeun']=kg});const o={repas:.6,soir:.8,toilettes:.2};
  for(const t in o){const diffs=Object.values(by).filter(x=>x.jeun!=null&&x[t]!=null).map(x=>x[t]-x.jeun);if(diffs.length>=3)o[t]=med(diffs)}return o}
@@ -879,7 +880,7 @@ function render(){
  const all=H[w],volT=all.reduce((a,s)=>a+sVol(s),0),hours=all.reduce((a,s)=>a+s.dur,0)/3600;
  const EQ=[[6000,'éléphants d’Afrique'],[1500,'voitures citadines'],[450,'pianos à queue'],[150000,'baleines bleues'],[200,'motos'],[3500,'camions de pompiers'],[80,N_BRO]].filter(e=>volT/e[0]>=1&&!(e[1]===N_BRO&&w==='bro'));
  const eq=EQ[Math.floor(Math.random()*EQ.length)]||[1000,'tonnes'];
- const sets=all.flatMap(s=>Object.entries(s.ex).flatMap(([n,ss])=>ss.map(x=>[n,...x]))),top=sets.sort((a,b)=>b[1]-a[1]||b[2]-a[2])[0];
+ const sets=all.flatMap(s=>Object.entries(s.ex).filter(([n])=>!isAssist(n)).flatMap(([n,ss])=>ss.map(x=>[n,...x]))),top=sets.sort((a,b)=>b[1]-a[1]||b[2]-a[2])[0];
  const cnt={};all.forEach(s=>Object.keys(s.ex).forEach(n=>cnt[n]=(cnt[n]||0)+1));const fav=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
  let bestW=0;for(let o=0;o<12;o++){const m=addD(monday(TODAY),-o*7);bestW=Math.max(bestW,all.filter(s=>s.d>=iso(m)&&s.d<=iso(addD(m,6))).reduce((a,s)=>a+sVol(s),0))}
  $('#fun').innerHTML=`<button class="night" id="eqBtn" style="width:100%;text-align:left"><div><div class="sub">Total soulevé</div><div class="big n">${f1(volT/1000)}<small>tonnes</small></div></div><div class="eqb"><div class="big n up">${f1(volT/eq[0])}</div><div class="sub">${eq[1]}</div></div></button>
