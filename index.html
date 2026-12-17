@@ -22,10 +22,35 @@ iframe.login{z-index:3;visibility:visible;transition:opacity .35s}
 iframe.login.bye{opacity:0;pointer-events:none}
 iframe.acct{z-index:4}
 iframe.bilan{z-index:5}
+/* Écran de fête : nouveau succès, niveau d'exercice, promotion (envoyé par Data, affiché par-dessus tous les onglets) */
+#celeb{position:fixed;inset:0;z-index:20;background:var(--ca,#c8f04a);color:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 28px;text-align:center;font-family:Inter,-apple-system,system-ui,sans-serif;clip-path:circle(0 at 50% 50%);pointer-events:none;overflow:hidden;transition:clip-path .55s cubic-bezier(.6,0,.2,1),opacity .35s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#celeb.on{clip-path:circle(150% at 50% 50%);pointer-events:auto}#celeb.out{opacity:0}
+#celeb::before{content:"";position:absolute;left:50%;top:42%;width:1400px;height:1400px;translate:-50% -50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.26) 0 8deg,transparent 8deg 18deg);animation:cspin 18s linear infinite}
+#celeb>*{position:relative}
+#celeb .k{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+#celeb .mk{width:168px;height:168px;margin:6px 0 10px;background:#0a0a0a;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#celeb .mk.no{-webkit-mask:none;mask:none;background:none;font-size:110px;line-height:168px}
+#celeb h2{margin:0;font-size:36px;font-weight:800;letter-spacing:-.045em;line-height:1.02;max-width:340px}
+#celeb p{margin:0;font-size:15px;font-weight:600;opacity:.68;max-width:320px;line-height:1.3}
+#celeb .pt{margin-top:6px;padding:6px 12px;border-radius:99px;background:#0a0a0a;color:var(--ca,#c8f04a);font-size:14px;font-weight:800}
+#celeb .dots{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);display:flex;gap:6px}
+#celeb .dots i{width:7px;height:7px;border-radius:9px;background:#0a0a0a;opacity:.25}#celeb .dots i.on{opacity:.9;width:18px}
+#celeb small{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);font-size:12px;font-weight:600;opacity:.5}
+#celeb .k.go{animation:cin .4s .05s both}#celeb .mk.go{animation:cpop .7s cubic-bezier(.3,1.6,.5,1) both}
+#celeb h2.go{animation:cin .45s .18s both}#celeb p.go,#celeb .pt.go{animation:cin .45s .28s both}
+#celeb.rank .mk.go{animation:cpop .7s cubic-bezier(.3,1.6,.5,1) both,cglow 1.6s .7s ease-in-out infinite}
+#celeb .cf{position:absolute;left:50%;top:40%;width:9px;height:14px;border-radius:2px;background:#0a0a0a;opacity:0;animation:cconf 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+#celeb .cf:nth-child(3n){background:#fff;width:7px;height:7px;border-radius:9px}
+@keyframes cspin{to{rotate:360deg}}
+@keyframes cpop{0%{transform:scale(0) rotate(-14deg)}60%{transform:scale(1.18) rotate(4deg)}100%{transform:none}}
+@keyframes cin{from{opacity:0;transform:translateY(14px)}}
+@keyframes cglow{50%{transform:scale(1.06)}}
+@keyframes cconf{0%{opacity:1;transform:translate(-50%,-50%) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r))}}
 </style>
 </head>
 <body>
 <div id="safe"></div>
+<div id="celeb" role="dialog" aria-live="assertive" aria-label="Bravo"></div>
 <script src="duo-config.js"></script>
 <script src="duo-science.js"></script>
 <script src="duo-duel.js"></script>
@@ -94,6 +119,26 @@ function bilanCheck(){try{if(!localStorage.getItem('duo-me')||sessionStorage.get
   const D=JSON.parse(localStorage.getItem('duo-diet-v3')||'null');if(D&&D.prof&&D.prof.me&&D.prof.me.bilan)return}catch(e){return}bilan()}
 window.duoBilan=bilan;
 window.duoBilanDone=skip=>{const b=document.querySelector('iframe.bilan');if(skip){if(b){b.classList.add('bye');setTimeout(()=>b.remove(),400)}return}location.reload()};
+})();
+/* ---------- écran de fête : file de cartes (niveaux, succès, puis rank), une vibration chacune, un toucher pour passer ---------- */
+(()=>{const el=document.getElementById('celeb'),Q=[];let busy=false,tm=0,n=0,i=0;
+ const VIB={badge:[40,30,90],level:[30,40,30,40,100],rank:[60,40,60,40,180],more:[40,30,90]};
+ const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ function card(x){el.className='on '+(x.k||'');
+  const cf=Array.from({length:22},(_,j)=>{const a=Math.random()*Math.PI*2,d=140+Math.random()*190;return`<i class="cf" style="--dx:${Math.cos(a)*d|0}px;--dy:${Math.sin(a)*d-60|0}px;--r:${Math.random()*720-360|0}deg;animation-delay:${Math.random()*.12}s"></i>`}).join('');
+  el.innerHTML=`${cf}<div class="k go">${esc(x.lab)}</div><div class="mk go${x.img?'':' no'}"${x.img?` style="--m:url('${esc(x.img)}')"`:''}>${x.img?'':'🏆'}</div><h2 class="go">${esc(x.t)}</h2>${x.s&&x.s!==x.t?`<p class="go">${esc(x.s)}</p>`:''}${x.pts?`<div class="pt go">+${x.pts} pts</div>`:''}${n>1?`<div class="dots">${Array.from({length:n},(_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>`:''}<small>Touche pour continuer</small>`;
+  try{navigator.vibrate&&navigator.vibrate(VIB[x.k]||VIB.badge)}catch(e){}
+  clearTimeout(tm);tm=setTimeout(next,x.k==='rank'?3600:2800)}
+ function next(){clearTimeout(tm);if(!Q.length){el.classList.add('out');setTimeout(()=>{el.className='';el.innerHTML='';busy=false},380);return}i++;card(Q.shift())}
+ function start(){if(document.querySelector('iframe.login:not(.bye),iframe.acct,iframe.bilan')){setTimeout(start,1200);return}
+  busy=true;n=Q.length;i=0;el.className='';void el.offsetWidth;card(Q.shift())}
+ el.addEventListener('click',()=>{if(busy)next()});
+ window.duoCelebrate=(items,col)=>{if(!items||!items.length)return;if(col)el.style.setProperty('--ca',col);
+  /* au-delà de 5 : les 4 premières, puis une carte récap */
+  let L=items.slice();if(L.length>5){const r=L.splice(4);L.push({k:'more',lab:'Et ce n’est pas tout',t:`+${r.length} autres`,s:r.map(x=>x.t).join(' · ')})}
+  Q.push(...L);if(!busy)start();else n+=L.length};
+})();
+(()=>{
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>

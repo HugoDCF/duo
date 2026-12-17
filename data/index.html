@@ -760,7 +760,7 @@ function nsf(n){const inBed=n.wake-n.bed,eff=slept(n)/inBed*100,c=[
  return{c,score:Math.round(avg(c.map(x=>x[2]))/2*100)}}
 
 function render(){
- const mine=who==='me',w=who;RK=rankSim(w);PR=pillars(w,RK);
+ const mine=who==='me',w=who;RK=rankSim(w);PR=pillars(w,RK);clearTimeout(CELT);CELT=setTimeout(celebCheck,350);
  $('#app').classList.toggle('bro',!mine);$('#lw').classList.toggle('bro',!mine);
  $('#lw').setAttribute('aria-label',mine?'Voir les stats de '+N_BRO:'Revenir sur tes stats');
  $('#ro').innerHTML=`<span>Tu regardes les stats de ${NAMES[w]}</span><button id="roBack">Revenir</button>`;$('#roBack').onclick=()=>$('#lw').click();
@@ -1331,6 +1331,24 @@ function exUnlocked(w){const got=new Map();
 const SUC_LATER=new Set(['Tortue','Paresseux','Girouette','Hamster','Chat et souris','Coach','Bras de fer','Robot','Treize à la douzaine','Caméléon','Pic-vert','Accro','Perfection','Séance abandonnée','Premier repos','Chrono serré','Métronome','Speedrun','Patient','Mille repos',"Le temps c'est des muscles",'Repos de diva','Pause café','Téléphone trop long','Repas de minuit','Honnête',"Banane d'avant-séance",'Shaker de fin','Couche-tôt','Mascotte réveillée']);
 const SUC_BY=Object.fromEntries(SUC.map(b=>[b[1],b]));
 const SUC_MEMO={};
+/* ---------- fêtes : nouveaux succès, niveaux d'exercice et promotions (toujours ceux de 'me', même en regardant l'autre)
+   comparés à la dernière photo (duo-celeb-me), puis envoyés à la coquille qui affiche l'écran de fête par-dessus l'onglet ouvert.
+   1re visite : photo prise en silence. Plus de 12 nouveautés d'un coup (synchro d'un autre téléphone) : pas de rafale. */
+var CELT=0;
+function celebCheck(){try{
+ const P=parent;if(!P||P===window||!P.duoCelebrate)return;
+ const rk=who==='me'?RK:rankSim('me'),got=sucAll('me'),cur=[...got.keys()].filter(n=>SUC_BY[n]&&SUC_BY[n][2]>0);
+ const K='duo-celeb-me';let prev=null;try{prev=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+ const now={b:cur,L:rk.L|0,pl:!!rk.placed};localStorage.setItem(K,JSON.stringify(now));
+ if(!prev||!Array.isArray(prev.b))return;
+ const ps=new Set(prev.b),nw=cur.filter(n=>!ps.has(n));if(nw.length>12)return;
+ const rel=u=>u?String(u).replace(/^\.\.\//,''):null,it=[];
+ nw.filter(n=>SUC_BY[n][0].startsWith('Exercice · ')).forEach(n=>{const b=SUC_BY[n],c=b[0].slice(11),ex=EXI[c]||EXI[c.replace(/ \(.*\)$/,'')];
+  it.push({k:'level',lab:'Niveau gagné',t:c.replace(/ \(.*\)$/,''),s:'Niveau '+b[1].split(' · ').pop()+' · '+b[3].replace(/^1 rep propre : /,''),pts:b[2],img:ex?`img/exercices/${ex}.png`:null})});
+ nw.filter(n=>!SUC_BY[n][0].startsWith('Exercice · ')).forEach(n=>{const b=SUC_BY[n];it.push({k:'badge',lab:'Succès débloqué',t:b[1],s:b[3],pts:b[2],img:rel(sucImg(b))})});
+ if(now.pl&&!prev.pl)it.push({k:'rank',lab:'Placement terminé',t:lname(now.L),s:'Ton rang de départ',img:rel(lvl(now.L).img)});
+ else if(now.pl&&prev.pl&&now.L>prev.L){const a=lvl(prev.L),v=lvl(now.L);it.push({k:'rank',lab:'Promotion !',t:lname(now.L),s:v.t>a.t?`Nouveau rang : ${v.n}`:`Tu passes ${v.n} ${v.d}`,img:rel(v.img)})}
+ if(it.length)P.duoCelebrate(it,COL)}catch(e){}}
 function sucAll(w,noMeta){
  const key=w+'|'+(noMeta?1:0)+'|'+['duo-hist','duo-pas','duo-poids','duo-sommeil','duo-mens','duo-diet-v3','duo-open'].map(k=>(localStorage.getItem(k)||'').length).join(',')+'|'+H[w].length+'|'+TK;
  if(SUC_MEMO[key])return SUC_MEMO[key];
