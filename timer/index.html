@@ -301,6 +301,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .chip[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 14px var(--c)}
 
 [hidden]{display:none!important}
+.rhint{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:4px 10px}
+.rhint span{font-size:15px;font-weight:600;color:var(--w)}.rhint small{font-size:11.5px;color:var(--mu)}
+.app.go .rhint span{color:var(--ink)}.app.go .rhint small{color:rgba(0,0,0,.6)}
 .ldc{flex-direction:row;justify-content:space-between;align-items:center;text-align:left;gap:12px;padding:10px 16px}
 .ldc .nl{display:flex;flex-direction:column;gap:2px}
 .rdy{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:11px;font-weight:600;color:var(--mu);text-align:right}
@@ -381,8 +384,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
  <div class="flood" id="flood"><div class="mk" id="fmk"></div><h2 id="fh"></h2><p id="fp"></p></div>
  <div class="scrim" id="scrim"></div>
  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Réglages du timer"><div class="grab"></div><h3>Réglages du timer</h3>
-  <h4>Temps pour te placer</h4><p>Quand tu appuies sur « Je repars » avant la fin du repos : le temps de prendre tes haltères, puis GO.</p><div class="pre" id="sPl"></div>
-  <h4>Tolérance après la sonnerie</h4><p>Si tu appuies sur « Je repars » dans ce délai, ton repos compte comme pile à l’heure.</p><div class="pre" id="sGr"></div>
+  <h4>Tolérance après la sonnerie</h4><p>Si ta série suivante démarre dans ce délai, ton repos compte comme pile à l’heure.</p><div class="pre" id="sGr"></div>
   <button class="btn pri" id="sOk">OK</button></div>
  <div class="sheet" id="prop" role="dialog" aria-modal="true" aria-label="Lancer le repos"></div>
  <div class="hrip" id="hrip"></div>
@@ -493,7 +495,7 @@ function endRest(k,elo){
  if(k==='me')saveRun();
  const over=el-ex.rest;
  /* repos lancé depuis Séances : fini, on retourne à l'exercice */
- if(k==='me'&&FROMS){FROMS=false;setTimeout(()=>{if(window.duoGo)duoGo('seances')},1400)}
+ if(k==='me')FROMS=false;
  toast(over>5?`Repos ${fmt(el)} compté (+${fmt(over)})${p.why==='poids'?' · temps de chargement':p.why==='recup'?' · besoin de récup noté':''}`:`Repos ${fmt(el)} · série suivante : ${kg(im.w)} kg × ${im.r}${im.d?` (${im.d})`:''}`);
  render(true);
 }
@@ -509,6 +511,13 @@ function loadRun(){let v=null;try{v=JSON.parse(localStorage.getItem('duo-timer')
  p.ex=x;p.set=r.set;p.st=r.st;p.why=r.why;p.t0=vt-(Date.now()-r.t0)/1000;beeped.me={0:Date.now()-r.t0>PROG[x].rest*1000?1:0};
  if(r.st==='place'){p.pt0=vt-(Date.now()-r.pt0)/1000;p.plen=r.plen;p.pb={1:1,2:1,3:1}}
  FROMS=!!r.froms;}
+/* Le ✓ de la série suivante dans Séances clôt le repos : on enlève le temps de la série (≈ 3 s par rep + 10 s). */
+function settle(tEnd){const p=P.me;if(p.st!=='rest'&&p.st!=='place')return;const ex=PROG[p.ex],dur=ex.r*3+10;
+ let el=(tEnd-ep(p.t0))/1000-dur;if(el<0)el=(tEnd-ep(p.t0))/1000;if(el>=ex.rest-dur/2&&el<=ex.rest+GRACE)el=ex.rest;
+ const fs=FROMS;FROMS=false;endRest('me',Math.round(el));FROMS=fs&&false}
+function lastSet(){try{return JSON.parse(localStorage.getItem('duo-lastset')||'null')}catch(e){return null}}
+function settleFromSeances(){const l=lastSet();if(l&&P.me.st==='rest'&&l.t>ep(P.me.t0)+5000)settle(l.t)}
+addEventListener('storage',e=>{if(e.key==='duo-lastset')settleFromSeances()});
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
 
 /* ---------- rendu ---------- */
@@ -538,7 +547,7 @@ function render(full){
  if(placing){
   const pe=vt-p.pt0;setDial(pe/p.plen,false,null);$('#clb').textContent='Mets-toi en place';$('#cbig').textContent=fmt(Math.ceil(p.plen-pe));$('#csub').innerHTML='puis <b>GO</b>';
  }else if(grace){
-  setDial(1,false,null);$('#clb').textContent='Repos fini';$('#cbig').textContent='GO';$('#csub').innerHTML='C’est à toi';
+  setDial(1,false,null);$('#clb').textContent='Repos fini';$('#cbig').textContent='GO';$('#csub').innerHTML='Valide ta série dans Séances';
  }else if(resting){
   setDial(el/ex.rest,over,null);
   $('#clb').textContent=over?'Temps en plus':'Repos';
@@ -551,7 +560,7 @@ function render(full){
  /* bas d'écran */
  let h='';
  if(resting){
-  h+=`<div class="acts">${placing?`<button class="btn" id="cancel">Attendre encore</button><button class="btn pri" id="gonow">GO maintenant</button>`:`<button class="btn pri big" id="rgo"><b>Je repars</b><small id="rgs">${rm>0?`${PLACE} s pour te placer, puis GO`:grace?`repos compté : ${fmt(ex.rest)}`:'le temps en plus est noté'}</small></button>`}</div>`;
+  h+=`<div class="rhint"><span id="nxt">${rm>0?'Pendant ce temps, rien à faire.':'À toi ! Valide ta série avec ✓ dans Séances.'}</span><small>Ton vrai repos est compté jusqu’à ton prochain ✓.</small></div>${FROMS||LIVE?`<div class="acts"><button class="btn big" id="toS"><b>Retour à l’exercice</b><small>le repos continue</small></button></div>`:`<div class="acts"><button class="btn" id="stopR">Arrêter le repos</button></div>`}`;
  }else{
   const hs=p.hist.slice(-8),mx=Math.max(240,...hs.map(x=>x.real));
   const avgR=hs.length?Math.round(hs.reduce((a,x)=>a+x.real,0)/hs.length):0;
@@ -569,7 +578,7 @@ function render(full){
 }
 function updLow(p,el,over){
  const b=$('#rdb'),t=$('#rdt');if(b){const ex=PROG[p.ex],q=Math.min(1,el/ex.rest),pc=Math.round(q*100);b.style.width=pc+'%';$('#rdy').className='rdy '+(q>=.9?'ok':q>=.7?'md':'lo');t.textContent=q>=.9?'Prêt à tout donner ✓':`Récupéré à ${pc} %`}
- const s=$('#rgs');if(s&&p.st==='rest'){const rm=PROG[p.ex].rest-(vt-p.t0),gr=rm<=0&&-rm<GRACE;s.textContent=rm>0?`${PLACE} s pour te placer, puis GO`:gr?`repos compté : ${fmt(PROG[p.ex].rest)}`:'le temps en plus est noté'}
+ const s=$('#nxt');if(s&&p.st==='rest'){const rm=PROG[p.ex].rest-(vt-p.t0);s.textContent=rm>0?'Pendant ce temps, rien à faire.':'À toi ! Valide ta série avec ✓ dans Séances.'}
  updDuo();
 }
 function updDuo(){
@@ -593,7 +602,8 @@ function bindLow(){
  const fb=$('#fxb');if(fb)fb.onclick=restSheet;
  document.querySelectorAll('.duo button').forEach(b=>b.onclick=()=>{who=b.dataset.w;render(true)});
  const dm=$('#demoM');if(dm)dm.onclick=()=>propose(who);
- const rg=$('#rgo');if(rg)rg.onclick=()=>{buzz(15);repart(who)};
+ const ts=$('#toS');if(ts)ts.onclick=()=>{if(window.duoGo)duoGo('seances');else location.href='../seances/'};
+ const sr=$('#stopR');if(sr)sr.onclick=()=>{const p=P[who];endRest(who,vt-p.t0)};
  const rs=$('#rstart');if(rs)rs.onclick=()=>{const p=P[who];p.pend=(p.pend||0)+1;startRest(who,true)};
  const gn=$('#gonow');if(gn)gn.onclick=()=>{const p=P[who];p.pt0=vt-p.plen};
  const hb=$('#hold');if(hb){let tm;const go=()=>{hb.classList.remove('on');const p=P[who];if(p.st==='idle'){p.pend=(p.pend||0)+1;startRest(who,true);toast('Repos lancé · série à compléter dans Séances');return}const rm=PROG[p.ex].rest-(vt-p.t0);if(rm>0)startPlace(who);else{const el=-rm<GRACE?PROG[p.ex].rest:vt-p.t0;beep(1320,.3);buzz([200,80,200]);goFlash(p,impact(p,el));endRest(who,el)}};
@@ -654,7 +664,7 @@ function loop(now){
    if(rp<=0){const el=(p.pt0-p.t0)+p.plen,im=impact(p,el);if(k===who){beep(1320,.35);buzz([200,80,200]);goFlash(p,im)}endRest(k,el);wasOver[k]=false}continue}
   if(p.st!=='rest')continue;const rm=PROG[p.ex].rest-(vt-p.t0),b=beeped[k]??={};
   if(k===who&&mode==='rest')for(const s of [3,2,1])if(rm<=s&&rm>s-1&&!b[s]){b[s]=1;beep(880,.08);buzz(25)}
-  if(rm<=0&&!b[0]){b[0]=1;if(k===who){beep(1320,.35);buzz([300,100,300,100,300]);}else toast(`Repos de ${P[k].name} fini`)}
+  if(rm<=0&&!b[0]){b[0]=1;if(k==='me'&&FROMS&&window.duoGo)setTimeout(()=>{if(P.me.st==='rest')duoGo('seances')},2200);if(k===who){beep(1320,.35);buzz([300,100,300,100,300]);}else toast(`Repos de ${P[k].name} fini`)}
   const ov=rm<0?(-rm<GRACE?1:2):0;if(k===who&&ov!==wasOver[k]){wasOver[k]=ov;render(true);document.querySelectorAll('#why button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r===p.why))}
  }
  render(false);
@@ -667,9 +677,9 @@ function repart(k){const p=P[k],rm=PROG[p.ex].rest-(vt-p.t0);if(rm>0)startPlace(
 $('#lw').onclick=()=>{who=who==='me'?'bro':'me';try{localStorage.setItem('duo-who',who)}catch(e){}const l=$('#lw');buzz(15);render(true);l.classList.remove('hop');void l.offsetWidth;l.classList.add('hop');toast(who==='me'?'Retour sur ton app':`Tu es sur l’app de ${P.bro.name}`)};
 /* ---------- réglages ---------- */
 function sheetHTML(){
- $('#sPl').innerHTML=[10,15,20,30].map(v=>`<button data-pl="${v}" aria-pressed="${PLACE===v}">${v} s</button>`).join('');
+ if(0)$('#sPl').innerHTML=[10,15,20,30].map(v=>`<button data-pl="${v}" aria-pressed="${PLACE===v}">${v} s</button>`).join('');
  $('#sGr').innerHTML=[5,10,15,20].map(v=>`<button data-gr="${v}" aria-pressed="${GRACE===v}">${v} s</button>`).join('');
- document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{PLACE=+b.dataset.pl;try{localStorage.setItem('duo-place',PLACE)}catch(e){}sheetHTML()});
+ if(0)document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{PLACE=+b.dataset.pl;try{localStorage.setItem('duo-place',PLACE)}catch(e){}sheetHTML()});
  document.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{GRACE=+b.dataset.gr;try{localStorage.setItem('duo-grace',GRACE)}catch(e){}sheetHTML()});
 }
 function sheet(on){if(on)sheetHTML();$('#sheet').classList.toggle('on',on);$('#scrim').classList.toggle('on',on);if(!on)render(true)}
@@ -686,11 +696,12 @@ $('#chips').innerHTML=COLORS.map(c=>`<button class="chip" data-c="${c}" style="-
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>setCol(b.dataset.c));setCol(COL);
 
 /* Départ : on reprend le repos en cours s'il y en avait un (app fermée entre-temps). */
-loadRun();
+loadRun();settleFromSeances();
 /* Arrivée depuis Séances : « Lancer le repos » après ✓ */
 (()=>{let g=null;try{g=JSON.parse(localStorage.getItem('duo-go')||'null');localStorage.removeItem('duo-go')}catch(e){}
  if(!g||Date.now()-g.t>600000)return;const k=g.who==='bro'?'bro':'me';let x=PROG.findIndex(e=>e.n===g.n);
  if(x<0){PROG.push({n:g.n,rest:g.rest||120,w:g.w,r:g.r,s:g.s});x=PROG.length-1}else{PROG[x].w=g.w;PROG[x].r=g.r;PROG[x].s=g.s}
+ if(P[k].st==='rest'&&k==='me')settle(g.t);
  const p=P[k];p.ex=x;p.set=g.set;p.st='idle';p.pend=0;who=k;FROMS=k==='me';startRest(k,true);p.t0=vt-Math.min(60,(Date.now()-g.t)/1000);
 })();
 (()=>{const a=document.querySelectorAll('.nav a')[1];if(a)a.onclick=e=>{e.preventDefault();let b=null;try{b=localStorage.getItem('duo-back')}catch(_){}if(b)location.href=b;else location.href='../seances/'}})();
