@@ -857,7 +857,7 @@ function exPage(k){
 }
 function refreshPage(k){if(S.ex===k){$('#pEx').innerHTML=exPage(k);bindPages()}}
 function bindPages(){
-  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.ok.split(',').map(Number);const v=setOf(k,i);L(k)[i]={w:v.w,r:v.r,done:!v.done};
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.ok.split(',').map(Number);const v=setOf(k,i);L(k)[i]={w:v.w,r:v.r,done:!v.done};if(!v.done)try{localStorage.setItem('duo-lastset',JSON.stringify({n:EX[S.type][k].n,i,t:Date.now()}))}catch(e){}
    /* annuler une série faite : un toucher par erreur se rattrape */
    if(v.done)toast(`Série ${i+1} annulée`,['Rétablir',()=>{L(k)[i]={w:v.w,r:v.r,done:true};refreshPage(k);afterDone(k)}]);
    if(!v.done&&navigator.vibrate)navigator.vibrate(12);refreshPage(k);if(!v.done&&curRow(k)>=0)proposeRest(k,i);afterDone(k)});
