@@ -48,14 +48,14 @@ grp = U()
 actions = [
     # 0 : code DuO (demandé à l'installation)
     act('is.workflow.actions.gettext', UUID=u_code, WFTextActionText=tok([''])),
-    # 1 : nuits dans Santé (les 60 échantillons de sommeil les plus récents)
+    # 1 : nuits dans Santé (400 échantillons : assez pour les phases d'un bracelet ou d'une montre)
     act('is.workflow.actions.filter.health.quantity', UUID=u_find,
         WFContentItemFilter={'Value': {'WFActionParameterFilterPrefix': 1, 'WFContentPredicateBoundedDate': False,
             'WFActionParameterFilterTemplates': [{'Bounded': True, 'Operator': 4, 'Property': 'Type', 'Removable': False,
                 'Values': {'Enumeration': {'Value': 'Sleep', 'WFSerializationType': 'WFStringSubstitutableState'}}}]},
             'WFSerializationType': 'WFContentPredicateTableTemplate'},
         WFContentItemSortProperty='Start Date', WFContentItemSortOrder='Latest First',
-        WFContentItemLimitEnabled=True, WFContentItemLimitNumber=60.0),
+        WFContentItemLimitEnabled=True, WFContentItemLimitNumber=400.0),
     # 2-4 : une ligne par échantillon « Valeur;début;fin »
     act('is.workflow.actions.repeat.each', GroupingIdentifier=grp, WFControlFlowMode=0, WFInput=attach(u_find, 'Health Samples')),
     act('is.workflow.actions.gettext', UUID=U(), WFTextActionText=tok([item('Value'), ';', item('Start Date', True), ';', item('End Date', True)])),
