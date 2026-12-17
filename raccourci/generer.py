@@ -1,8 +1,9 @@
-"""Génère le Raccourci « DuO Sommeil » (plist XML non signé)."""
+"""Génère le Raccourci « DuO Santé » (plist XML non signé) : nuit + pas du jour envoyés à DuO.
+Usage : python3 generer.py hugo|maxime sortie.xml"""
 import plistlib, uuid, sys
 
 PERSON = sys.argv[1] if len(sys.argv) > 1 else 'hugo'
-OUT = sys.argv[2] if len(sys.argv) > 2 else '/home/user/work/DuO Sommeil.xml'
+OUT = sys.argv[2] if len(sys.argv) > 2 else f'duo-sante-{PERSON}.xml'
 KEY = 'AIzaSyB7Q6HEcTuBhyykFbz4kCjkCBtrJvKB3cA'
 SIGNIN = f'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={KEY}'
 DOC = f'https://firestore.googleapis.com/v1/projects/duo-app-2466c/databases/(default)/documents/people/{PERSON}/data/sante'
@@ -42,19 +43,19 @@ def headers(pairs):
 def act(ident, **p):
     return {'WFWorkflowActionIdentifier': ident, 'WFWorkflowActionParameters': p}
 
-u_code, u_find, u_end, u_comb, u_j1, u_r1, u_tok, u_j2, u_r2, u_txt = (U() for _ in range(10))
+u_code, u_find, u_end, u_comb, u_j1, u_r1, u_tok, u_j2, u_r2, u_txt, u_steps, u_sum = (U() for _ in range(12))
 grp = U()
 actions = [
     # 0 : code DuO (demandé à l'installation)
     act('is.workflow.actions.gettext', UUID=u_code, WFTextActionText=tok([''])),
-    # 1 : nuits dans Santé (les 60 échantillons de sommeil les plus récents)
+    # 1 : nuits dans Santé (400 échantillons : assez pour les phases d'un bracelet ou d'une montre)
     act('is.workflow.actions.filter.health.quantity', UUID=u_find,
         WFContentItemFilter={'Value': {'WFActionParameterFilterPrefix': 1, 'WFContentPredicateBoundedDate': False,
             'WFActionParameterFilterTemplates': [{'Bounded': True, 'Operator': 4, 'Property': 'Type', 'Removable': False,
                 'Values': {'Enumeration': {'Value': 'Sleep', 'WFSerializationType': 'WFStringSubstitutableState'}}}]},
             'WFSerializationType': 'WFContentPredicateTableTemplate'},
         WFContentItemSortProperty='Start Date', WFContentItemSortOrder='Latest First',
-        WFContentItemLimitEnabled=True, WFContentItemLimitNumber=60.0),
+        WFContentItemLimitEnabled=True, WFContentItemLimitNumber=400.0),
     # 2-4 : une ligne par échantillon « Valeur;début;fin »
     act('is.workflow.actions.repeat.each', GroupingIdentifier=grp, WFControlFlowMode=0, WFInput=attach(u_find, 'Health Samples')),
     act('is.workflow.actions.gettext', UUID=U(), WFTextActionText=tok([item('Value'), ';', item('Start Date', True), ';', item('End Date', True)])),
@@ -62,7 +63,17 @@ actions = [
     # 5 : tout sur une ligne, séparé par ##
     act('is.workflow.actions.text.combine', UUID=u_comb, text=attach(u_end, 'Repeat Results'),
         WFTextSeparator='Custom', WFTextCustomSeparator='##'),
-    # 6-8 : connexion au compte DuO
+    # 6-7 : pas d'aujourd'hui, additionnés
+    act('is.workflow.actions.filter.health.quantity', UUID=u_steps,
+        WFContentItemFilter={'Value': {'WFActionParameterFilterPrefix': 1, 'WFContentPredicateBoundedDate': False,
+            'WFActionParameterFilterTemplates': [
+                {'Bounded': True, 'Operator': 4, 'Property': 'Type', 'Removable': False,
+                 'Values': {'Enumeration': {'Value': 'Steps', 'WFSerializationType': 'WFStringSubstitutableState'}}},
+                {'Bounded': True, 'Operator': 1002, 'Property': 'Start Date', 'Removable': False,
+                 'Values': {'Number': '7', 'Unit': 16}}]},
+            'WFSerializationType': 'WFContentPredicateTableTemplate'}),
+    act('is.workflow.actions.statistics', UUID=u_sum, WFStatisticsOperation='Sum', Input=attach(u_steps, 'Health Samples')),
+    # 8-10 : connexion au compte DuO
     act('is.workflow.actions.gettext', UUID=u_j1, WFTextActionText=tok(
         ['{"email":"' + PERSON + '@duo-app.invalid","password":"', out(u_code, 'Text'), '","returnSecureToken":true}'])),
     act('is.workflow.actions.downloadurl', UUID=u_r1, WFURL=tok([SIGNIN]), WFHTTPMethod='POST', WFHTTPBodyType='File',
@@ -70,16 +81,14 @@ actions = [
         ShowHeaders=True),
     act('is.workflow.actions.getvalueforkey', UUID=u_tok, WFGetDictionaryValueType='Value',
         WFDictionaryKey=tok(['idToken']), WFInput=attach(u_r1, 'Contents of URL')),
-    # 9-10 : envoi de la nuit à DuO
+    # 11-12 : envoi à DuO
     act('is.workflow.actions.gettext', UUID=u_j2, WFTextActionText=tok(
-        ['{"fields":{"v":{"stringValue":"', out(u_comb, 'Combined Text'), '"}}}'])),
+        ['{"fields":{"v":{"stringValue":"', out(u_comb, 'Combined Text'), '"},"p":{"stringValue":"', out(u_sum, 'Calculation Result'),
+         '"},"t":{"stringValue":"', {'Type': 'CurrentDate', 'Aggrandizements': [{'Type': 'WFDateFormatVariableAggrandizement', 'WFDateFormatStyle': 'ISO 8601', 'WFISO8601IncludeTime': True}]}, '"}}}'])),
     act('is.workflow.actions.downloadurl', UUID=u_r2, WFURL=tok([DOC]), WFHTTPMethod='PATCH', WFHTTPBodyType='File',
         WFRequestVariable=attach(u_j2, 'Text'),
         WFHTTPHeaders=headers([('Content-Type', ['application/json']), ('Authorization', ['Bearer ', out(u_tok, 'Dictionary Value')])]),
         ShowHeaders=True),
-    # 11 : petit message pour voir que ça a marché
-    act('is.workflow.actions.notification', UUID=U(), WFNotificationActionTitle='DuO', WFNotificationActionBody=tok(['Nuit envoyée à DuO']),
-        WFNotificationActionSound=False),
 ]
 wf = {
     'WFWorkflowActions': actions,
