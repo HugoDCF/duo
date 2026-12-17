@@ -464,7 +464,7 @@ function startRest(k,flash){
  render(true);
 }
 function doFlash(p){
- const ex=PROG[p.ex];$('#fmk').style.setProperty('--m',`url(${IMG.epuises})`);$('#fh').textContent=`Repos ${fmt(ex.rest)}`;$('#fp').textContent=`${p.short==='Toi'?'':p.name+' · '}${ex.n} · série ${p.set} validée`;
+ const ex=PROG[p.ex];$('#fmk').style.setProperty('--m','url(../img/deco/seance-hydratation.png)');$('#fh').textContent=`Repos ${fmt(ex.rest)}`;$('#fp').textContent=`${p.short==='Toi'?'':p.name+' · '}${ex.n} · série ${p.set} validée`;
  const fl=$('#flood');fl.classList.remove('out');fl.classList.add('on');buzz(30);
  setTimeout(()=>{fl.classList.add('out')},850);setTimeout(()=>{fl.classList.remove('on','out')},1250);
 }
