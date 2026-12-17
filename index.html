@@ -22,10 +22,78 @@ iframe.login{z-index:3;visibility:visible;transition:opacity .35s}
 iframe.login.bye{opacity:0;pointer-events:none}
 iframe.acct{z-index:4}
 iframe.bilan{z-index:5}
+/* Écran de fête en mode reveal : la récompense arrive cachée (silhouette floue, « ? »), on maintient pour la charger, flash, puis elle se révèle */
+#celeb{position:fixed;inset:0;z-index:20;background:#050505;color:var(--ca,#c8f04a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 28px;text-align:center;font-family:Inter,-apple-system,system-ui,sans-serif;opacity:0;pointer-events:none;overflow:hidden;transition:opacity .35s,background .18s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+#celeb.on{opacity:1;pointer-events:auto}#celeb.out{opacity:0}
+#celeb.rv{background:var(--ca,#c8f04a);color:#0a0a0a}
+#celeb::before{content:"";position:absolute;left:50%;top:42%;width:1400px;height:1400px;translate:-50% -50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.26) 0 8deg,transparent 8deg 18deg);animation:cspin 18s linear infinite;opacity:0;transition:opacity .4s}
+#celeb.rv::before{opacity:1}
+#celeb>*{position:relative}
+#celeb .fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+#celeb.rv .fl{animation:cflash .55s ease-out}
+#celeb .k{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.75;min-height:16px}
+#celeb .orb{position:relative;width:210px;height:210px;display:grid;place-items:center;margin:8px 0 6px;transform:translate(calc(var(--sx,0)*1px),calc(var(--sy,0)*1px)) scale(calc(1 + var(--p,0)*.12))}
+#celeb .orb svg{position:absolute;inset:0;rotate:-90deg}
+#celeb .orb circle{fill:none;stroke-width:5;stroke-linecap:round}
+#celeb .orb .tr{stroke:color-mix(in srgb,var(--ca,#c8f04a) 16%,transparent)}
+#celeb .orb .pr{stroke:var(--ca,#c8f04a);stroke-dasharray:622;stroke-dashoffset:calc(622 - 622*var(--p,0));filter:drop-shadow(0 0 8px var(--ca,#c8f04a))}
+#celeb.rv .orb svg{opacity:0;transition:opacity .2s}
+#celeb .mk{width:150px;height:150px;background:#1f1f22;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;filter:blur(calc(16px - var(--p,0)*12px));animation:cfloat 2.2s ease-in-out infinite}
+#celeb .mk.no{-webkit-mask:none;mask:none;border-radius:50%;width:110px;height:110px}
+#celeb .q{position:absolute;font-size:74px;font-weight:800;color:var(--ca,#c8f04a);text-shadow:0 0 24px var(--ca,#c8f04a);opacity:calc(1 - var(--p,0));animation:cpulse 1.4s ease-in-out infinite}
+#celeb.rv .q{display:none}
+#celeb.rv .mk{background:#0a0a0a;filter:none;animation:cpop .7s cubic-bezier(.3,1.6,.5,1) both}
+#celeb.rv.rank .mk{animation:cpop .7s cubic-bezier(.3,1.6,.5,1) both,cglow 1.6s .7s ease-in-out infinite}
+#celeb.rv .mk.no{background:none;font-size:100px;line-height:110px}
+#celeb .tx{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:120px}
+#celeb .tx>*{opacity:0}
+#celeb.rv .tx>*{animation:cin .45s both}#celeb.rv .tx>:nth-child(2){animation-delay:.12s}#celeb.rv .tx>:nth-child(3){animation-delay:.22s}
+#celeb h2{margin:0;font-size:36px;font-weight:800;letter-spacing:-.045em;line-height:1.02;max-width:340px}
+#celeb p{margin:0;font-size:15px;font-weight:600;opacity:.68;max-width:320px;line-height:1.3}
+#celeb .pt{padding:6px 12px;border-radius:99px;background:#0a0a0a;color:var(--ca,#c8f04a);font-size:14px;font-weight:800}
+#celeb .dots{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);display:flex;gap:6px}
+#celeb .dots i{width:7px;height:7px;border-radius:9px;background:currentColor;opacity:.25}#celeb .dots i.on{opacity:.9;width:18px}
+#celeb small{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);font-size:12px;font-weight:600;opacity:.55}
+#celeb.nudge .orb{animation:cnudge .35s}
+#celeb .cf{position:absolute;left:50%;top:40%;width:9px;height:14px;border-radius:2px;background:#0a0a0a;opacity:0}
+#celeb .cf:nth-child(3n){background:#fff;width:7px;height:7px;border-radius:9px}
+#celeb.rv .cf{animation:cconf 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes cspin{to{rotate:360deg}}
+@keyframes cflash{0%{opacity:.95}100%{opacity:0}}
+@keyframes cfloat{50%{transform:translateY(-6px)}}
+@keyframes cpulse{50%{transform:scale(1.12)}}
+@keyframes cnudge{25%{rotate:-6deg}75%{rotate:6deg}}
+@keyframes cpop{0%{transform:scale(.4) rotate(-14deg)}60%{transform:scale(1.22) rotate(4deg)}100%{transform:none}}
+@keyframes cin{from{opacity:0;transform:translateY(14px)}to{opacity:1}}
+@keyframes cglow{50%{transform:scale(1.06)}}
+@keyframes cconf{0%{opacity:1;transform:translate(-50%,-50%) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r))}}
+/* rank : animation à part, automatique. L'ancien emblème (couleur de son rang) tremble, éclate en morceaux, flash, le nouveau tombe avec des rayons à sa couleur */
+#celeb.rk{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--tc) 20%,#050505),#050505 62%);color:var(--tc)}
+#celeb.rk::before{background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--tc) 22%,transparent) 0 6deg,transparent 6deg 15deg);mask:radial-gradient(circle at 50% 50%,#000 0,transparent 55%);-webkit-mask:radial-gradient(circle at 50% 50%,#000 0,transparent 55%)}
+#celeb.rk.rv::before{opacity:1;animation:cspin 9s linear infinite}
+#celeb.rk .fl{background:var(--tc)}#celeb.rk.brk .fl{animation:cflash .6s ease-out}#celeb.rk.rv .fl{animation:none}
+#celeb .stg{position:relative;width:220px;height:220px;margin:8px 0 6px}
+#celeb .em,#celeb .sh{position:absolute;inset:25px;background:var(--ec);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#celeb .em{filter:drop-shadow(0 0 18px var(--ec))}
+#celeb .em.old{animation:crumble 1.35s ease-in both}
+#celeb .em.new,#celeb .sh{opacity:0}
+#celeb.brk .em.old{opacity:0;animation:none}
+#celeb.brk .sh{animation:cshard .9s cubic-bezier(.2,.7,.3,1) forwards}
+#celeb.rv .em.new{animation:cslam .75s cubic-bezier(.25,1.5,.5,1) both,cglow 1.8s .8s ease-in-out infinite}
+#celeb .ring{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px;border-radius:50%;border:3px solid var(--tc);opacity:0}
+#celeb.rv .ring{animation:cring 1s .1s ease-out forwards}#celeb.rv .ring+.ring{animation-delay:.35s}
+#celeb.rk h2{color:#fff}#celeb.rk p{color:#fff}#celeb.rk .fr{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--tc)}
+#celeb.rk .dots i{background:var(--tc)}#celeb.rk small{color:#fff}
+#celeb.rk .cf{background:var(--tc)}#celeb.rk .cf:nth-child(3n){background:#fff}
+@keyframes crumble{0%{transform:none}20%{transform:translate(-2px,1px) rotate(-1deg)}40%{transform:translate(3px,-2px) rotate(2deg) scale(1.03)}60%{transform:translate(-4px,3px) rotate(-3deg) scale(1.06)}80%{transform:translate(6px,-4px) rotate(4deg) scale(1.1);filter:drop-shadow(0 0 30px var(--ec)) brightness(1.4)}100%{transform:translate(-7px,5px) rotate(-5deg) scale(1.14);filter:drop-shadow(0 0 40px #fff) brightness(1.8)}}
+@keyframes cshard{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.7)}}
+@keyframes cslam{0%{opacity:0;transform:scale(2.6)}55%{opacity:1;transform:scale(.88)}100%{opacity:1;transform:none}}
+@keyframes cring{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.4)}}
 </style>
 </head>
 <body>
 <div id="safe"></div>
+<div id="celeb" role="dialog" aria-live="assertive" aria-label="Bravo"></div>
 <script src="duo-config.js"></script>
 <script src="duo-science.js"></script>
 <script src="duo-duel.js"></script>
@@ -94,6 +162,56 @@ function bilanCheck(){try{if(!localStorage.getItem('duo-me')||sessionStorage.get
   const D=JSON.parse(localStorage.getItem('duo-diet-v3')||'null');if(D&&D.prof&&D.prof.me&&D.prof.me.bilan)return}catch(e){return}bilan()}
 window.duoBilan=bilan;
 window.duoBilanDone=skip=>{const b=document.querySelector('iframe.bilan');if(skip){if(b){b.classList.add('bye');setTimeout(()=>b.remove(),400)}return}location.reload()};
+})();
+/* ---------- écran de fête en mode reveal : chaque récompense arrive cachée, on maintient pour la charger (anneau, tremblement, vibrations
+   qui accélèrent), flash, puis elle se révèle. Un toucher passe à la suivante. Ordre : niveaux, succès, puis rank. ---------- */
+(()=>{const el=document.getElementById('celeb'),Q=[];let busy=false,tapOk=false,RT=[],st=0,n=0,i=0,cur=null,hold=0,p=0,raf=0,last=0,tm=0;
+ const HOLD=900,TEASE={badge:'Un succès t’attend',level:'Un niveau t’attend',rank:'Ton rang bouge…',more:'Encore plus'};
+ const VIB={badge:[40,30,90],level:[30,40,30,40,100],rank:[60,40,60,40,180],more:[40,30,90]};
+ const vib=v=>{try{navigator.vibrate&&navigator.vibrate(v)}catch(e){}};
+ const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const setP=v=>{p=v;el.style.setProperty('--p',v.toFixed(3));const a=v*v*7;el.style.setProperty('--sx',((Math.random()-.5)*a).toFixed(1));el.style.setProperty('--sy',((Math.random()-.5)*a).toFixed(1))};
+ function card(x){if(x.k==='rank'){rankCard(x);return}cur=x;st=1;RT.forEach(clearTimeout);RT=[];el.style.removeProperty('--tc');setP(0);el.className='on '+(x.k||'');
+  const cf=Array.from({length:26},()=>{const a=Math.random()*Math.PI*2,d=140+Math.random()*200;return`<i class="cf" style="--dx:${Math.cos(a)*d|0}px;--dy:${Math.sin(a)*d-60|0}px;--r:${Math.random()*720-360|0}deg;animation-delay:${Math.random()*.12}s"></i>`}).join('');
+  el.innerHTML=`<div class="fl"></div>${cf}<div class="k">${esc(TEASE[x.k]||TEASE.badge)}</div><div class="orb"><svg viewBox="0 0 210 210"><circle class="tr" cx="105" cy="105" r="99"/><circle class="pr" cx="105" cy="105" r="99"/></svg><div class="mk${x.img?'':' no'}"${x.img?` style="--m:url('${esc(x.img)}')"`:''}>${x.img?'':'🏆'}</div><b class="q">?</b></div><div class="tx"><h2>${esc(x.t)}</h2>${x.s&&x.s!==x.t?`<p>${esc(x.s)}</p>`:''}${x.pts?`<div class="pt">+${x.pts} pts</div>`:''}</div>${n>1?`<div class="dots">${Array.from({length:n},(_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>`:''}<small>Maintiens pour révéler</small>`;
+  vib(20)}
+
+ /* rank : séquence automatique (tremblement 1,35 s, éclatement, chute du nouvel emblème) ; un toucher la saute */
+ const WED=Array.from({length:8},(_,j)=>{const a=j*Math.PI/4,b=a+Math.PI/4,P=t=>`${(50+80*Math.cos(t)).toFixed(1)}% ${(50+80*Math.sin(t)).toFixed(1)}%`,m=(a+b)/2;return{poly:`50% 50%,${P(a)},${P(b)}`,dx:Math.cos(m)*170|0,dy:Math.sin(m)*170|0}});
+ function rankCard(x){cur=x;st=3;RT.forEach(clearTimeout);RT=[];el.className='on rk';el.style.setProperty('--tc',x.c||'#c8f04a');
+  const f=x.from,m0=f?f.img:x.img,c0=f?f.c:'#2a2a2d';
+  const cf=Array.from({length:30},()=>{const a=Math.random()*Math.PI*2,d=150+Math.random()*210;return`<i class="cf" style="--dx:${Math.cos(a)*d|0}px;--dy:${Math.sin(a)*d-60|0}px;--r:${Math.random()*720-360|0}deg;animation-delay:${.05+Math.random()*.15}s"></i>`}).join('');
+  const sh=WED.map(w=>`<i class="sh" style="--m:url('${esc(m0)}');--ec:${c0};clip-path:polygon(${w.poly});--dx:${w.dx}px;--dy:${w.dy}px;--r:${Math.random()*160-80|0}deg"></i>`).join('');
+  el.innerHTML=`<div class="fl"></div>${cf}<div class="k">${f?esc(f.t):'Placement…'}</div><div class="stg"><i class="ring"></i><i class="ring"></i><div class="em old" style="--m:url('${esc(m0)}');--ec:${c0}"></div>${sh}<div class="em new" style="--m:url('${esc(x.img)}');--ec:${esc(x.c||'#c8f04a')}"></div></div><div class="tx"><h2>${esc(x.t)}</h2><p>${esc(x.s||'')}</p>${f?`<div class="fr">${esc(f.t)} → ${esc(x.t)}</div>`:''}</div>${n>1?`<div class="dots">${Array.from({length:n},(_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>`:''}<small>Ton rang bouge…</small>`;
+  [0,250,480,680,850,990,1100,1190,1260,1310].forEach((t,j)=>RT.push(setTimeout(()=>vib(10+j*3),t)));
+  RT.push(setTimeout(rkBreak,1350),setTimeout(rkReveal,1550))}
+ function rkBreak(){el.classList.add('brk');vib([30,20,30])}
+ function rkReveal(){if(st!==3)return;RT.forEach(clearTimeout);RT=[];el.classList.add('brk','rv');st=2;tapOk=true;
+  el.querySelector('.k').textContent=cur.lab;el.querySelector('small').textContent='Touche pour continuer';vib(VIB.rank);
+  clearTimeout(tm);tm=setTimeout(next,4800)}
+ function loop(t){if(!hold)return;const v=Math.min(1,(t-hold)/HOLD);setP(v);
+  /* tics de vibration de plus en plus serrés */
+  if(t-last>Math.max(45,170-v*140)){last=t;vib(8+v*10|0)}
+  if(v>=1){reveal();return}raf=requestAnimationFrame(loop)}
+ function reveal(){hold=0;cancelAnimationFrame(raf);st=2;tapOk=false;el.style.setProperty('--sx',0);el.style.setProperty('--sy',0);el.classList.add('rv');
+  el.querySelector('.k').textContent=cur.lab;el.querySelector('small').textContent='Touche pour continuer';vib(VIB[cur.k]||VIB.badge);
+  clearTimeout(tm);tm=setTimeout(next,cur.k==='rank'?4200:3400)}
+ function next(){clearTimeout(tm);RT.forEach(clearTimeout);RT=[];if(!Q.length){el.classList.add('out');setTimeout(()=>{el.className='';el.innerHTML='';busy=false;st=0},380);return}i++;card(Q.shift())}
+ function start(){if(document.querySelector('iframe.login:not(.bye),iframe.acct,iframe.bilan')){setTimeout(start,1200);return}
+  busy=true;n=Q.length;i=0;card(Q.shift())}
+ el.addEventListener('pointerdown',e=>{if(st===2)tapOk=true;if(st!==1)return;e.preventDefault();hold=performance.now();last=0;raf=requestAnimationFrame(loop)});
+ const up=()=>{if(st!==1||!hold)return;const short=performance.now()-hold<180;hold=0;cancelAnimationFrame(raf);
+  /* relâché trop tôt : la charge redescend ; simple toucher : petit coup de coude pour montrer qu'il faut maintenir */
+  if(short){el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');el.querySelector('small').textContent='Maintiens appuyé…'}
+  const from=p,t0=performance.now();(function dn(t){if(hold||st!==1)return;const v=Math.max(0,from-(t-t0)/400);setP(v);if(v>0)requestAnimationFrame(dn);else{el.style.setProperty('--sx',0);el.style.setProperty('--sy',0)}})(t0)};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up);
+ el.addEventListener('click',()=>{if(st===3){rkReveal();tapOk=false;return}if(st===2&&tapOk){tapOk=false;next()}});
+ window.duoCelebrate=(items,col)=>{if(!items||!items.length)return;if(col)el.style.setProperty('--ca',col);
+  /* au-delà de 5 : les 4 premières, puis une carte récap */
+  let L=items.slice();if(L.length>5){const r=L.splice(4);L.push({k:'more',lab:'Et ce n’est pas tout',t:`+${r.length} autres`,s:r.map(x=>x.t).join(' · ')})}
+  Q.push(...L);if(!busy)start();else n+=L.length};
+})();
+(()=>{
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>

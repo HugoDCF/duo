@@ -675,7 +675,9 @@ const HRS0=[360,690,930,1110],hm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}
 const hrs=(k=who)=>S.prof[k].hrs||HRS0;
 const mealNow=(k=who)=>{const d=new Date(),m=d.getHours()*60+d.getMinutes(),H=hrs(k);return m<H[1]?'pdj':m<H[2]?'midi':m<H[3]?'col':'soir'};
 function celebrate(T){const fl=$('#flood');$('#fmk').style.setProperty('--m',`url(${IMG.trophee})`);$('#fh').textContent='Protéines OK';$('#fp').textContent=`${T.p} g atteints aujourd’hui`;fl.classList.remove('out');fl.classList.add('on');try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}clearTimeout(fl._t);fl._t=setTimeout(()=>fl.classList.add('out'),1900);setTimeout(()=>fl.classList.remove('on','out'),2350)}
-function push(k,x,food,gr){const T=dayT('me'),b=sum(day()).p;day().m[k].push(x);if(food){const R=S.rec.me,{_n,...fo}=food;const i=R.findIndex(r=>r.f.n===fo.n&&(r.f.code||'')===(fo.code||''));if(i>=0)R.splice(i,1);R.unshift({f:fo,g:gr});R.length=Math.min(R.length,20)}save();open[k]=true;render();
+/* Data recalcule les succès en arrière-plan (fête si un succès Diet tombe) */
+const warmData=()=>{clearTimeout(warmData.t);warmData.t=setTimeout(()=>{try{parent.duoWarm&&parent.duoWarm('data')}catch(e){}},1500)};
+function push(k,x,food,gr){const T=dayT('me'),b=sum(day()).p;day().m[k].push(x);if(food){const R=S.rec.me,{_n,...fo}=food;const i=R.findIndex(r=>r.f.n===fo.n&&(r.f.code||'')===(fo.code||''));if(i>=0)R.splice(i,1);R.unshift({f:fo,g:gr});R.length=Math.min(R.length,20)}save();open[k]=true;render();warmData();
  if(b<T.p&&sum(day()).p>=T.p)setTimeout(()=>celebrate(T),250);else toast(`${x.n} ajouté · +${r0(x.p)} g de protéines`);try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
 
 /* ---------- Open Food Facts (produits du commerce, base collaborative) ---------- */
