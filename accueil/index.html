@@ -179,6 +179,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .gl b{display:block;font-size:19px;font-weight:900;letter-spacing:-.03em;margin-top:2px}
 .gl .me b{color:var(--a)}
 .gl span{font-size:11px;color:var(--mu)}
+.dco{display:inline-block;flex:none;width:var(--s);height:var(--s);background:var(--a);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--a) 30%,transparent))}
+.dcv{display:flex;justify-content:center;margin:-4px 0 6px}
 .cp-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
 .cp-t b{font-size:16px;font-weight:800}
 /* logo (vue Maxime) */
@@ -456,6 +458,14 @@ let who=(()=>{try{return localStorage.getItem('duo-who')==='bro'?'bro':'me'}catc
 const mine=()=>who==='me';
 const ME=()=>SUM&&SUM[who];
 const dietMe=()=>DT&&DT.d===TK?DT[who]:null;
+/* images décoratives (planches D2 et D8), recolorées à la couleur de l'app */
+const deco=(n,sz)=>`<i class="dco" style="--ic:url(../img/deco/${n}.png);--s:${sz}px" aria-hidden="true"></i>`;
+function homeMood(){const H=ls('duo-hist')||{},o=who==='me'?'bro':'me',mine=(H[who]||[]).map(s=>s.d).sort(),last=mine[mine.length-1],h=new Date().getHours();
+ const days=last?Math.round((new Date(TK+'T12:00')-new Date(last+'T12:00'))/864e5):0;
+ if(last===TK)return h>=18?'accueil-objectif':'accueil-repos';
+ if((H[o]||[]).some(s=>s.d===TK))return'accueil-pote-fait';
+ if(last&&days>=4)return'accueil-absent';
+ return h<11?'accueil-matin':'accueil-go'}
 /* Data n'a pas encore tourné aujourd'hui, ou une séance a été archivée depuis : on la relance en arrière-plan */
 function freshen(){const h=(localStorage.getItem('duo-hist')||'').length;if(!SUM||SUM.d!==TK||SUM.hl!==h){try{if(parent!==window&&parent.duoWarm)parent.duoWarm('data')}catch(e){}}}
 
@@ -510,14 +520,15 @@ function duelDemo(){let d=ls('duo-duel-demo');if(!d||!d.start){const s=new Date(
 function duelState(){const d=ls('duo-duel');if(!DD||!localStorage.getItem('duo-me'))return duelDemo();if(!d||!d.id)return null;
  const self=DD.self(),day=Math.max(0,Math.min(DD.DAYS,Math.floor((new Date(TK+'T12:00')-new Date(d.start+'T12:00'))/864e5)+1)),K=DD.KINDS[d.kind]||DD.KINDS.seances;
  return{...d,t:d.title,day,me:DD.progress(d,self).v,mx:DD.progress(d,DD.other(self)).v,unit:K.unit,one:K.one,f:d.kind==='kg'?v=>DD.dec(v):fmt}}
-function duelC(){const D=duelState();if(!D)return`<div class="cp-t"><b>Duel en attente</b></div><p class="rl" style="margin-top:8px">Le premier duel démarre dès que ${N_BRO} se connecte sur son téléphone. Objectif calé sur vos 4 dernières semaines, un seul duel à la fois.</p>`;
+function duelC(){const D=duelState();if(!D)return`<div class="dcv">${deco('duo-ensemble',120)}</div><div class="cp-t"><b>Duel en attente</b></div><p class="rl" style="margin-top:8px">Le premier duel démarre dès que ${N_BRO} se connecte sur son téléphone. Objectif calé sur vos 4 dernières semaines, un seul duel à la fois.</p>`;
  const W=300,H=170,cx=150,cy=158,P=v=>Math.min(1,v/D.goal),pc=v=>Math.round(P(v)*100),df=D.mx-D.me;
  const arc=(r,v,col,glow,id)=>{const L=Math.PI*r,p=`M${cx-r},${cy} A${r},${r} 0 0 1 ${cx+r},${cy}`;
   return`<path d="${p}" fill="none" stroke="#1d1d20" stroke-width="13" stroke-linecap="round"/>${glow&&v>0?`<path d="${p}" fill="none" stroke="${col}" stroke-opacity=".7" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L*v} ${L}" filter="url(#${id})"/>`:''}${v>0?`<path d="${p}" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L*v} ${L}"/>`:''}`};
  const id='cg'+(RG++),who=Math.abs(df)<1e-9?'Égalité':df>0?N_BRO+' mène de':'Tu mènes de',left=v=>D.f(Math.max(0,D.goal-v));
  const L=!D.demo&&(ls('duo-duels')||[]).slice(-1)[0],self=DD&&DD.self(),recent=L&&(new Date(TK+'T12:00')-new Date((L.at||L.end)+'T12:00'))/864e5<=3;
  const last=recent?`<p class="rl" style="margin-top:6px">Dernier duel · ${L.status==='expired'?`personne n'a réussi : <b>${DD.FAIL} pts chacun</b>`:L.winner==='both'?`égalité : <b>+${L.pts} pts chacun</b>`:L.winner===self?`<b>gagné, +${L.pts} pts</b>`:`gagné par ${N_BRO} (+${L.pts} pts)`}</p>`:'';
- return`<div class="cp-t"><b>${D.t}</b><span class="rwd n">+${D.pts}<small>pts</small></span></div>
+ const dk=recent&&L.winner===self?'duo-victoire':D.day<1||Math.abs(df)<1e-9?'duo-duel':df>0?'duo-relance':'duo-rivalite';
+ return`<div class="dcv">${deco(dk,104)}</div><div class="cp-t"><b>${D.t}</b><span class="rwd n">+${D.pts}<small>pts</small></span></div>
  <div class="gg"><svg viewBox="0 0 ${W} ${H}"><defs><filter id="${id}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="${W+80}" height="${H+80}"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
  ${arc(136,P(D.me),'var(--a)',1,id)}${arc(114,P(D.mx),'#e8e8e4',0,id)}
  <g transform="translate(${cx+142},${cy-34})"><path d="M0 0v30" stroke="#8a8d86" stroke-width="2"/><path d="M0 1h12l-3 5 3 5H0z" fill="#e8e8e4"/></g></svg>
@@ -562,7 +573,7 @@ function render(){load();RG=0;
 
  <div class="h2"><b>Aujourd'hui</b><span>touche pour remplir</span></div>
  <div class="tiles">
-  ${LIVE||!mine()?'':`<button class="tile w2" id="launch"><div class="go2"><small>${rec&&rec.done?'Séance faite aujourd’hui · la prochaine':'Séance du jour · recommandée'}</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
+  ${LIVE||!mine()?'':`<button class="tile w2" id="launch">${deco(homeMood(),76)}<div class="go2"><small>${rec&&rec.done?'Séance faite aujourd’hui · la prochaine':'Séance du jour · recommandée'}</small><b>${rec?rec.name.replace(' / ','/'):'Choisir une séance'}</b><small>${rec?rec.n+' exercices · ~60 min':'dans Séances'}</small></div><span class="btn">Lancer${ico('play')}</span></button>`}
   <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Calories</span>${mine()?`<span class="plus">${ico('plus')}</span>`:''}
    <span class="rg">${ring([[kT?kc/kT:0,'var(--a)',1]],{w:10})}<div><b class="n">${kT?fmt(Math.max(0,kT-kc)):'—'}</b><small>kcal rest.</small></div></span><span class="s">${kT?`${fmt(kc)} / ${fmt(kT)}`:'ouvre Diet'}</span></button>
   <button class="tile" data-q="repas"><span class="lb">${ico('diet')}Protéines</span>

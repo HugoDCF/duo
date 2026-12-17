@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+.mmk{display:block;flex:none;width:34px;height:34px;background:var(--a);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.st-off .mmk,.st-skip .mmk{background:var(--mu)}
 /* VOICE: coach sobre, chiffres francs.
    IDEA: chacun ses objectifs (gabarit et but différents) ; on remplit sa journée en quelques taps.
    PICTURE: l'anneau néon des protéines, comme le cadran du Timer. Données : table CIQUAL (Anses) + Open Food Facts.
@@ -536,6 +538,8 @@ const RECIPES=[
  {n:'Tofu quinoa brocoli',t:'20 min',i:[['Tofu ferme',150],['Quinoa cuit',180],['Brocoli cuit',120],['Huile d’olive',5]],h:'Tofu en cubes doré à la poêle, sauce soja, sur quinoa et brocoli.'}
 ];
 const MEALS=[['pdj','Petit-déj'],['midi','Midi'],['col','Collation'],['soir','Soir']];
+/* images décoratives (planche D7), recolorées à la couleur de l'app */
+const DMK={pdj:'../img/deco/diet-petitdej.png',midi:'../img/deco/diet-dejeuner.png',col:'../img/deco/diet-collation.png',soir:'../img/deco/diet-diner.png',prot:'../img/deco/diet-proteines.png',trop:'../img/deco/diet-depasse.png',vide:'../img/deco/vide-recherche.png'};
 const SUPS=[['crea','Créatine 5 g'],['whey','Whey'],['omega','Oméga-3']];
 
 /* Profils et objectifs (valeurs d'exemple, réglables) */
@@ -608,8 +612,8 @@ function render(){
  /* prochain repas : bandeau en aplat (comme le bandeau exercice du Timer) */
  {const P2=plan(),i=nextOpen(),nm=['pdj','midi','col','soir'];let h='';
   if(off!==0)h='';
-  else if(i>=0){h=`<div class="nx"><div><div class="t">${mine?'Ton prochain repas':'Son prochain repas'}</div><h2>${MEALS[i][1]}</h2><p><b class="n">~${sp(P2.tgt.k[i])} kcal</b> · ${P2.tgt.p[i]<1?'protéines déjà OK':r0(P2.tgt.p[i])+' g de protéines'}</p></div><div class="mk" style="--m:url(${IMG.encourage})"></div>${mine?`<button class="go" data-a="${MEALS[i][0]}">${PLUS}<span>Ajouter</span></button>`:''}</div>`}
-  else if(t.k>0)h=`<div class="nx done"><div><div class="t">Journée</div><h2>${t.p>=T.p?'Bouclée 💪':'Repas terminés'}</h2><p>${t.p>=T.p?'Protéines tenues':`Il manque ${r0(T.p-t.p)} g de protéines : un shaker ?`}</p></div><div class="mk" style="--m:url(${t.p>=T.p?IMG.trophee:IMG.encourage})"></div></div>`;
+  else if(i>=0){h=`<div class="nx"><div><div class="t">${mine?'Ton prochain repas':'Son prochain repas'}</div><h2>${MEALS[i][1]}</h2><p><b class="n">~${sp(P2.tgt.k[i])} kcal</b> · ${P2.tgt.p[i]<1?'protéines déjà OK':r0(P2.tgt.p[i])+' g de protéines'}</p></div><div class="mk" style="--m:url(${DMK[MEALS[i][0]]})"></div>${mine?`<button class="go" data-a="${MEALS[i][0]}">${PLUS}<span>Ajouter</span></button>`:''}</div>`}
+  else if(t.k>0)h=`<div class="nx done"><div><div class="t">Journée</div><h2>${t.p>=T.p?'Bouclée 💪':'Repas terminés'}</h2><p>${t.p>=T.p?'Protéines tenues':`Il manque ${r0(T.p-t.p)} g de protéines : un shaker ?`}</p></div><div class="mk" style="--m:url(${t.k>T.k*1.05?DMK.trop:t.p>=T.p?DMK.prot:IMG.encourage})"></div></div>`;
   $('#nx').innerHTML=h}
  /* semaine */
  wkRender(T,mine);
@@ -628,7 +632,7 @@ function render(){
   const sub=stt==='done'?(open[k]?`${it.length} aliment${it.length>1?'s':''} · P ${r0(s.p)} · G ${r0(s.g)} · L ${r0(s.l)} g`:it.map(x=>x.n).join(' · ')):stt==='open'?`Conseillé ~${sp(tk)} kcal`:'Sauté';
   const right=stt==='done'?`<span class="k n">${sp(s.k)}</span>`:'<span class="k"></span>';
   const why=stt==='open'&&tk>bk+15?`<div class="mt">Un peu plus que d’habitude (~${sp(bk)}) pour compenser le repas sauté. Vise ${r0(tp)} g de protéines.</div>`:stt==='open'?`<div class="mt">Vise ${r0(tp)} g de protéines.</div>`:stt==='done'?`<div class="mt">Prévu ~${sp(bk)} kcal · tu as mangé ${sp(s.k)} kcal et ${r0(s.p)} g de protéines.</div>`:`<div class="mt">Pas grave : une partie est ajoutée aux repas suivants, sans les rendre énormes.</div>`;
-  return `<div class="meal ${open[k]?'open':''} st-${stt}"><div class="mh"><button data-o="${k}" style="text-align:left"><b>${n}</b><small>${sub}</small></button>${right}${mine?`<button class="add" data-a="${k}" aria-label="Ajouter au ${n}">${PLUS}</button>`:'<span></span>'}</div>
+  return `<div class="meal ${open[k]?'open':''} st-${stt}"><div class="mh"><button data-o="${k}" style="text-align:left;display:flex;gap:10px;align-items:center;min-width:0"><i class="mmk" style="--m:url(${DMK[k]})" aria-hidden="true"></i><span style="min-width:0"><b>${n}</b><small>${sub}</small></span></button>${right}${mine?`<button class="add" data-a="${k}" aria-label="Ajouter au ${n}">${PLUS}</button>`:'<span></span>'}</div>
   <div class="items">${it.length?'<div class="itw">':''}${it.map((x,j)=>`<div class="it"><button class="in" ${mine?`data-ed="${k}:${j}"`:''}><span>${x.n}</span>${x.q?`<small>${x.q}</small>`:''}</button><span class="v n"><b>${sp(x.k)} kcal</b><span class="mac"><i class="p">P ${m1(x.p)}</i><i class="g">G ${m1(x.g)}</i><i class="l">L ${m1(x.l)}</i></span></span>${mine?`<button class="x" data-del="${k}:${j}" aria-label="Retirer">${XX}</button>`:'<span></span>'}</div>`).join('')}${it.length?'</div>':''}${why}${mine&&!it.length&&off===0?`<button class="skb" data-sk="${k}">${stt==='skip'?'Finalement je le mange':'Je saute ce repas'}</button>`:''}</div></div>`}).join('');
  /* eau + compléments */
  const nG=Math.ceil(T.w/.25);
@@ -725,7 +729,7 @@ function sheetTab(){stopCam();
    clearTimeout(tm);ctl?.abort();if(raw.length<3)return;
    $('#offr').innerHTML='<div class="src">Produits du commerce <em>· recherche…</em></div>';
    tm=setTimeout(async()=>{ctl=new AbortController();try{const r=await offSearch(raw,ctl.signal);window._offr=r;
-     $('#offr').innerHTML=`<div class="src">Produits du commerce <em>· Open Food Facts</em></div>${r.map((f,i)=>frow(f,`data-of="${i}"`)).join('')||'<p class="note">Aucun produit trouvé. Essaie le scan.</p>'}`;
+     $('#offr').innerHTML=`<div class="src">Produits du commerce <em>· Open Food Facts</em></div>${r.map((f,i)=>frow(f,`data-of="${i}"`)).join('')||`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0"><i class="mmk" style="--m:url(${DMK.vide});width:96px;height:96px" aria-hidden="true"></i><p class="note">Aucun produit trouvé. Essaie le scan.</p></div>`}`;
      $$('[data-of]').forEach(b=>b.onclick=()=>qtySheet(_offr[+b.dataset.of]))}catch(e){if(e.name!=='AbortError')$('#offr').innerHTML='<p class="note">Produits du commerce indisponibles (pas de réseau ?).</p>'}},450)};
   $('#q').oninput=fill;fill()}
  else if(TAB==='resto'){restoTab(B)}
