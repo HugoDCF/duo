@@ -1,3 +1,3 @@
 # DuO
 
-L’app muscu à deux (Hugo et Maxime). Site : https://hugodcf.github.io/duo/
+L’app muscu à deux. Plusieurs duos peuvent l’utiliser, chacun dans son monde (voir `duo-equipes.js`). Site : https://hugodcf.github.io/duo/

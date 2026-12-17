@@ -303,6 +303,7 @@ body.lg-img .sc.flat.d-sh:not(.go) .brand b{filter:drop-shadow(.05em .07em 0 col
 <meta name="apple-mobile-web-app-title" content="DuO">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="../duo-equipes.js"></script>
 <script src="../duo-app.js" defer></script>
 <script src="../duo-faceid.js"></script>
 <style id="duo-app-mode">
@@ -356,7 +357,7 @@ const ICON='<svg viewBox="0 0 48 48" aria-hidden="true"><path class="cr" pathLen
  +'<g class="fc"><path class="ey" d="M17 18v3"/><path class="ey" d="M31 18v3"/><path d="M24 18v8h-2"/><path class="mo" d="M18 31c3.2 2.6 8.8 2.6 12 0"/></g><path class="sm" d="M16.5 29.5c4 4.6 11 4.6 15 0"/>'
  +'<line class="sl" x1="9" y1="24" x2="39" y2="24"/><circle class="rgb" cx="24" cy="24" r="22"/><circle class="rg" cx="24" cy="24" r="22" pathLength="100"/>'
  +'<g class="ic" stroke-width="1.3"><path d="M20 20v2M28 20v2M24 20v5h-1M20.5 29c2 1.5 5 1.5 7 0"/></g><path class="ck" pathLength="1" d="M16 24.5l5.5 5.5L32.5 18.5"/></svg>';
-const WHO=(window.duoFaceId&&duoFaceId.NAME[duoFaceId.me()])||'Hugo';
+const WHO=(window.duoFaceId&&duoFaceId.me()&&DuoEquipe.name(duoFaceId.me()))||'Hugo';
 /* dans l'app : la vraie prochaine séance, jamais un exemple */
 const realInfo=()=>{try{const r=JSON.parse(localStorage.getItem('duo-rec')||'null');return r&&r.name?['Prochaine séance : '+r.name]:[]}catch(e){return[]}};
 const hello=()=>{const h=new Date().getHours();return (h<5||h>=18?'Bonsoir ':'Bonjour ')+WHO};
@@ -367,7 +368,7 @@ $('rail').innerHTML=V.map((v,i)=>{const fx=v.kind==='flat'?'<div class="fx-l duo
  return `<div class="card"><div class="ph" id="ph${i}"><button class="x" data-x="${i}" aria-label="Fermer">×</button>
  <div class="sc ${v.kind} ${v.toon||''} ${v.kind==='flat'?'d-sh m-gg':''}" style="--a:${v.a}">${v.kind==='forest'?`<div class="imgb" style="background-image:url('${v.img}')"></div>`:''}${v.img?`<div class="img" style="background-image:url('${v.img}')"></div>`:''}${fx}<canvas class="pt"></canvas><div class="top"></div><div class="bot"></div><span class="isl"></span>
  <div class="brand"><b><span class="lD">D</span><i>u</i><s>O</s></b><p>${QUOTES[i%QUOTES.length]}</p></div><div class="fl" aria-hidden="true"><canvas class="flc"></canvas><b>D<i>u</i><s>O</s></b><span class="bar"><i></i></span><p>On prépare ta séance…</p></div>
- <div class="lg"><button class="ring" aria-label="Relancer Face ID">${ICON}</button><p class="st">Face ID</p><div class="lnk"><span>Utiliser le code</span><span>Pas Hugo ? <b>Changer</b></span></div></div></div></div>
+ <div class="lg"><button class="ring" aria-label="Relancer Face ID">${ICON}</button><p class="st">Face ID</p><div class="lnk"><span>Utiliser le code</span><span>Pas ${WHO} ? <b>Changer</b></span></div></div></div></div>
  <div class="meta"><h2>${v.t}</h2><p>${v.d}</p>${v.pre?`<div class="chips" data-i="${i}">${COLS.map((c,j)=>`<button class="chip" data-c="${j}" aria-pressed="${j===v.col}" style="--c:${c[2]}" aria-label="${c[0]}" title="${c[0]}"></button>`).join('')}</div><p class="cn">${COLS[v.col][0]}</p>`:''}<div class="row"><button class="btn" data-r="${i}">Rejouer</button><button class="btn" data-f2="${i}">Plein écran</button></div></div></div>`}).join('');
 
 /* particules : lucioles (forêt) ou poussière (salle) */
