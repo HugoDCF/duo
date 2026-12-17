@@ -390,6 +390,9 @@ body{display:grid;place-items:center;min-height:100%}
 .bls .iv{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.bls .iv button{height:38px;border-radius:10px;background:var(--c1);border:1px solid var(--ln);color:var(--w2);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .bls .iv button[aria-pressed="true"]{background:var(--ic);border-color:var(--ic);color:#050505}
 .bls .iv.sm button{height:32px;font-size:12px}
+.bls .ivg{margin-top:10px;display:flex;flex-direction:column;gap:4px}.bls .ivg div{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:baseline;padding:6px 10px;border-radius:11px;border:1px solid transparent;font-size:12px;color:var(--mu)}
+.bls .ivg b{font-size:12px;font-weight:700;color:var(--ic);font-variant-numeric:tabular-nums}.bls .ivg em{font-style:normal;color:var(--w2)}
+.bls .ivg div.on{border-color:var(--ic);background:var(--c1);color:var(--w2)}.bls .ivg div.on em{color:var(--w);font-weight:600}
 .bls .ivl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mu);margin-top:4px}
 .bls textarea{width:100%;box-sizing:border-box;min-height:54px;border-radius:13px;background:var(--c1);border:1px solid var(--ln);color:var(--w);font:inherit;font-size:13px;padding:10px 12px;resize:none}
 .bls .bc{border-radius:16px;background:var(--c1);border:1px solid rgba(255,138,31,.35);padding:12px 14px;margin-bottom:8px}
@@ -813,6 +816,9 @@ function blBar(){const W=S.who,act=DuoBless.active(PROF[W]),el=$('#blBar');
   el.className='blbar on'+(top.i>=6?' hi':'');el.innerHTML=`${BICO}<span><b>${DuoBless.label(top)} · ${top.i}/10</b>${act.length>1?` +${act.length-1}`:''} · ${n?`${n} exo${n>1?'s':''} adapté${n>1?'s':''}`:'rien à adapter'}</span>${CHEV}`}
 let BF={z:null,c:'',i:0,note:''};
 function ivRow(cur,attr,sm){return`<div class="iv ${sm?'sm':''}">${Array.from({length:10},(_,j)=>j+1).map(v=>`<button ${attr}="${v}" aria-pressed="${v===cur}" style="--ic:${ICOL(v)}">${v}</button>`).join('')}</div>`}
+/* repères de l'échelle, pour noter pareil d'un jour à l'autre */
+const IVG=[[1,2,'Gêne légère, qu’on oublie à l’effort.','Rien ne change.'],[3,5,'Douleur nette pendant le mouvement, mais tu peux le faire.','Exo allégé.'],[6,7,'Le mouvement est limité, ou tu compenses.','Exo passé.'],[8,10,'Douleur forte, même au repos.','Exo passé, va consulter.']];
+function ivGuide(cur){return`<div class="ivg">${IVG.map(([a,b,t,e])=>`<div class="${cur>=a&&cur<=b?'on':''}" style="--ic:${ICOL(b)}"><b>${a}-${b}</b><span>${t} <em>${e}</em></span></div>`).join('')}</div>`}
 function blSheet(){const W=S.who,mine=W==='me',P=PROF[W],act=DuoBless.active(P),old=DuoBless.list(P).filter(b=>b.fin||!(b.i>0)).slice(-5).reverse(),td=BLT();
   const cards=act.map(b=>{const a=DuoBless.advice(b,td),tr=DuoBless.trend(b),n=DuoBless.days(b.d,td),ex=exAff(W,1).filter(x=>(DuoBless.LOAD[x]||{})[b.z]);
     return`<div class="bc"><h5>${DuoBless.label(b)} <em>${n?`depuis ${n} j`:'aujourd’hui'}${tr<0?' · ça baisse':tr>0?' · ça monte':''}</em></h5>
@@ -824,7 +830,7 @@ function blSheet(){const W=S.who,mine=W==='me',P=PROF[W],act=DuoBless.active(P),
   const Z=DuoBless.ZONES,zs=BF.z&&Z[BF.z];
   const form=mine?`<h4>${act.length?'Une autre douleur':'Où as-tu mal ?'}</h4><div class="zg">${Object.keys(Z).map(z=>`<button data-bz="${z}" aria-pressed="${BF.z===z}">${Z[z].n}</button>`).join('')}</div>
    ${zs&&zs.side?`<h4>Côté</h4><div class="sd">${[['g','Gauche'],['d','Droit'],['2','Les deux']].map(([v,t])=>`<button data-bs="${v}" aria-pressed="${BF.c===v}">${t}</button>`).join('')}</div>`:''}
-   ${BF.z?`<h4>Intensité</h4>${ivRow(BF.i,'data-bn')}<div class="ivl"><span>1 · gêne</span><span>10 · insupportable</span></div>
+   ${BF.z?`<h4>Intensité</h4>${ivRow(BF.i,'data-bn')}<div class="ivl"><span>1 · gêne</span><span>10 · insupportable</span></div>${ivGuide(BF.i)}
    <h4>Note (facultatif)</h4><textarea id="bNote" maxlength="140" placeholder="Ex. : mal en levant le bras, depuis le développé">${BF.note.replace(/</g,'&lt;')}</textarea>
    <button class="btn" id="bAdd" ${BF.i?'':'disabled style="opacity:.4"'}>Enregistrer</button>`:''}`:'';
   $('#blSheet').innerHTML=`<div class="grab"></div><div class="k" style="color:#ff9d3f">${mine?'Tes douleurs':'Douleurs de '+NM(W)}</div><h3>Douleurs et blessures</h3>
