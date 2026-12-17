@@ -1,26 +1,43 @@
 rules_version = '2';
-// DuO : seuls les comptes de Hugo et de Maxime ont accès. Chacun n'écrit que ses propres données.
+// DuO : plusieurs duos, chacun dans son monde. Un compte ne voit que les données de son duo,
+// et chacun n'écrit que ses propres données.
+// Pour ajouter un duo : ses deux comptes dans duos() ci-dessous, et une ligne dans duo-equipes.js.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function duo() {
-      return request.auth != null
-        && request.auth.token.email in ['hugo@duo-app.invalid', 'maxime@duo-app.invalid'];
+    // compte → duo (mêmes identifiants que duo-equipes.js)
+    function duos() {
+      return {
+        'hugo': 'hm', 'maxime': 'hm',
+        'nm-noe': 'nm', 'nm-maxime': 'nm'
+      };
     }
     function moi() { return request.auth.token.email.split('@')[0]; }
+    function connu() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[a-z0-9-]+@duo-app[.]invalid$')
+        && moi() in duos();
+    }
+    function monDuo() { return duos()[moi()]; }
+    // p est dans le même duo que moi
+    function memeDuo(p) { return connu() && p in duos() && duos()[p] == monDuo(); }
 
-    // données de chacun : lisibles par les deux, modifiables par le propriétaire seulement
+    // données de chacun : lisibles par les deux du duo, modifiables par le propriétaire seulement
     match /people/{p}/data/{d} {
-      allow read: if duo();
-      allow write: if duo() && moi() == p;
+      allow read: if memeDuo(p);
+      allow write: if connu() && moi() == p;
     }
-    // boîte aux lettres : l'autre y dépose une séance faite à deux, le propriétaire la vide
+    // boîte aux lettres : l'autre du duo y dépose une séance faite à deux, le propriétaire la vide
     match /people/{p}/inbox/{d} {
-      allow create: if duo() && moi() != p;
-      allow read, delete: if duo() && moi() == p;
+      allow create: if memeDuo(p) && moi() != p;
+      allow read, delete: if connu() && moi() == p;
     }
-    // duel en cours et duels terminés : communs
+    // duel en cours et duels terminés, communs aux deux d'un duo :
+    // « duel » et « ledger » pour Hugo et Maxime, « <duo>-duel » et « <duo>-ledger » pour les autres
     match /duo/{d} {
-      allow read, write: if duo();
+      allow read, write: if connu() && (
+        (monDuo() == 'hm' && d in ['duel', 'ledger'])
+        || d in [monDuo() + '-duel', monDuo() + '-ledger']);
     }
   }
 }

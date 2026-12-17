@@ -3,7 +3,7 @@
    et l'app vérifie juste que c'est bien toi qui regardes l'écran.
    Le code du compte reste le secours (vérifié sur le téléphone, ou en ligne la première fois). */
 (()=>{
-const NAME={hugo:'Hugo',maxime:'Maxime'},FID='duo-fid',PIN='duo-pin',LATER='duo-fid-later';
+const NAME=new Proxy({},{get:(t,p)=>window.DuoEquipe&&DuoEquipe.of(p)?DuoEquipe.name(p):undefined}),FID='duo-fid',PIN='duo-pin',LATER='duo-fid-later';
 const ls=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const set=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const me=()=>{try{const p=localStorage.getItem('duo-me');return NAME[p]?p:null}catch(e){return null}};

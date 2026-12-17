@@ -604,6 +604,7 @@ body{display:grid;place-items:center;min-height:100%}
 <meta name="apple-mobile-web-app-title" content="DuO">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="../duo-equipes.js"></script>
 <script src="../duo-programme.js"></script>
 <script src="../duo-blessures.js"></script>
 <script src="../duo-app.js" defer></script>
@@ -653,7 +654,7 @@ body{display:grid;place-items:center;min-height:100%}
 
 
 <script>
-const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
+const DUO_MX=DuoEquipe.second(),N_ME=DuoEquipe.nameOf('me'),N_BRO=DuoEquipe.nameOf('bro');/* qui possède ce téléphone (synchro) */
 const IMG={souleve:'../img/bab847264c2a.png',encourage:'../img/628f2cbd6f6f.png',joie:'../img/516ab805c567.png',trophee:'../img/807ba70d2712.png'};
 /* icônes d'exercices (planches E1/E2) ; les alternatives prennent l'icône du mouvement proche */
 const EXI={'Développé couché haltères':'developpe-couche-halteres','Développé incliné':'developpe-couche-halteres','Écarté poulie haute':'ecarte-poulie-haute','Pec deck':'ecarte-poulie-haute','Écarté poulie basse':'ecarte-poulie-basse','Dips assistés':'dips-assistes','Extension triceps au-dessus de la tête':'extension-triceps-tete','Extension triceps':'extension-triceps','Élévations frontales':'elevations-frontales','Élévations arrière':'elevations-arriere','Élévations latérales':'elevations-laterales','Tirage vertical':'tirage-vertical','Tirage horizontal':'tirage-horizontal','Rowing assis':'tirage-horizontal','Pull-over poulie':'pull-over-poulie','Curl sur banc incliné':'curl-banc-incline','Curl marteau':'curl-marteau','Curl assis':'curl-assis','Hack squat':'hack-squat','Presse à cuisses':'hack-squat','Leg curl assis':'leg-curl-assis','Leg extension':'leg-extension','Extension lombaire':'extension-lombaire','Mollets à la machine':'mollets-machine','Crunch à la poulie':'crunch-poulie'};
