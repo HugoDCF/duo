@@ -831,7 +831,7 @@ function render(){
  $('#stepSub').textContent=`objectif ${sp(tg)} / jour`;
  const pc=today?Math.min(1,today[1]/tg):0,C=2*Math.PI*36;
  $('#steps').innerHTML=`<div class="stepsrow"><div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#1f1f21" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--a)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" style="filter:drop-shadow(0 0 5px var(--a))"/></svg><b class="n">${Math.round(pc*100)} %</b></div>
-  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?(mine?'<button class="tag" id="stInst" style="margin-top:4px">Installer l’envoi auto des pas</button>':'Pas encore de pas reçus'):`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
+  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?(mine?'<button class="tag" id="stInst" style="margin-top:4px">Connecter mes pas</button>':'Pas encore de pas reçus'):`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
   <div class="fig" style="height:90px"><svg id="figP"></svg></div>
   <div class="sub" style="margin-top:6px">${!ST[w].length?'':Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
  if($('#stInst'))$('#stInst').onclick=()=>{openNight();$('#nHowT').style.display='';$('#nHow').scrollIntoView({block:'start'})};
@@ -1250,15 +1250,16 @@ function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  const D2=[[TK,'Cette nuit'],[iso(addD(TODAY,-1)),'La nuit d’avant']];
  sheet(`<h3>Ma nuit</h3><p>Ta nuit peut arriver toute seule depuis Santé, ou se noter à la main.</p>
   <div class="subh">Automatique : nuit et pas</div>
-  <div class="box" style="padding:10px 14px"><div class="sub">${lastAuto?`Dernière nuit reçue de Santé : <b style="color:var(--a)">${pd(lastAuto.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</b>.`:'Aucune nuit reçue de Santé pour l’instant.'} Une fois réglé, ton iPhone envoie ta nuit et tes pas tout seul : tu n’as rien à toucher.</div>
-   <button class="toggle" id="nHow" style="margin-top:8px">Installer l’envoi automatique (une seule fois, 2 min)</button><div id="nHowT" style="display:none" class="sub">
+  <div class="box" style="padding:10px 14px"><div class="sub">${lastAuto?`Dernière nuit reçue de Santé : <b style="color:var(--a)">${pd(lastAuto.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</b>.`:'Rien reçu de Santé pour l’instant.'}</div>
+   <a class="btn" id="nSync" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}">Synchroniser maintenant</a>
+   <div class="sub" style="margin-top:6px">Envoie ta nuit et tes pas, puis reviens dans DuO.</div>
+   <button class="toggle" id="nHow" style="margin-top:8px">Installer (une seule fois, 2 min)</button><div id="nHowT" style="display:none" class="sub">
    <ol style="padding-left:18px;margin:8px 0;line-height:1.55">
-   <li>Sur l’iPhone, app <b>Fichiers</b> › <b>iCloud Drive</b> › <b>DuO</b> › touche <b>${SC_NAME}${DUO_MX?' Maxime':''}</b> › <b>Ajouter le raccourci</b> › tape ton <b>code DuO</b> quand il le demande.${DUO_MX?' Pas dans ton iCloud ? Demande le fichier à Hugo (AirDrop).':''}</li>
-   <li>Dans Raccourcis, touche <b>${SC_NAME}</b> une fois pour le lancer. Réponds <b>Toujours autoriser</b> à chaque question (Santé, Google).</li>
-   <li>Onglet <b>Automatisation</b> › <b>+</b> › <b>Concentration</b> › <b>Sommeil</b> › <b>Lorsque désactivé</b> › <b>Exécuter immédiatement</b> › <b>${SC_NAME}</b>. Ta nuit part quand tu fermes l’écran du réveil.</li>
-   <li>Pour les pas dans la journée : <b>+</b> › <b>App</b> › choisis une app que tu ouvres souvent (Instagram, Snapchat…) › <b>Est ouverte</b> › <b>Exécuter immédiatement</b> › <b>${SC_NAME}</b>. Tes pas partent à chaque fois, sans rien t’afficher.</li></ol>
-   <p style="margin:4px 0">Santé ne se lit que quand l’iPhone est déverrouillé : c’est pour ça qu’on part du réveil et de l’ouverture d’une app, pas d’une heure fixe.</p>
-   <p style="margin:4px 0">Pour la nuit, active le <b>programme Sommeil</b> (Horloge › Réveils › Sommeil | Réveil). Pour les <b>phases</b>, ajoute une app qui écoute ta nuit au micro et écrit dans Santé, comme <b>Snollo</b> (gratuit) ; sinon DuO les estime.</p>
+   <li><b>Ajouter le Raccourci</b> : app Fichiers › iCloud Drive › DuO › touche <b>${SC_NAME}${DUO_MX?' Maxime':''}</b> › Ajouter › tape ton code DuO.${DUO_MX?' Pas dans ton iCloud ? Demande le fichier à Hugo (AirDrop).':''}</li>
+   <li><b>L’autoriser</b> : touche « Synchroniser maintenant » ci-dessus et réponds <b>Toujours autoriser</b> à chaque question.</li>
+   <li><b>Le rendre automatique</b> : Raccourcis › Automatisation › <b>+</b> › <b>App</b> › coche les apps que tu ouvres le plus (Instagram, WhatsApp, Snapchat…) › <b>Est ouverte</b> › <b>Exécuter immédiatement</b> › ${SC_NAME}.</li></ol>
+   <p style="margin:4px 0">C’est tout : à chaque fois que tu ouvres une de ces apps, tes pas et ta dernière nuit partent en silence. Le matin, ta nuit arrive dès ta première app.</p>
+   <p style="margin:4px 0">Pour la nuit, active le <b>programme Sommeil</b> (Horloge › Réveils › Sommeil | Réveil). Un bracelet ou une montre qui écrit dans Santé donnera les vraies phases.</p>
    <button class="tag" id="nPaste" style="margin-top:6px">Secours : coller le texte du Raccourci</button>
    <div class="sub" id="nImp" style="margin-top:6px"></div>
    <textarea id="nTxt" placeholder="Appui long ici › Coller" style="display:none;width:100%;height:70px;margin-top:8px;border-radius:12px;background:var(--c2);color:var(--w);border:0;padding:8px;font-size:12px"></textarea></div></div>
