@@ -1346,8 +1346,8 @@ function celebCheck(){try{
  nw.filter(n=>SUC_BY[n][0].startsWith('Exercice · ')).forEach(n=>{const b=SUC_BY[n],c=b[0].slice(11),ex=EXI[c]||EXI[c.replace(/ \(.*\)$/,'')];
   it.push({k:'level',lab:'Niveau gagné',t:c.replace(/ \(.*\)$/,''),s:'Niveau '+b[1].split(' · ').pop()+' · '+b[3].replace(/^1 rep propre : /,''),pts:b[2],img:ex?`img/exercices/${ex}.png`:null})});
  nw.filter(n=>!SUC_BY[n][0].startsWith('Exercice · ')).forEach(n=>{const b=SUC_BY[n];it.push({k:'badge',lab:'Succès débloqué',t:b[1],s:b[3],pts:b[2],img:rel(sucImg(b))})});
- if(now.pl&&!prev.pl)it.push({k:'rank',lab:'Placement terminé',t:lname(now.L),s:'Ton rang de départ',img:rel(lvl(now.L).img)});
- else if(now.pl&&prev.pl&&now.L>prev.L){const a=lvl(prev.L),v=lvl(now.L);it.push({k:'rank',lab:'Promotion !',t:lname(now.L),s:v.t>a.t?`Nouveau rang : ${v.n}`:`Tu passes ${v.n} ${v.d}`,img:rel(v.img)})}
+ if(now.pl&&!prev.pl)it.push({k:'rank',lab:'Placement terminé',t:lname(now.L),s:'Ton rang de départ',img:rel(lvl(now.L).img),c:lvl(now.L).c});
+ else if(now.pl&&prev.pl&&now.L>prev.L){const a=lvl(prev.L),v=lvl(now.L);it.push({k:'rank',lab:'Promotion !',t:lname(now.L),s:v.t>a.t?`Nouveau rang : ${v.n}`:`Nouvelle division`,img:rel(v.img),c:v.c,from:{t:lname(prev.L),img:rel(a.img),c:a.c}})}
  if(it.length)P.duoCelebrate(it,COL)}catch(e){}}
 function sucAll(w,noMeta){
  const key=w+'|'+(noMeta?1:0)+'|'+['duo-hist','duo-pas','duo-poids','duo-sommeil','duo-mens','duo-diet-v3','duo-open'].map(k=>(localStorage.getItem(k)||'').length).join(',')+'|'+H[w].length+'|'+TK;
