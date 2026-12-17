@@ -305,7 +305,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .sucn{display:flex;gap:6px;margin-top:12px;overflow-x:auto}.sucn span{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;padding:8px 6px;border-radius:12px;background:var(--c2);font-size:10.5px;color:var(--w2)}.sucn .exi{width:30px;height:30px;background:var(--a)}.sucn em{font-style:normal;font-weight:800;color:var(--a)}
 .dco{display:inline-block;flex:none;width:var(--s);height:var(--s);background:var(--a);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--a) 30%,transparent))}
 .dcv{display:flex;flex-direction:column;align-items:center;gap:6px;margin:2px 0 8px;text-align:center}
-.sucr .o.bi{border:0;background:var(--c2)}.sucr .o.bi i{width:30px;height:30px;background:var(--mu2);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.sucr .o.bi{border:0;background:var(--c2)}.sucr .o.bi.on{background:var(--a10);box-shadow:inset 0 0 0 1px var(--a25)}.sucr .o.bi.on i{background:var(--a)}.sucr .o.bi.on.mal{background:rgba(255,94,94,.12);box-shadow:inset 0 0 0 1px rgba(255,94,94,.35)}.sucr .o.bi.on.mal i{background:#ff5e5e}.sucr.got b{color:var(--w)}.sucr small em{font-style:normal;color:var(--a)}.sucr small i{color:var(--mu2)}.sucn span.mal .exi{background:#ff5e5e}.sucn span.mal em{color:#ff5e5e}.sucr .o.bi i{width:30px;height:30px;background:var(--mu2);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .sucx{padding:10px 12px;border-top:1px solid var(--ln)}.sucx>b{font-size:13.5px;font-weight:600;color:var(--w2)}
 .sucp{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:7px}.sucp span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;background:var(--c2);font-size:10.5px;color:var(--w2);text-align:center;line-height:1.2}.sucp i{font-style:normal;font-size:9.5px;color:var(--mu)}.sucp em{font-style:normal;font-weight:800;color:var(--a);font-size:10.5px}
 .subh{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);margin:16px 0 8px}
@@ -670,7 +670,8 @@ function exPts(v,hist,rec,adj){if(hist.length<2)return null;const mn=avg(hist)*a
  return{p:Math.round(p),fl,mn,tg,rec}}
 /* montée accélérée (MMR caché) : tant que le rank affiché est sous le vrai niveau de force, les gains sont multipliés (jusqu'à ×2) et les pertes divisées ; au-dessus, l'inverse (×0,8) */
 const boost=(L,f)=>f>L?Math.min(2,1+(f-L)*.25):L>f+2?.8:1;
-function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best={},seen={},ev=[];const SU=new Map();exUnlocked(w).forEach((v,k)=>{if(!SU.has(v.s))SU.set(v.s,[]);SU.get(v.s).push([k,v.p])});let L=0,rr=0,shield=0,placed=false,forceL=0;
+function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best={},seen={},ev=[];const BD=[];{const by={};sucAll(w).forEach((v,k)=>{(by[v.d]=by[v.d]||[]).push([k,v.p])});Object.keys(by).sort().forEach(d=>BD.push({d,b:by[d],p:by[d].reduce((a,x)=>a+x[1],0)}))}let bi=0;
+ const flushB=(upTo,incl)=>{while(bi<BD.length&&(incl?BD[bi].d<=upTo:BD[bi].d<upTo)){const e=BD[bi++];if(placed)apply(e.d,e.p,'succes',{b:e.b});else bank+=e.p}};let L=0,rr=0,shield=0,placed=false,forceL=0;
  /* duels terminés avec l'autre (synchro) : points gagnés, ou −20 chacun si personne n'a réussi */
  const DU=(window.DuoDuel&&localStorage.getItem('duo-me')?DuoDuel.ledgerFor(w):[]).sort((a,b)=>a.d.localeCompare(b.d));let di=0;
  const duels=(upTo,incl)=>{while(di<DU.length&&(incl?DU[di].d<=upTo:DU[di].d<upTo)){const e=DU[di++],info={n:e.duel.title,won:e.won,expired:e.duel.status==='expired'};if(placed)apply(e.d,e.delta,'duel',info);else{bank+=e.delta;ev.push({d:e.d,delta:e.delta,type:'duel',L:0,rr:0,note:'banque',...info})}}};let bank=0;
@@ -682,16 +683,14 @@ function rankSim(w){const ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)),best=
  let wk=ss.length?monday(pd(ss[0].d)):monday(TODAY);
  const closeWeeks=upTo=>{while(addD(wk,7)<=upTo){const a=iso(wk),b=iso(addD(wk,6)),n=ss.filter(s=>s.d>=a&&s.d<=b).length;
   if(placed){const miss=MIN-n;if(miss>=2)apply(b,-30,'semaine',{n});else if(miss===1)apply(b,-10,'semaine',{n});else if(n>MIN)apply(b,BONUS[Math.min(4,n-MIN)],'semaine',{n})}wk=addD(wk,7)}};
- ss.forEach((s,i)=>{duels(s.d);closeWeeks(pd(s.d));const prevN=nightOf(w,s.d),shortN=prevN&&slept(prevN)<360,parts=[];
+ ss.forEach((s,i)=>{duels(s.d);flushB(s.d);closeWeeks(pd(s.d));const prevN=nightOf(w,s.d),shortN=prevN&&slept(prevN)<360,parts=[];
   for(const n in s.ex){const v=sBest(s,n,w),adj=shortN?(EXG[n]==='jambes'?.966:.984):1,h=(seen[n]||[]).slice(-4),r=exPts(v,h,best[n]||0,adj);if(r)parts.push({n,v,...r});(seen[n]=seen[n]||[]).push(v);best[n]=Math.max(best[n]||0,v)}
   forceL=f2L(strengthLevel(w,best,null,bwAt(w,s.d)));
-  const nb=SU.get(s)||[],nbP=nb.reduce((a,x)=>a+x[1],0);
-  if(!placed)bank+=nbP;
-  if(!placed){if(i===2){placed=true;L=Math.min(MAXL-1,forceL);rr=clamp(50+bank,0,99);ev.push({d:s.d,delta:0,type:'placement',L,rr,s,parts})}else ev.push({d:s.d,delta:0,type:'placement-en-cours',L:0,rr:0,s,parts,k:i+1});return}
+  if(!placed){if(i===2){placed=true;L=Math.min(MAXL-1,forceL);rr=clamp(50+bank,0,99);ev.push({d:s.d,delta:0,type:'placement',L,rr,s,parts})}else ev.push({d:s.d,delta:0,type:'placement-en-cours',L:0,rr:0,s,parts,k:i+1});flushB(s.d,true);return}
   let raw=parts.length?avg(parts.map(p=>p.p)):0;const conv=boost(L,forceL);raw=raw>=0?raw*conv:raw/conv;
   apply(s.d,clamp(Math.round(raw),-20,Math.round(35*Math.max(1,conv))),'seance',{s,parts,shortN,conv,pr:parts.filter(p=>p.v>p.rec*1.005&&p.rec).length});
-  if(nb.length)apply(s.d,nbP,'succes',{b:nb})});
- closeWeeks(TODAY);duels(TK,1);
+  flushB(s.d,true)});
+ closeWeeks(TODAY);duels(TK,1);flushB(TK,true);
  const mult=boost(L,forceL);
  return{L,rr,shield,ev,best,placed,forceL,mult,nextMax:placed?Math.round(35*mult):0,nextGoal:placed?Math.round(15*mult):0}}
 /* les 4 piliers (indice DuO caché) */
@@ -778,7 +777,7 @@ function render(){
  const ev=RK.ev.filter(e=>e.type!=='placement-en-cours');
  $('#histSub').textContent=RK.placed?`${sgi(ev.slice(-8).reduce((a,e)=>a+e.delta,0))} pts sur les 8 derniers`:'';
  const msAll=[...RK.ev].filter(e=>e.type==='succes'||e.s||e.type==='semaine'||e.type==='duel').reverse(),ms=msAll.slice(0,HIST_OPEN?24:2);
- $('#matches').innerHTML=!ms.length?`<div class="dcv">${deco('vide-seance',110)}<div class="sub">Pas encore de séance : ton historique apparaît ici.</div></div>`:ms.map((e,i)=>{if(e.type==='succes')return`<div class="match" style="--gc:var(--a)"><i></i><div><b>${e.b.length>1?e.b.length+' succès':'Succès'}</b><small>${pd(e.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${esc(e.b.map(x=>x[0]).join(', '))}</small></div><div class="d up">${sgi(e.delta)}<small style="display:block;color:var(--mu)">badge${e.b.length>1?'s':''}</small></div></div>`;if(e.type==='duel')return`<div class="match" style="--gc:${e.delta>=0?'var(--a)':'#ff5e5e'}"><i></i><div><b>${e.expired?'Duel raté à deux':e.won?'Duel gagné':'Duel'}</b><small>${pd(e.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${esc(e.n)}</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">${e.note==='banque'?'au placement':'duel'}</small></div></div>`;if(e.type==='semaine')return`<div class="match" style="--gc:${e.delta>=0?'var(--a)':'#ff5e5e'}"><i></i><div><b>${e.delta>=0?'Semaine bonus':'Semaine sous le minimum'}</b><small>sem. du ${dd(iso(addD(pd(e.d),-6)))} · ${e.n} séance${e.n>1?'s':''} (minimum ${MIN})</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">régularité</small></div></div>`;
+ $('#matches').innerHTML=!ms.length?`<div class="dcv">${deco('vide-seance',110)}<div class="sub">Pas encore de séance : ton historique apparaît ici.</div></div>`:ms.map((e,i)=>{if(e.type==='succes')return`<div class="match" style="--gc:var(--a)"><i></i><div><b>${e.b.length>1?e.b.length+' succès':'Succès'}</b><small>${pd(e.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${esc(e.b.map(x=>x[0]).join(', '))}</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">badge${e.b.length>1?'s':''}</small></div></div>`;if(e.type==='duel')return`<div class="match" style="--gc:${e.delta>=0?'var(--a)':'#ff5e5e'}"><i></i><div><b>${e.expired?'Duel raté à deux':e.won?'Duel gagné':'Duel'}</b><small>${pd(e.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${esc(e.n)}</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">${e.note==='banque'?'au placement':'duel'}</small></div></div>`;if(e.type==='semaine')return`<div class="match" style="--gc:${e.delta>=0?'var(--a)':'#ff5e5e'}"><i></i><div><b>${e.delta>=0?'Semaine bonus':'Semaine sous le minimum'}</b><small>sem. du ${dd(iso(addD(pd(e.d),-6)))} · ${e.n} séance${e.n>1?'s':''} (minimum ${MIN})</small></div><div class="d ${e.delta>=0?'up':'dn'}">${sgi(e.delta)}<small style="display:block;color:var(--mu)">régularité</small></div></div>`;
   const s=e.s,dn=Math.round(s.dur/60);return`<button class="match" data-ev="${RK.ev.indexOf(e)}" style="--gc:var(--${s.t})"><i></i><div><b>${GN[s.t]}</b><small>${pd(s.d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} · ${dn} min${e.pr?` · ${e.pr} record${e.pr>1?'s':''}`:''}${e.shortN?' · nuit courte':''}</small></div><div class="d ${e.type==='seance'?(e.delta>=0?'up':'dn'):''}">${e.type==='seance'?sgi(e.delta):e.type==='placement'?lname(e.L):`${e.k}/3`}<small style="display:block;color:var(--mu)">${e.type==='seance'?(e.note==='promo'?'Promotion !':e.note==='descente'?'Descente':e.note==='bouclier'?'Bouclier utilisé':'voir le détail ›'):'Placement'}</small></div></button>`}).join('');
  $$('#matches [data-ev]').forEach(b=>b.onclick=()=>openSession(RK.ev[+b.dataset.ev]));
  $('#histT').textContent=HIST_OPEN?'Replier':`Voir tout l’historique (${msAll.length})`;$('#histT').onclick=()=>{HIST_OPEN=!HIST_OPEN;render();drawAll()};
@@ -897,11 +896,11 @@ function render(){
   <div class="sub" style="margin-top:8px">Touche le total pour une autre comparaison.</div>`;
  $('#eqBtn').onclick=()=>{render();drawAll()};
 
- /* succès : les 105 badges d'exercices sont actifs, les autres attendent leurs images */
- {const U=exUnlocked(who),pts=[...U.values()].reduce((a,v)=>a+v.p,0),last=[...U.entries()].sort((a,b)=>b[1].d.localeCompare(a[1].d)).slice(0,5);
+ /* succès : tous les badges mesurables sont actifs ; les points (bonus et malus) comptent dans le rank */
+ {const U=sucAll(who),pts=[...U.values()].reduce((a,v)=>a+v.p,0),last=[...U.entries()].sort((a,b)=>b[1].d.localeCompare(a[1].d)).slice(0,6),ic=n=>{const b=SUC_BY[n];return b[0].startsWith('Exercice')?`../img/exercices/${EXI[b[0].slice(11)]}.png`:sucImg(b)};
  $('#badSub').textContent=`${U.size} / ${SUC.length}`;
- $('#badges').innerHTML=U.size?`<div class="sucw"><div class="suci on"><span class="exi" style="--ic:url(../img/exercices/${EXI[SUC.find(b=>b[1]===last[0][0])[0].slice(11)]}.png)"></span></div><div><b>${U.size} succès débloqué${U.size>1?'s':''}</b><div class="sub">${sgi(pts)} pts gagnés dans le rank. Dernier : ${esc(last[0][0])}.</div></div></div><div class="sucn">${last.map(([n,v])=>`<span><i class="exi" style="--ic:url(../img/exercices/${EXI[SUC.find(b=>b[1]===n)[0].slice(11)]}.png)"></i>${esc(n.split(' · ').pop())}<em>+${v.p}</em></span>`).join('')}</div>`
-  :`<div class="sucw"><div class="suci on"><span class="exi" style="--ic:url(../img/badges/c-verrou.png)"></span></div><div><b>Premier succès à portée</b><div class="sub">Les ${SUC_EX.length} badges d'exercices sont actifs : 1 rep propre à la charge du palier et c'est débloqué. Les badges fun arrivent avec leurs images.</div></div></div>`}
+ $('#badges').innerHTML=U.size?`<div class="sucw"><div class="suci on"><span class="exi" style="--ic:url(${ic(last[0][0])})"></span></div><div><b>${U.size} succès débloqué${U.size>1?'s':''}</b><div class="sub">${sgi(pts)} pts dans le rank. Dernier : ${esc(last[0][0])}.</div></div></div><div class="sucn">${last.map(([n,v])=>`<span class="${v.p<0?'mal':''}"><i class="exi" style="--ic:url(${ic(n)})"></i>${esc(n.split(' · ').pop())}<em>${v.p>0?'+':''}${v.p}</em></span>`).join('')}</div>`
+  :`<div class="sucw"><div class="suci on"><span class="exi" style="--ic:url(../img/badges/c-verrou.png)"></span></div><div><b>Premier succès à portée</b><div class="sub">Fais ta première séance ou note ton premier repas : les badges tombent tout seuls.</div></div></div>`}
  $('#allBadges').onclick=openBadges;
 
  const pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);
@@ -1324,15 +1323,176 @@ function exUnlocked(w){const got=new Map();
    const v=isAssist(c)?Math.min(...ks):Math.max(...ks),o=top[c];top[c]=o==null?v:isAssist(c)?Math.min(o,v):Math.max(o,v)}
   SUC_EX.forEach(({b,c,thr})=>{if(got.has(b[1])||top[c]==null)return;if(isAssist(c)?top[c]<=thr:top[c]>=thr)got.set(b[1],{d:s.d,p:b[2],s})})});
  return got}
+/* ---------- moteur des succès : chaque badge tombe une fois, à la date où la condition est remplie ----------
+   SUC_LATER : conditions que l'app ne mesure pas encore (repos du timer, touchers, heures des repas…) : ils restent verrouillés */
+const SUC_LATER=new Set(['Tortue','Paresseux','Girouette','Hamster','Chat et souris','Coach','Bras de fer','Robot','Treize à la douzaine','Caméléon','Pic-vert','Accro','Perfection','Séance abandonnée','Premier repos','Chrono serré','Métronome','Speedrun','Patient','Mille repos',"Le temps c'est des muscles",'Repos de diva','Pause café','Téléphone trop long','Repas de minuit','Honnête',"Banane d'avant-séance",'Shaker de fin','Couche-tôt','Mascotte réveillée']);
+const SUC_BY=Object.fromEntries(SUC.map(b=>[b[1],b]));
+const SUC_MEMO={};
+function sucAll(w,noMeta){
+ const key=w+'|'+(noMeta?1:0)+'|'+['duo-hist','duo-pas','duo-poids','duo-sommeil','duo-mens','duo-diet-v3','duo-open'].map(k=>(localStorage.getItem(k)||'').length).join(',')+'|'+H[w].length+'|'+TK;
+ if(SUC_MEMO[key])return SUC_MEMO[key];
+ const got=new Map();exUnlocked(w).forEach((v,k)=>got.set(k,{d:v.d,p:v.p}));
+ const add=(n,d)=>{if(!d||got.has(n)||SUC_LATER.has(n)||!SUC_BY[n])return;got.set(n,{d,p:SUC_BY[n][2]})};
+ const o=w==='me'?'bro':'me',ss=[...H[w]].sort((a,b)=>a.d.localeCompare(b.d)||(a.at||0)-(b.at||0)),so=[...(H[o]||[])].sort((a,b)=>a.d.localeCompare(b.d));
+ const dow=d=>pd(d).getDay(),md=d=>d.slice(5),wkOf=d=>iso(monday(pd(d))),hr=t=>new Date(t).getHours()+new Date(t).getMinutes()/60;
+ const start=s=>s.at?s.at-(s.dur||0)*1000:null,bw=d=>bwAt(w,d);
+ const setsOf=s=>Object.entries(s.ex||{}).flatMap(([n,a])=>(a||[]).filter(x=>x&&+x[1]>=1).map(x=>[+x[0]||0,+x[1],n]));
+ const vol=s=>setsOf(s).reduce((a,x)=>a+(isAssist(x[2])?0:x[0]*x[1]),0);
+ /* cumul de reps sur des exercices (regex sur le nom) */
+ const cumReps=(re,thr,name)=>{let t=0;for(const s of ss){for(const n in s.ex)if(re.test(n))t+=(s.ex[n]||[]).reduce((a,x)=>a+(+x[1]||0),0);if(t>=thr){add(name,s.d);return}}};
+ const firstS=(f,name)=>{const s=ss.find(f);if(s)add(name,s.d)};
+ const nth=(arr,k,name)=>{if(arr.length>=k)add(name,arr[k-1])};
+ /* --- séances --- */
+ if(ss.length){
+  cumReps(/^écarté poulie/i,100,'Papillon');cumReps(/rowing/i,100,'Bûcheron');cumReps(/tirage horizontal/i,500,'Gorille');
+  cumReps(/hack squat|pendulum|presse/i,100,'Grenouille');cumReps(/hack squat|pendulum|presse/i,300,'Kangourou');
+  cumReps(/^extension triceps/i,100,'Pingouin');cumReps(/élévations latérales/i,100,'Hélicoptère');cumReps(/curl marteau/i,100,'Pince de crabe');
+  cumReps(/mollets/i,200,'Sauterelle');cumReps(/élévations frontales/i,100,'Atlas');
+  firstS(s=>setsOf(s).some(x=>!isAssist(x[2])&&x[0]>=2*bw(s.d)),'Fourmi');
+  firstS(s=>(s.dur||0)>7200,'Escargot');firstS(s=>(s.dur||0)>9000,'Limace');
+  firstS(s=>Object.values(s.ex||{}).some(a=>(a||[]).length===1),'Touriste');
+  firstS(s=>{const n=nightOf(w,s.d);return n&&slept(n)<360},'Zombie');
+  firstS(s=>s.at&&new Date(s.at).getHours()>=22,'Vampire');
+  firstS(s=>start(s)&&hr(start(s))<9,'Coq');
+  nth(ss.filter(s=>start(s)&&hr(start(s))>=19).map(s=>s.d),10,'Hibou');
+  firstS(s=>['12-24','12-25'].includes(md(s.d)),'Père Noël');firstS(s=>md(s.d)==='01-01',"Feu d'artifice");firstS(s=>md(s.d)==='04-01',"Poisson d'avril");
+  firstS(s=>['07-16','07-30'].includes(md(s.d)),'Gâteau');
+  firstS(s=>md(s.d)==='02-14'&&so.some(x=>x.d===s.d),'Cupidon');
+  nth(ss.filter(s=>{const a=start(s);return a&&so.some(x=>x.d===s.d&&start(x)&&Math.abs(start(x)-a)<=3600e3)}).map(s=>s.d),10,'Siamois');
+  firstS(s=>{const x=so.filter(y=>y.d===s.d);return x.some(y=>{for(const n in s.ex)if(y.ex&&y.ex[n])for(const a of s.ex[n])if(y.ex[n].some(b=>+b[0]===+a[0]&&+b[1]===+a[1]))return true;return false})},'Miroir');
+  firstS(s=>{const x=so.filter(y=>y.d===s.d);if(!x.length)return false;const a=ss.filter(y=>y.d===s.d).reduce((t,y)=>t+vol(y),0),b=x.reduce((t,y)=>t+vol(y),0);return a>0&&Math.abs(a-b)<=10},'Jumeaux');
+  firstS(s=>{let v=0;for(const n in s.ex){if(/^développé couché haltères/i.test(n))v=Math.max(v,...s.ex[n].map(x=>2*(+x[0]||0)));else if(/^développé couché$/i.test(n))v=Math.max(v,...s.ex[n].map(x=>+x[0]||0))}return v>0&&v>=bw(s.d)},'Statue grecque');
+  firstS(s=>setsOf(s).length>=12&&(s.dur||0)>0&&s.dur<2100,'Guépard');
+  firstS(s=>{const v=vol(s);return v>=3140&&v<=3142},'π');firstS(s=>Math.round(vol(s))%1000===777,'Jackpot');
+  firstS(s=>setsOf(s).some(x=>x[0]===88||x[0]===121),'Kayak');firstS(s=>setsOf(s).reduce((a,x)=>a+x[1],0)===200,'Le compte est bon');
+  firstS(s=>{const a=setsOf(s).map(x=>x[0]);let r=0;for(let i=1;i<a.length;i++){const d=Math.round((a[i]-a[i-1])*10)/10;r=d===2||d===2.5?r+1:0;if(r>=4)return true}return false},'Escalier');
+  {const seen=new Set();for(const s of ss){Object.keys(s.ex||{}).forEach(n=>seen.add(n));if(seen.size>=30){add('Explorateur',s.d);break}}}
+  {const by={};for(const s of ss){const k=wkOf(s.d);(by[k]=by[k]||new Set());Object.keys(s.ex||{}).forEach(n=>by[k].add(n));if(by[k].size>=10){add('Collectionneur',s.d);break}}}
+  /* régularité */
+  [[1,'Premier pas'],[5,'Ça devient sérieux'],[10,'Habitué'],[25,'Pilier de ONE AIR'],[50,'Demi-centurion'],[100,'Centurion'],[250,'Mur porteur'],[500,'Une vie de fonte']].forEach(([k,n])=>nth(ss.map(s=>s.d),k,n));
+  firstS((s,i)=>ss.some((x,j)=>j!==i&&x.d===s.d),'Double journée');
+  /* semaines (semaines terminées, plus la semaine en cours dès que le minimum est atteint) */
+  {const first=monday(pd(ss[0].d)),cnt={};ss.forEach(s=>{const k=wkOf(s.d);cnt[k]=(cnt[k]||0)+1});let run=0,legless=0;
+   for(let m=new Date(first);m<=TODAY;m=addD(m,7)){const k=iso(m),end=iso(addD(m,6)),n=cnt[k]||0,past=end<TK;
+    const full=n>=MIN;if(full){run++;add('Semaine pleine',end<TK?end:TK);[[2,'Doublé'],[4,'Un mois carré'],[12,'Trimestre de fer'],[26,'Demi-année'],[52,'Année parfaite']].forEach(([q,nm])=>{if(run>=q)add(nm,end<TK?end:TK)})}else if(past)run=0;
+    if(n>=MIN+1)add('Bonus',end<TK?end:TK);if(past&&n<MIN)add('Semaine fantôme',end);
+    if(past){const wk=ss.filter(s=>s.d>=k&&s.d<=end);
+     if(wk.length&&!wk.some(s=>Object.keys(s.ex||{}).some(n=>/curl|triceps|dips/i.test(n))))add('T-rex',end);
+     legless=wk.length&&!wk.some(s=>s.t==='jambes')?legless+1:0;if(legless>=2)add('Pattes de poulet',end)}}}
+  /* trous : ours, disparu, phénix */
+  {const ds=[...new Set(ss.map(s=>s.d))];for(let i=0;i<ds.length;i++){const nx=i+1<ds.length?ds[i+1]:TK,gap=Math.round((pd(nx)-pd(ds[i]))/864e5);
+    if(gap>=14)add('Ours qui hiberne',iso(addD(pd(ds[i]),14)));if(gap>=30)add('Disparu',iso(addD(pd(ds[i]),30)));
+    if(gap>=14&&i+1<ds.length){const r=pd(nx);let ok=true;for(let k=0;k<4;k++){const a=iso(addD(r,7*k)),b=iso(addD(r,7*k+6));if(b>TK||!ds.some(d=>d>=a&&d<=b)){ok=false;break}}if(ok)add('Phénix',iso(addD(r,27)))}}}
+  /* fantôme : 3 jours dans le mois où ton pote vient sans toi */
+  {const mine=new Set(ss.map(s=>s.d)),by={};for(const d of [...new Set(so.map(s=>s.d))].sort()){if(mine.has(d))continue;const k=d.slice(0,7);by[k]=(by[k]||0)+1;if(by[k]===3)add('Fantôme',d)}}
+  /* records */
+  {const best={},first={},hist={},prs=[];let cum=0,sets=0,reps=0;const maxKg={};
+   for(const s of ss){let pr=0;
+    for(const n in s.ex){const a=s.ex[n]||[];if(!a.length)continue;const v=sBest(s,n,w),mk=Math.max(...a.map(x=>+x[0]||0));
+     if(best[n]&&v>best[n]*1.005){pr++}
+     const h=(hist[n]=hist[n]||[]);if(best[n]&&h.length>=2&&h.slice(-2).every(x=>x<best[n])&&v<best[n])add('Record en recul',s.d);
+     h.push(v);best[n]=Math.max(best[n]||0,v);
+     if(!isAssist(n)){if(first[n]==null&&mk>0)first[n]=mk;if(first[n]&&mk>=2*first[n])add('Charge doublée',s.d);
+      const prev=ss.filter(x=>x!==s&&x.d<s.d&&x.d>=iso(addD(pd(s.d),-30))&&x.ex&&x.ex[n]).map(x=>Math.max(...x.ex[n].map(y=>+y[0]||0)));if(prev.length&&mk-Math.min(...prev)>=10)add('Progression éclair',s.d);
+      maxKg[n]=Math.max(maxKg[n]||0,mk)}
+     const pv=ss.filter(x=>x.d<s.d&&x.ex&&x.ex[n]).pop();if(pv)a.forEach((x,i)=>{const y=pv.ex[n][i];if(y&&+x[0]>=+y[0]&&+x[1]>=+y[1]+5)add('+5 reps',s.d)})}
+    for(let k=0;k<pr;k++)prs.push(s.d);if(pr&&dow(s.d)===5&&s.d.slice(8)==='13')add('Chat noir',s.d);
+    const club=2*(maxKg['Développé couché haltères']||0)+(maxKg['Tirage vertical']||0)+Math.max(maxKg['Hack squat']||0,maxKg['Presse à cuisses']||0);
+    if(club>=300)add('Club des 300',s.d);if(club>=400)add('Club des 400',s.d);
+    const st=setsOf(s);cum+=vol(s);sets+=st.length;reps+=st.reduce((a,x)=>a+x[1],0);
+    [[1,'Une tonne'],[10,'Déménageur'],[40,'Camion'],[150,'Baleine bleue'],[575,'A380'],[1000,'Train de marchandises'],[10100,'Tour Eiffel']].forEach(([t,n])=>{if(cum>=t*1000)add(n,s.d)});
+    if(sets>=1000)add('Mille séries',s.d);if(reps>=10000)add('Dix mille reps',s.d);if(st.length>25)add('Grosse séance',s.d);if((s.dur||0)>0&&s.dur<1200)add('Séance éclair',s.d)}
+   [[1,'Premier record'],[10,'Dix records'],[50,'Cinquante records'],[100,'Cent records']].forEach(([k,n])=>nth(prs,k,n))}
+  /* absurde */
+  {const run={};for(const s of ss){for(const n in run)if(!(s.ex&&s.ex[n]))run[n]=0;for(const n in s.ex){run[n]=(run[n]||0)+1;if(run[n]>=20)add('Fidèle au poste',s.d)}}}
+  firstS(s=>dow(s.d)===0&&ss.some(x=>x.d===iso(addD(pd(s.d),-1))),'Weekend warrior');
+ }
+ /* --- pas : une valeur par jour ; les malus seulement sur une journée finie et synchronisée le soir --- */
+ if(hasST(w)){const st={},late={};ST[w].forEach(x=>{st[x[0]]=Math.max(st[x[0]]||0,+x[1]||0);if(String(x[2]||'')>='18:00')late[x[0]]=1});
+  const days=Object.keys(st).sort();let km=0,r10=0,r20=0,last=null;const done=d=>d<TK&&late[d],sd=new Set(ss.map(s=>s.d));
+  days.forEach((d,i)=>{const v=st[d],cont=last&&iso(addD(pd(last),1))===d;last=d;km+=v*.00075;
+   if(v>=8000)add('Premiers 8 000',d);if(v>=10000)add('Premiers 10 000',d);if(v>=20000)add('Facteur',d);if(v>=30000)add('Randonneur',d);
+   r10=v>=10000?(cont?r10+1:1):0;if(r10>=7)add('Marcheur',d);r20=v>=20000?(cont?r20+1:1):0;if(r20>=3)add('Pèlerin',d);
+   if(km>=465)add('Paris–Lyon',d);if(km>=3500)add('Tour de France',d);if(v>=10000&&!sd.has(d))add('Dimanche actif',d);if(v===10000)add('Pile 10 000',d);
+   if(done(d)&&v<1000)add('Pantoufles',d);if(done(d)&&v<2000)add('Journée canapé',d);
+   if(i>=6){const l=days.slice(i-6,i+1);if(l.every(done)&&avg(l.map(x=>st[x]))<4000&&Math.round((pd(d)-pd(l[0]))/864e5)===6)add('Semaine canapé',d)}})}
+ /* --- sommeil --- */
+ if(hasSL(w)){const N=SL[w];let r7=0,cnt=0,rc=0;
+  N.forEach((n,i)=>{const s=slept(n),ok=s>=sleepNeed(w,i);add('Première nuit',n.d);if(s>600)add('Koala',n.d);if(s>660)add('Belle au bois dormant',n.d);if(s<240)add('Nuit blanche',n.d);
+   r7=ok?r7+1:0;if(r7>=7)add('Marmotte',n.d);if(ok)cnt++;if(cnt>=30)add('Mois de rêve',n.d);
+   rc=recovery(w,i)>=80?rc+1:0;if(rc>=5)add('Récup parfaite',n.d);
+   if(i>=6&&avg(N.slice(i-6,i+1).map(slept))<360)add('Semaine zombie',n.d);
+   if(i>=13){const b=N.slice(i-13,i+1).map(x=>x.bed).sort((a,b)=>a-b),m=b[7];if(b.every(x=>Math.abs(x-m)<=30))add('Horloge suisse',n.d)}})}
+ /* --- flamme du jour : jours validés, gels, flammes perdues --- */
+ {const st=dailyStreak(w),ds=Object.keys(st.map||{}).sort();let run=0,gel=0,lost=false,re=0;
+  const so2=dailyStreak(o).map||{};let run2=0;
+  ds.forEach(d=>{const v=st.map[d],v2=so2[d];
+   if(v==='ok'||v==='gel'){if(v==='ok')run++;else{add('Premier gel',d);if(run>=10)add('Glaçon utile',d)}
+    [[1,'Allumage'],[7,'Feu de camp'],[30,'Brasier'],[100,'Dragon'],[365,'Soleil']].forEach(([k,n])=>{if(run>=k)add(n,d)});
+    if(lost&&run>=7)add('Rallumée',d)}
+   else if(v==='ko'&&d<TK){if(run>=7)add('Flamme éteinte',d);if(run>=30)add('Grand froid',d);if(run>0)lost=true;run=0}
+   run2=v2==='ok'||v2==='gel'?run2+1:v2==='ko'&&d<TK?0:run2;if(run>=30&&run2>=30)add('Flammes jumelles',d)});
+  {const wk={};ds.filter(d=>st.map[d]==='gel').forEach(d=>wk[wkOf(d)]=d);const ks=Object.keys(wk).sort();for(let i=2;i<ks.length;i++)if(iso(addD(pd(ks[i-2]),14))===ks[i]&&iso(addD(pd(ks[i-1]),7))===ks[i])add('Bonhomme de neige',wk[ks[i]])}}
+ /* --- corps --- */
+ {const pr=D&&D.prof&&D.prof[w]||{},tg=pr.target||PROF[w].target,pw=(P[w]||[]).filter(x=>x&&x[1]);
+  if(pr.bilan)add('Point de départ',String(pr.bilan).slice(0,10));
+  if(ls('duo-mens')||!ACC){const ms=[...(M[w]||[])].sort((a,b)=>a.d.localeCompare(b.d));nth(ms.map(m=>m.d),3,'Rigoureux');
+   const b0=ms.find(m=>m.bras),t0=ms.find(m=>m.taille);ms.forEach(m=>{if(b0&&m.bras&&m.bras-b0.bras>=2)add('Gros bras',m.d);if(t0&&m.taille&&t0.taille-m.taille>=5)add('Taille fine',m.d)})}
+  nth([...new Set(pw.map(x=>x[0]))].sort(),30,'Balance amie');
+  if(pw.length&&tg){const k0=pw[0][1],dir=Math.sign(tg-k0)||1,tr=trend(w);
+   pw.forEach(([d,kg])=>{const g=(kg-k0)*dir;if(g>=1)add('Premier kilo',d);if(tg!==k0&&g/Math.abs(tg-k0)>=.5)add('Mi-chemin',d);if((kg-tg)*dir>=0)add('Objectif atteint',d);if(Math.abs(kg-tg)<.05)add('Pile poil',d)});
+   tr.forEach(([d,kg],i)=>{const a=tr.find(x=>x[0]>=iso(addD(pd(d),-14)));if(a&&(a[1]-kg)*dir>=2)add('Mauvaise direction',d)})}}
+ /* --- diet (vraies journées seulement) --- */
+ if(D&&D.days&&D.days[w]){const DY=D.days[w],ds=Object.keys(DY).sort(),T=window.DuoScience?DuoScience.plan(w):null,tk=T&&T.k,tp=T&&T.p,seche=((D.prof&&D.prof[w]&&D.prof[w].goal)||PROF[w].goal)==='seche';
+  const items=d=>Object.values((DY[d]&&DY[d].m)||{}).flat().filter(Boolean),tot=(d,c)=>items(d).reduce((a,x)=>a+(+x[c]||0),0),meals=d=>Object.values((DY[d]&&DY[d].m)||{}).filter(a=>a&&a.length).length;
+  const nm=x=>String(x.n||'').toLowerCase(),has=(d,re)=>items(d).some(x=>re.test(nm(x)));
+  const JUNK=/fast|burger|kebab|tacos|frites|nugget|mcdo|kfc|quick|chips|bonbon|pizza|soda|coca|fanta|sprite|ice tea|orangina|pepsi|oasis/,SODA=/soda|coca|fanta|sprite|ice tea|orangina|pepsi|oasis|limonade/,ALC=/\bvin\b|bière|biere|whisky|vodka|rhum|cocktail|champagne|pastis|spritz|cidre|ricard|apéritif|alcool/;
+  const cnt=(re,k,n)=>{let c=0;for(const d of ds){c+=items(d).filter(x=>re.test(nm(x))).length;if(c>=k){add(n,d);return}}};
+  const inT=d=>tk&&Math.abs(tot(d,'k')-tk)<=tk*.05,pOk=d=>tp&&tot(d,'p')>=tp*.95;
+  const consec=(f,k,n)=>{let r=0,prev=null;for(const d of ds){r=f(d)?(prev&&iso(addD(pd(prev),1))===d?r+1:1):0;prev=d;if(r>=k){add(n,d);return}}};
+  cnt(/carotte/,20,'Lapin');cnt(/banane/,30,'Singe');cnt(/œuf|oeuf/,100,'Poussin');cnt(/œuf|oeuf/,50,'Œuf-ficiel');cnt(/épinard|epinard/,10,'Épinards');cnt(/brocoli/,10,'Brocolimaniaque');
+  cnt(/raclette/,1,'Raclette');cnt(/pizza/,1,'Pizzaïolo');cnt(/./,1,'Premier repas');cnt(JUNK,1,'Première malbouffe');cnt(SODA,1,'Premier soda');
+  {const by={};for(const d of ds)if(has(d,/raclette/)){const k=d.slice(0,7);by[k]=(by[k]||0)+1;if(by[k]>=2){add('Souris',d);break}}}
+  {const c={};for(const d of ds)for(const x of items(d))if(!x.fd){const k=nm(x);c[k]=(c[k]||0)+1;if(c[k]>=10)add('Chef',d)}}
+  {let n=0;for(const d of ds){n+=meals(d);if(n>=1000){add('Mille repas',d);break}}}
+  for(const d of ds){const k=tot(d,'k');
+   if(items(d).some(x=>x.fd&&x.fd.code))add('Scanner',d);if(meals(d)>=3)add('Journée complète',d);if(pOk(d))add('Protéiné',d);if(inT(d))add('Dans la cible',d);
+   if(tk&&k>tk*1.5)add('Ogre',d);if(tot(d,'s')>100)add('Sucre explosé',d);if(seche&&tk&&k>tk*1.3)add('Gros dépassement',d);
+   if(items(d).filter(x=>ALC.test(nm(x))).length>3)add('Première soirée',d);
+   if(tk&&dow(d)===0&&k>tk*1.3&&DY[iso(addD(pd(d),-1))]&&tot(iso(addD(pd(d),-1)),'k')>tk*1.3)add('Week-end apocalypse',d);
+   for(const a of Object.values(DY[d].m||{})){const t=(a||[]).map(nm).join(' ');if(/poulet/.test(t)&&/\briz\b/.test(t)&&/brocoli/.test(t))add('Poulet-riz-brocoli',d)}
+   if(new Set(items(d).filter(x=>/fromage|emmental|comté|comte|camembert|brie|raclette|mozzarella|chèvre|roquefort|parmesan|gruyère|feta|cheddar|reblochon|munster|tomme|mimolette|beaufort|gouda/.test(nm(x))).map(nm)).size>=5)add('Fromage addict',d);
+   if(dow(d)===0&&items(d).filter(x=>/croissant/.test(nm(x))).length===1)add('Croissant du dimanche',d);
+   if(has(d,/burger/)&&ss.some(s=>s.d===d&&s.t==='pecs'))add('Burger-pecs',d);
+   if(d<TK&&!items(d).length&&ds[0]<d)add('Journée vide',d)}
+  consec(pOk,7,'Semaine protéinée');consec(pOk,30,'Mois protéiné');consec(inT,14,'Sniper');consec(inT,14,'Funambule');
+  consec(d=>!!(DY[d].m&&DY[d].m.pdj&&DY[d].m.pdj.length),7,'Petit-déj de champion');consec(d=>items(d).length&&!items(d).some(x=>JUNK.test(nm(x))),30,'Moine');
+  {const by={};for(const d of ds)if(has(d,/pâtes|pates|spaghetti|penne|tagliatelle|lasagne|macaroni|fusilli|coquillette|raviol/)){const k=wkOf(d);by[k]=(by[k]||0)+1;if(by[k]>=5){add('Pasta party',d);break}}}
+  if(tk){const bad=ds.filter(d=>tot(d,'k')>tk*1.3);for(const b of bad){let r=0;for(const d of ds.filter(x=>x>b)){r=inT(d)?r+1:0;if(r>=7){add('Rédemption',d);break}}}}
+  for(const d of ds){const n=SL[w]&&hasSL(w)?SL[w].find(x=>x.d===iso(addD(pd(d),1))):null;if(meals(d)>=3&&pOk(d)&&inT(d)&&n&&slept(n)>=420){add('Licorne',iso(addD(pd(d),1)));break}}}
+ /* --- méta : comptés sur les autres succès, dans l'ordre des dates --- */
+ if(!noMeta){const L=[...got.entries()].sort((a,b)=>a[1].d.localeCompare(b[1].d));let n=0,neg=false;const byCat={};
+  const ck=c=>c.startsWith('Exercice')?'Exercice':c,meas=b=>!SUC_LATER.has(b[1]),cats=[...new Set(SUC.filter(b=>b[0]!=='Méta'&&meas(b)).map(b=>ck(b[0])))],size=c=>SUC.filter(b=>ck(b[0])===c&&meas(b)).length;
+  for(const [k,v] of L){n++;if(v.p<0)neg=true;const c=ck(SUC_BY[k][0]);(byCat[c]=byCat[c]||new Set()).add(k);
+   [[10,'10 succès'],[25,'25 succès'],[50,'50 succès'],[100,'100 succès']].forEach(([q,m])=>{if(n>=q)add(m,v.d)});
+   if(n>=50&&!neg)add('Zéro malus',v.d);
+   if(cats.every(c=>byCat[c]&&byCat[c].size))add('Touche-à-tout',v.d);
+   const full=cats.filter(c=>byCat[c]&&byCat[c].size>=size(c)).length;if(full>=1)add('Catégorie complète',v.d);if(full>=3)add('Trois catégories',v.d)}
+  const mineN=L.length,oth=sucAll(o,true);if(mineN>=50&&oth.size>=50)add('Collection DuO',[L[49][1].d,[...oth.values()].map(x=>x.d).sort()[49]].sort()[1]);
+  const pos=SUC.filter(b=>b[2]>0&&!SUC_LATER.has(b[1])&&b[1]!=='100 %');if(pos.every(b=>got.has(b[1])))add('100 %',L.length?L[L.length-1][1].d:TK)}
+ SUC_MEMO[key]=got;return got}
 const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const sucPts=p=>`<b class="${p<0?'dn':'up'}">${p>0?'+':''}${p}</b>`;
-function openBadges(){const cats=[...new Set(SUC.map(b=>b[0]))],ex=cats.filter(c=>c.startsWith('Exercice')),other=cats.filter(c=>!c.startsWith('Exercice')),U=exUnlocked(who);
- const bimg=b=>{const u=sucImg(b);return u?`<div class="o bi${b[2]<0?' mal':''}"><i style="--ic:url(${u})"></i></div>`:`<div class="o">${LOCK}</div>`};
- const row=b=>SUC_SECRET.has(b[1])?`<div class="sucr">${bimg(b)}<div><b>Badge caché</b><small>Se débloque par surprise</small></div><b class="up">?</b></div>`:`<div class="sucr">${bimg(b)}<div><b>${esc(b[1])}</b><small>${esc(b[3])}</small></div>${sucPts(b[2])}</div>`;
- const block=c=>{const L=SUC.filter(b=>b[0]===c);return`<div class="subh">${esc(c)} <span>${L.length}</span></div><div class="sucl">${L.map(row).join('')}</div>`};
+function openBadges(){const cats=[...new Set(SUC.map(b=>b[0]))],ex=cats.filter(c=>c.startsWith('Exercice')),other=cats.filter(c=>!c.startsWith('Exercice')),U=sucAll(who),fd=d=>pd(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+ const bimg=(b,u)=>{const im=sucImg(b);return im?`<div class="o bi${u?' on':''}${b[2]<0?' mal':''}"><i style="--ic:url(${im})"></i></div>`:`<div class="o">${LOCK}</div>`};
+ const row=b=>{const u=U.get(b[1]),later=SUC_LATER.has(b[1]);
+  if(SUC_SECRET.has(b[1])&&!u)return`<div class="sucr">${bimg(b)}<div><b>Badge caché</b><small>Se débloque par surprise</small></div><b class="up">?</b></div>`;
+  return`<div class="sucr${u?' got':''}">${bimg(b,u)}<div><b>${esc(b[1])}</b><small>${esc(b[3])}${u?` · <em>${fd(u.d)}</em>`:later?' · <i>bientôt mesuré</i>':''}</small></div>${sucPts(b[2])}</div>`};
+ const block=c=>{const L=SUC.filter(b=>b[0]===c);return`<div class="subh">${esc(c)} <span>${L.filter(b=>U.has(b[1])).length} / ${L.length}</span></div><div class="sucl">${L.map(row).join('')}</div>`};
  const exBlock=`<div class="subh">Exercices du programme <span>${SUC_EX.filter(x=>U.has(x.b[1])).length} / ${SUC_EX.length}</span></div><div class="sucl">${ex.map(c=>{const L=SUC.filter(b=>b[0]===c),n=L.filter(b=>U.has(b[1])).length,nm=c.slice(11);return`<div class="sucx"><div class="sxh"><i class="exi${n?' on':''}" style="--ic:url(../img/exercices/${EXI[nm]}.png)"></i><div><b>${esc(nm)}</b><small>${n} / 5${n?` · ${esc(L[n-1][1].split(' · ').pop())}`:''}</small></div></div><div class="sucp">${L.map(b=>{const u=U.get(b[1]);return`<span class="${u?'on':''}"${u?` title="${pd(u.d).toLocaleDateString('fr-FR')}"`:''}><i>${esc(b[1].split(' · ').pop())}</i>${esc(b[3].replace('1 rep propre : ',''))}<em>+${b[2]}</em></span>`}).join('')}</div></div>`}).join('')}</div>`;
+ const pts=[...U.values()].reduce((a,v)=>a+v.p,0),nL=SUC.filter(b=>SUC_LATER.has(b[1])).length;
  const fun=other.slice(0,6),rest=other.slice(6);
- sheet(`<h3>Tous les succès</h3><p>${U.size} débloqué${U.size>1?'s':''} sur ${SUC.length}. Chaque succès ne tombe qu'une fois et ses points comptent dans le rank, sans plafond. Les malus en retirent. <b>Actifs</b> : les ${SUC_EX.length} badges d'exercices (1 rep propre à la charge indiquée, l'alternative du programme compte aussi). Les autres s'allumeront avec leurs images.</p>${exBlock}${fun.map(block).join('')}${rest.map(block).join('')}`,true)}
+ sheet(`<h3>Tous les succès</h3><p>${U.size} débloqué${U.size>1?'s':''} sur ${SUC.length}, ${sgi(pts)} pts dans le rank. Chaque succès ne tombe qu'une fois et ses points comptent dans le rank, sans plafond. Les malus en retirent. ${nL} badges marqués « bientôt mesuré » attendent une donnée que l'app ne note pas encore (repos du timer, touchers, heure des repas).</p>${fun.map(block).join('')}${exBlock}${rest.map(block).join('')}`,true)}
 $('#monthBtn').onclick=()=>{const w=who,pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1),a=iso(pm),b=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),0)),ss=H[w].filter(s=>s.d>=a&&s.d<=b),ev=RK.ev.filter(e=>e.d>=a&&e.d<=b);
  const pa=iso(new Date(TODAY.getFullYear(),TODAY.getMonth()-2,1)),pss=H[w].filter(s=>s.d>=pa&&s.d<a),before=H[w].filter(s=>s.d<a);
  const vol=ss.reduce((x,s)=>x+sVol(s),0),gain=ev.reduce((x,e)=>x+e.delta,0),sl=SL[w].filter(x=>x.d>=a&&x.d<=b),stp=ST[w].filter(x=>x[0]>=a&&x[0]<=b);
