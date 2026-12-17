@@ -403,6 +403,7 @@ input{-webkit-user-select:text;user-select:text}
 <meta name="apple-mobile-web-app-title" content="DuO">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
+<script src="../duo-equipes.js"></script>
 <script src="../duo-science.js"></script>
 <script src="../duo-app.js" defer></script>
 </head>
@@ -483,7 +484,7 @@ input{-webkit-user-select:text;user-select:text}
 </div>
 
 <script>
-const DUO_MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),N_ME=DUO_MX?'Maxime':'Hugo',N_BRO=DUO_MX?'Hugo':'Maxime';/* qui possède ce téléphone (synchro) */
+const DUO_MX=DuoEquipe.second(),N_ME=DuoEquipe.nameOf('me'),N_BRO=DuoEquipe.nameOf('bro');/* qui possède ce téléphone (synchro) */
 const IMG={"joie": "../img/516ab805c567.png", "encourage": "../img/628f2cbd6f6f.png", "trophee": "../img/807ba70d2712.png"};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const r0=n=>Math.round(n),r1=n=>Math.round(n*10)/10;
@@ -544,7 +545,7 @@ const SUPS=[['crea','Créatine 5 g'],['whey','Whey'],['omega','Oméga-3']];
 
 /* Profils et objectifs (valeurs d'exemple, réglables) */
 const PROF0={me:{name:'Hugo',goal:'masse',kg:70,cm:178,age:21,sex:'h',act:1.55,split:'pdj',cap:.35},bro:{name:'Maxime',goal:'seche',kg:88,cm:185,age:22,sex:'h',act:1.55,split:'equi',cap:.35}};
-if(DUO_MX)[PROF0.me,PROF0.bro]=[PROF0.bro,PROF0.me];
+if(DUO_MX)[PROF0.me,PROF0.bro]=[PROF0.bro,PROF0.me];PROF0.me={...PROF0.me,name:N_ME};PROF0.bro={...PROF0.bro,name:N_BRO};
 const GOALS={masse:['Prise de masse',+300,2],seche:['Sèche',-450,2.2],recompo:['Recompo',0,2]};
 /* objectifs : calcul partagé (duo-science.js) : vraie dépense, rythme selon ancienneté et % de gras, protéines sur la masse maigre */
 function targets(pr,key){if(window.DuoScience){const k=S&&S.prof&&S.prof.bro===pr?'bro':'me',P=DuoScience.plan(k,{pr,date:key});return{k:P.k,p:P.p,g:P.g,l:P.l,f:P.f,s:50,sa:5,ags:Math.round(P.k*.1/9),w:P.w,P}}

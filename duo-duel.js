@@ -1,19 +1,22 @@
-/* DuO : règles du duel entre Hugo et Maxime (calcul seul, sans réseau).
+/* DuO : règles du duel entre les deux membres d'un duo (calcul seul, sans réseau).
    Lu par la coquille (qui fait avancer le duel et l'envoie au serveur) et par l'Accueil (affichage).
    Règles : un seul duel à la fois ; il reste ouvert jusqu'à ce que l'un des deux atteigne l'objectif ;
    le premier qui l'atteint gagne les points ; personne en 30 jours : −20 pts chacun et nouveau défi.
    Objectif calé sur votre niveau moyen des 4 dernières semaines, faisable en 2 à 3 semaines par le moins avancé. */
 (()=>{
-const PEOPLE=['hugo','maxime'],NAME={hugo:'Hugo',maxime:'Maxime'},DAYS=30,FAIL=-20;
+/* les deux comptes du duo de ce téléphone (duo-equipes.js) */
+const E=window.DuoEquipe,DAYS=30,FAIL=-20;
+const PEOPLE=new Proxy([],{get:(t,k)=>{const a=E.people();const v=a[k];return typeof v==='function'?v.bind(a):v}});
+const NAME=new Proxy({},{get:(t,p)=>E.of(p)?E.name(p):undefined});
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const pd=s=>new Date(s+'T12:00');
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
 const today=()=>iso(new Date());
 const ls=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-const self=()=>{try{return localStorage.getItem('duo-me')==='maxime'?'maxime':'hugo'}catch(e){return 'hugo'}};
+const self=()=>E.self();
 /* sur ce téléphone, « me » = le propriétaire, « bro » = l'autre */
 const slot=p=>p===self()?'me':'bro';
-const other=p=>p==='hugo'?'maxime':'hugo';
+const other=p=>E.other(p);
 
 /* ---------- données par personne, jour par jour ---------- */
 function stepsBy(p){const P=ls('duo-pas'),a=P&&P[slot(p)]||[],by={};a.forEach(([d,n])=>{by[d]=Math.max(by[d]||0,+n||0)});return by}
@@ -91,8 +94,8 @@ function judge(duel,now=today()){if(!duel||duel.status!=='on')return null;const 
  if(won.length){won.sort((a,b)=>r[a].at.localeCompare(r[b].at)||r[b].v-r[a].v);const w=won[0];
   /* même jour et même score : chacun prend les points */
   const tie=won.length===2&&r[won[0]].at===r[won[1]].at&&r[won[0]].v===r[won[1]].v;
-  return{...duel,status:'won',winner:tie?'both':w,at:r[w].at,score:{hugo:r.hugo.v,maxime:r.maxime.v}}}
- if(now>duel.end)return{...duel,status:'expired',winner:null,at:duel.end,score:{hugo:r.hugo.v,maxime:r.maxime.v}};
+  return{...duel,status:'won',winner:tie?'both':w,at:r[w].at,score:Object.fromEntries(PEOPLE.map(p=>[p,r[p].v]))}}
+ if(now>duel.end)return{...duel,status:'expired',winner:null,at:duel.end,score:Object.fromEntries(PEOPLE.map(p=>[p,r[p].v]))};
  return null}
 /* points gagnés ou perdus par une personne dans un duel terminé */
 function delta(d,p){if(d.status==='expired')return FAIL;if(d.winner===p||d.winner==='both')return d.pts;return 0}

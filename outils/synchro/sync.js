@@ -1,4 +1,5 @@
-/* DuO : synchro entre le téléphone de Hugo et celui de Maxime (serveur commun Firebase).
+/* DuO : synchro entre les deux téléphones d'un duo (serveur commun Firebase).
+   Plusieurs duos peuvent utiliser l'app (duo-equipes.js) : chacun ne voit que son pote et son propre duel.
    Construit en un seul fichier ../../duo-sync.js (voir README.md de ce dossier).
 
    Principe :
@@ -14,9 +15,12 @@ import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,signInW
 import {initializeFirestore,memoryLocalCache,doc,collection,onSnapshot,writeBatch,runTransaction,deleteDoc,setDoc,connectFirestoreEmulator} from 'firebase/firestore';
 
 const CFG=window.DUO_FIREBASE||null;
-const PEOPLE=['hugo','maxime'],NAME={hugo:'Hugo',maxime:'Maxime'};
+const E=window.DuoEquipe;
+const known=p=>!!(E&&E.of(p)),NAME=new Proxy({},{get:(t,p)=>E.name(p)});
 const DOMAIN='duo-app.invalid',email=p=>`${p}@${DOMAIN}`;
-const other=p=>p==='hugo'?'maxime':'hugo';
+const other=p=>E.other(p);
+/* documents du duel commun de mon duo : duo/duel et duo/ledger pour Hugo et Maxime, duo/<duo>-duel… pour les autres */
+const DOC=k=>doc(db,'duo',E.docs(me)[k]);
 /* données synchronisées : clé du téléphone → comment retrouver la part d'une personne */
 const KEYS={
  'duo-hist':{slot:1,empty:[]},'duo-pas':{slot:1,empty:[]},'duo-poids':{slot:1,empty:[]},
@@ -78,7 +82,7 @@ function init(){if(app||!CFG)return!!app;
  db=initializeFirestore(app,{localCache:memoryLocalCache(),ignoreUndefinedProperties:true});
  if(CFG.emulator){connectAuthEmulator(auth,'http://'+CFG.emulator+':9099',{disableWarnings:true});connectFirestoreEmulator(db,CFG.emulator,8080)}
 onAuthStateChanged(auth,u=>{authKnown=true;const p=u&&u.email?u.email.split('@')[0]:null;
-  if(p&&PEOPLE.includes(p)){if(me!==p){me=p;try{localStorage.setItem('duo-me',p)}catch(e){}start()}}
+  if(p&&known(p)){if(me!==p){me=p;try{localStorage.setItem('duo-me',p)}catch(e){}start()}}
   else{stop();me=null;status({on:false})}});
  return true}
 
@@ -86,7 +90,7 @@ onAuthStateChanged(auth,u=>{authKnown=true;const p=u&&u.email?u.email.split('@')
 const ERR={'auth/invalid-credential':'Code incorrect','auth/wrong-password':'Code incorrect','auth/user-not-found':'Pas encore de compte : crée-le',
  'auth/email-already-in-use':'Ce compte existe déjà : connecte-toi','auth/weak-password':'Le code doit faire au moins 6 caractères',
  'auth/network-request-failed':'Pas de réseau','auth/too-many-requests':'Trop d’essais, réessaie dans quelques minutes'};
-async function login(p,code,create){if(!init())throw new Error('Synchro pas encore configurée');if(!PEOPLE.includes(p))throw new Error('Compte inconnu');
+async function login(p,code,create){if(!init())throw new Error('Synchro pas encore configurée');if(!known(p))throw new Error('Compte inconnu');
  const prev=localStorage.getItem('duo-me');
  try{create?await createUserWithEmailAndPassword(auth,email(p),code):await signInWithEmailAndPassword(auth,email(p),code)}
  catch(e){throw new Error(ERR[e.code]||e.message)}
@@ -134,7 +138,7 @@ async function resetMe(opt={}){
  if(me&&db){const M=meta();
   for(const key in out){M.pushed[key]=await writeKey(key,out[key])}
   M.out={};setMeta(M);
-  if(opt.duels){await deleteDoc(doc(db,'duo','duel')).catch(()=>{});await setDoc(doc(db,'duo','ledger'),{list:[]}).catch(()=>{});duelDoc=null;ledger=[]}
+  if(opt.duels){await deleteDoc(DOC('duel')).catch(()=>{});await setDoc(DOC('ledger'),{list:[]}).catch(()=>{});duelDoc=null;ledger=[]}
   server=true;status({at:Date.now(),err:null})}
  bump();return{server}}
 
@@ -188,14 +192,14 @@ async function onInbox(snap){if(snap.empty)return;const H=ls('duo-hist')||{me:[]
 /* ---------- duel commun ---------- */
 const DD=()=>window.DuoDuel;
 function onDuel(s){duelDoc=s.exists()?s.data():null;
- if(duelDoc&&!(duelDoc.start>=FROM)){deleteDoc(doc(db,'duo','duel')).catch(()=>{});duelDoc=null}lsSet('duo-duel',duelDoc);emit();referee()}
+ if(duelDoc&&!(duelDoc.start>=FROM)){deleteDoc(DOC('duel')).catch(()=>{});duelDoc=null}lsSet('duo-duel',duelDoc);emit();referee()}
 function onLedger(s){ledger=s.exists()?(s.data().list||[]):[];
- {const k=ledger.filter(d=>d&&(d.start||d.at||d.end||'')>=FROM);if(k.length!==ledger.length){ledger=k;setDoc(doc(db,'duo','ledger'),{list:k}).catch(()=>{})}}const old=localStorage.getItem('duo-duels'),nv=JSON.stringify(ledger);if(old!==nv){lsSet('duo-duels',ledger);bump()}}
+ {const k=ledger.filter(d=>d&&(d.start||d.at||d.end||'')>=FROM);if(k.length!==ledger.length){ledger=k;setDoc(DOC('ledger'),{list:k}).catch(()=>{})}}const old=localStorage.getItem('duo-duels'),nv=JSON.stringify(ledger);if(old!==nv){lsSet('duo-duels',ledger);bump()}}
 let refT=null;function referee(){clearTimeout(refT);refT=setTimeout(judgeNow,800)}
 async function judgeNow(){/* le duel démarre quand les deux sont connectés */
  if(!me||!DD()||!partnerSeen||!ownSeen||!(ls('duo-sync-st')||{}).partner)return;const D=DD(),cur=duelDoc;
  const res=cur?D.judge(cur):null;if(cur&&!res)return;
- try{await runTransaction(db,async tx=>{const dr=doc(db,'duo','duel'),lr=doc(db,'duo','ledger'),ds=await tx.get(dr),l=await tx.get(lr);
+ try{await runTransaction(db,async tx=>{const dr=DOC('duel'),lr=DOC('ledger'),ds=await tx.get(dr),l=await tx.get(lr);
   const live=ds.exists()?ds.data():null,list=l.exists()?(l.data().list||[]):[];
   if(live&&cur&&live.id!==cur.id)return;/* l'autre téléphone a déjà tranché */
   if(live&&!cur)return;
@@ -211,8 +215,8 @@ function start(){if(started||!me)return;started=true;partnerSeen=false;ownSeen=f
  unsubs.push(onSnapshot(collection(db,'people',me,'data'),onOwn,e=>status({err:e.code||e.message})));
  unsubs.push(onSnapshot(collection(db,'people',other(me),'data'),onPartner,e=>status({err:e.code||e.message})));
  unsubs.push(onSnapshot(collection(db,'people',me,'inbox'),onInbox,()=>{}));
- unsubs.push(onSnapshot(doc(db,'duo','duel'),onDuel,()=>{}));
- unsubs.push(onSnapshot(doc(db,'duo','ledger'),onLedger,()=>{}));
+ unsubs.push(onSnapshot(DOC('duel'),onDuel,()=>{}));
+ unsubs.push(onSnapshot(DOC('ledger'),onLedger,()=>{}));
  /* chaque écriture d'une page (dans les onglets) arrive ici */
  addEventListener('storage',onStorage);
  setInterval(()=>{if(!document.hidden){schedule();referee()}},45000);

@@ -142,6 +142,7 @@ p.l{margin:0 0 18px;color:var(--mu);font-size:14px}
  <div class="err" id="err" role="alert"></div>
  <button class="go" id="go">Continuer</button>
 </div>
+<script src="../duo-equipes.js"></script>
 <script src="../duo-science.js"></script>
 <script src="../duo-app.js" defer></script>
 <script>
@@ -152,7 +153,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const TK=iso(new Date());
 try{const c=localStorage.getItem('duo-col');if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--a',c)}catch(e){}
-const MX=(()=>{try{return localStorage.getItem('duo-me')==='maxime'}catch(e){return false}})(),NAME=MX?'Maxime':'Hugo',BRO=MX?'Hugo':'Maxime';
+const MX=DuoEquipe.second(),NAME=DuoEquipe.nameOf('me'),BRO=DuoEquipe.nameOf('bro');
 /* valeurs par défaut de la Diet (mêmes que diet/index.html) */
 const P0={h:{name:'Hugo',goal:'masse',kg:70,cm:178,age:21,sex:'h',act:1.55,split:'pdj',cap:.35},m:{name:'Maxime',goal:'seche',kg:88,cm:185,age:22,sex:'h',act:1.55,split:'equi',cap:.35}};
 const GOALS={masse:['Prise de masse',+300,2],seche:['Sèche',-450,2.2],recompo:['Recompo',0,2]};
