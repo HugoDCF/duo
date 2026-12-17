@@ -56,8 +56,13 @@ function frame(name){
   f.addEventListener('load',()=>{snap[name]=read();apply(f)});
   document.body.appendChild(f);size();return F[name]=f;
 }
-window.duoShow=(name,reload)=>{
+/* onglets visités : glisser depuis le bord gauche ramène à l'onglet d'avant */
+const hist=[];
+window.duoCanBack=name=>name===cur&&hist.length>0;
+window.duoBack=()=>{const n=hist.pop();if(n)duoShow(n,false,true)};
+window.duoShow=(name,reload,back)=>{
   if(!TABS.includes(name))return;
+  if(!back&&cur&&cur!==name){hist.push(cur);if(hist.length>20)hist.shift()}
   if(cur&&F[cur])snap[cur]=read();
   const f=frame(name);
   if(reload||(snap[name]!==undefined&&snap[name]!==read())){try{f.contentWindow.location.reload()}catch(e){f.src=name+'/'}}
