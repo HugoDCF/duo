@@ -836,10 +836,10 @@ function render(){
  $('#stepSub').textContent=`objectif ${sp(tg)} / jour`;
  const pc=today?Math.min(1,today[1]/tg):0,C=2*Math.PI*36;
  $('#steps').innerHTML=`<div class="stepsrow"><div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#1f1f21" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--a)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" style="filter:drop-shadow(0 0 5px var(--a))"/></svg><b class="n">${Math.round(pc*100)} %</b></div>
-  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?(mine?'<button class="tag" id="stInst" style="margin-top:4px">Connecter mes pas</button>':'Pas encore de pas reçus'):`aujourd’hui · synchro ${today?today[2]:'—'}`}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
+  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?(mine?'<button class="tag" id="stInst" style="margin-top:4px">Connecter mes pas</button>':'Pas encore de pas reçus'):today?`aujourd’hui · synchro ${today[2]}`:mine?'<button class="tag" id="stInst" style="margin-top:4px">Rien reçu aujourd’hui ? Voir comment</button>':'rien reçu aujourd’hui'}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
   <div class="fig" style="height:90px"><svg id="figP"></svg></div>
   <div class="sub" style="margin-top:6px">${!ST[w].length?'':Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
- if($('#stInst'))$('#stInst').onclick=()=>{openNight();$('#nHowT').style.display='';$('#nHow').scrollIntoView({block:'start'})};
+ if($('#stInst'))$('#stInst').onclick=openAutoGuide;
 
  /* corps et prédictions (résumé) */
  PJ=project(w);const now=bw(w);
@@ -1246,7 +1246,19 @@ $('#weighBtn').onclick=openWeigh;
 /* ---------- sommeil : saisie rapide d'une nuit et import depuis Santé ----------
  Une PWA ne peut pas lire Santé. Le Raccourci iPhone « DuO Sommeil » lit les nuits dans Santé
  et les copie dans le presse-papiers ; DuO les colle ici. Sans Raccourci : saisie à la main en 10 s. */
-const SC_NAME='DuO Sante';
+const SC_NAME='DuO Sante',SC_ME=SC_NAME+(DuoEquipe.self()==='maxime'?' Maxime':'');
+/* guide d'installation de l'envoi automatique (pas + nuit) : court, une étape par carte */
+function openAutoGuide(){const mx=DuoEquipe.self()==='maxime',own=STDEMO?[]:ST.me,t=own.find(x=>x[0]===TK),last=own[own.length-1];
+ const step=(n,title,body)=>`<div class="box" style="display:flex;gap:12px;padding:12px 14px;align-items:flex-start"><b style="flex:none;width:26px;height:26px;border-radius:99px;background:var(--a);color:var(--ink);display:grid;place-items:center;font-size:14px">${n}</b><div><div style="font-weight:700;margin-bottom:3px">${title}</div><div class="sub" style="line-height:1.5">${body}</div></div></div>`;
+ sheet(`<h3>Pas et nuit automatiques</h3><p>3 étapes, une seule fois. Ensuite tes pas et ta nuit arrivent tout seuls.</p>
+  ${step(1,'Ajouter le Raccourci',`App <b>Fichiers</b> › iCloud Drive › DuO › touche <b>${SC_ME}</b> › Ajouter. Tape ton code DuO (celui de connexion).${mx?'<br>Pas dans ton iCloud ? Demande le fichier à Hugo (AirDrop).':DuoEquipe.duo().id!=='hm'?'<br>Pas dans ton iCloud ? Demande le fichier à Hugo.':''}`)}
+  ${step(2,'Le lancer une fois',`Touche le bouton ci-dessous et réponds <b>Toujours autoriser</b> à chaque question.<a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;height:40px;margin-top:8px" href="shortcuts://run-shortcut?name=${encodeURIComponent(SC_ME)}">Lancer ${SC_ME}</a>`)}
+  ${step(3,'Le rendre automatique',`<b>Sans cette étape, rien n’arrive.</b><ol style="padding-left:18px;margin:6px 0 0">
+   <li>App <b>Raccourcis</b> › onglet <b>Automatisation</b> › <b>+</b> › <b>Application</b>.</li>
+   <li><b>Choisir</b> : coche les apps que tu ouvres le plus (Instagram, WhatsApp, Snapchat…) › OK.</li>
+   <li>Laisse <b>Est ouverte</b>, coche <b>Exécuter immédiatement</b> › Suivant.</li>
+   <li>Choisis <b>${SC_ME}</b>. C’est fini.</li></ol>`)}
+  <div class="box" style="padding:12px 14px"><div class="sub">${t?`<b style="color:var(--a)">Ça marche</b> : tes pas d’aujourd’hui sont arrivés (synchro ${t[2]}).`:`<b>Pour vérifier</b> : ouvre une des apps cochées, puis reviens ici. Tes pas du jour doivent s’afficher.${last?` Dernier envoi reçu : ${pd(last[0]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}.`:''}`}</div></div>`,true)}
 const parseHealth=t=>window.DuoSante?DuoSante.parse(t):null,estSt=(t,a)=>DuoSante.estSt(t,a),AWK=[3,8,15,25];
 function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  const tm=m=>{m=((Math.round(m)%1440)+1440)%1440;return`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
@@ -1257,14 +1269,9 @@ function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  sheet(`<h3>Ma nuit</h3><p>Ta nuit peut arriver toute seule depuis Santé, ou se noter à la main.</p>
   <div class="subh">Automatique : nuit et pas</div>
   <div class="box" style="padding:10px 14px"><div class="sub">${lastAuto?`Dernière nuit reçue de Santé : <b style="color:var(--a)">${pd(lastAuto.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</b>.`:'Rien reçu de Santé pour l’instant.'}</div>
-   <a class="btn" id="nSync" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}">Synchroniser maintenant</a>
+   <a class="btn" id="nSync" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="shortcuts://run-shortcut?name=${encodeURIComponent(SC_ME)}">Synchroniser maintenant</a>
    <div class="sub" style="margin-top:6px">Envoie ta nuit et tes pas, puis reviens dans DuO.</div>
-   <button class="toggle" id="nHow" style="margin-top:8px">Installer (une seule fois, 2 min)</button><div id="nHowT" style="display:none" class="sub">
-   <ol style="padding-left:18px;margin:8px 0;line-height:1.55">
-   <li><b>Ajouter le Raccourci</b> : app Fichiers › iCloud Drive › DuO › touche <b>${SC_NAME}${DuoEquipe.self()==='maxime'?' Maxime':''}</b> › Ajouter › tape ton code DuO.${DuoEquipe.self()==='maxime'?' Pas dans ton iCloud ? Demande le fichier à Hugo (AirDrop).':DuoEquipe.duo().id!=='hm'?' Pas dans ton iCloud ? Demande le fichier à Hugo.':''}</li>
-   <li><b>L’autoriser</b> : touche « Synchroniser maintenant » ci-dessus et réponds <b>Toujours autoriser</b> à chaque question.</li>
-   <li><b>Le rendre automatique</b> : Raccourcis › Automatisation › <b>+</b> › <b>App</b> › coche les apps que tu ouvres le plus (Instagram, WhatsApp, Snapchat…) › <b>Est ouverte</b> › <b>Exécuter immédiatement</b> › ${SC_NAME}.</li></ol>
-   <p style="margin:4px 0">C’est tout : à chaque fois que tu ouvres une de ces apps, tes pas et ta dernière nuit partent en silence. Le matin, ta nuit arrive dès ta première app.</p>
+   <button class="toggle" id="nHow" style="margin-top:8px">Installer l’envoi automatique (une fois, 2 min)</button><div id="nHowT" style="display:none" class="sub">
    <p style="margin:4px 0">Pour la nuit, active le <b>programme Sommeil</b> (Horloge › Réveils › Sommeil | Réveil). Un bracelet ou une montre qui écrit dans Santé donnera les vraies phases.</p>
    <button class="tag" id="nPaste" style="margin-top:6px">Secours : coller le texte du Raccourci</button>
    <div class="sub" id="nImp" style="margin-top:6px"></div>
@@ -1289,7 +1296,7 @@ function openNight(){const own=SL.me.filter(()=>!SLDEMO),last=own.slice(-7);
  $$('#nLat .tag').forEach(b=>b.onclick=()=>{lat=+b.dataset.v;if(imp)imp.lat=lat;sync()});
  $$('#nWk .tag').forEach(b=>b.onclick=()=>{wk=+b.dataset.v;edit()});
  $$('#sheet code[data-c]').forEach(c=>c.onclick=()=>{try{navigator.clipboard.writeText(c.textContent).then(()=>toast('Copié'))}catch(e){}});
- $('#nHow').onclick=()=>{const t=$('#nHowT');t.style.display=t.style.display==='none'?'':'none'};
+ $('#nHow').onclick=openAutoGuide;$('#nHowT').style.display='';
  const useTxt=txt=>{const n=parseHealth(txt);
   if(!n){$('#nImp').innerHTML='<b style="color:#ff5e5e">Aucune nuit trouvée dans ce texte.</b> Vérifie que Santé › Sommeil montre bien ta nuit, ou remplis à la main en dessous.';return}
   imp=n;d=n.d;bed=n.bed;wake=n.wake;if(n.lat!=null)lat=n.lat;if(n.wk!=null)wk=Math.min(3,n.wk);
