@@ -585,6 +585,8 @@ let M=ls('duo-mens')||(ACC?{me:[],bro:[]}:null)||{me:[{d:iso(addD(TODAY,-86)),co
  bro:[{d:iso(addD(TODAY,-80)),cou:40,epaules:120,poitrine:104,bras:35,taille:94,cuisse:60,mollet:39},{d:iso(addD(TODAY,-30)),cou:39.8,epaules:120,poitrine:103.5,bras:35.2,taille:92,cuisse:59.5,mollet:39},{d:iso(addD(TODAY,-5)),cou:39.5,epaules:120.5,poitrine:103,bras:35.5,taille:90.5,cuisse:59,mollet:38.8}]};
 for(const o of [P,M,SL,ST]){o.me=o.me||[];o.bro=o.bro||[]}
 /* sommeil et pas d'exemple : affichés tant qu'il n'y a rien, mais jamais comptés pour un vrai compte */
+/* envoi automatique branché = quelque chose reçu de Santé ces 2 derniers jours (pas ou nuit) */
+const autoOn=()=>{const lim=iso(addD(TODAY,-1));return(!STDEMO&&ST.me.some(x=>x[0]>=lim))||(!SLDEMO&&SL.me.some(x=>x.src==='sante'&&x.d>=lim))};
 const hasSL=w=>!(SLDEMO&&ACC)&&SL[w].length>0,hasST=w=>!(STDEMO&&ACC)&&ST[w].length>0;
 const D=ls('duo-diet-v3');
 const PROF={me:{name:'Hugo',kg:70,cm:178,age:21,sex:'h',goal:'masse',target:75,since:'2026-11-29'},bro:{name:'Maxime',kg:88,cm:185,age:22,sex:'h',goal:'seche',target:82,since:'2026-11-29'}};
@@ -802,7 +804,7 @@ function render(){
 
  /* sommeil façon Whoop : 7 nuits, 3 anneaux, détail du score, phases vs ta plage habituelle */
  /* pas encore de nuit (compte tout neuf) : message au lieu d'un plantage qui bloquait tout Data et le rank de l'Accueil */
- if(!SL[w].length)$('#sleep').innerHTML=`<div class="dcv">${deco('sommeil-vide',110)}</div><div class="sub" style="text-align:center">Pas encore de nuit enregistrée.</div>${mine?'<button class="btn" id="slAdd">Ajouter ma nuit</button>':''}`;else{
+ if(!SL[w].length)$('#sleep').innerHTML=`<div class="dcv">${deco('sommeil-vide',110)}</div><div class="sub" style="text-align:center">Pas encore de nuit enregistrée.</div>${mine?'<button class="btn" id="slAdd">Ajouter ma nuit</button>':''}${mine&&!autoOn()?'<button class="toggle" id="slAuto" style="margin-top:10px">Recevoir ma nuit automatiquement</button>':''}`;else{
  const nIdx=SEL==null?SL[w].length-1:SEL,n0=SL[w][nIdx],sc=nightScore(w,nIdx),sl0=slept(n0),need=sc.need,rec=recovery(w,nIdx),eff=effort(w,iso(addD(pd(n0.d),-1)));
  const RC=2*Math.PI*30,ring=(id,v,max,c1,c2,lab,txt)=>`<button class="r3" data-r="${id}"><svg viewBox="0 0 72 72"><defs><linearGradient id="rg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${c1}"/><stop offset="1" style="stop-color:${c2}"/></linearGradient><filter id="rf${id}" filterUnits="userSpaceOnUse" x="-30" y="-30" width="132" height="132"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="36" cy="36" r="30" fill="none" stroke="#1f1f22" stroke-width="7"/><circle cx="36" cy="36" r="30" fill="none" stroke="url(#rg${id})" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RC*Math.min(1,v/max)} ${RC}" filter="url(#rf${id})"/></svg><b class="n">${txt}</b><span>${lab} ›</span></button>`;
  const l7=SL[w].slice(-7);
@@ -824,11 +826,11 @@ function render(){
   ${planTonight(w)}
   <div class="subh">14 dernières nuits</div>
   <div class="fig" style="height:120px"><svg id="figS"></svg></div>
-  <div class="src">${SLDEMO?'Nuits de démo : ajoute ta vraie nuit avec le bouton ci-dessous.':n0.est?'Phases estimées (aucune app ne les a envoyées pour cette nuit). Les heures, elles, sont les tiennes.':'Source : Santé. Phases mesurées par ton bracelet, ta montre ou ton app de sommeil.'}</div>${mine?`<button class="toggle" id="slAdd">${!SLDEMO&&SL[w].some(x=>x.d===TK)?'Corriger ma nuit':'Ajouter ma nuit'}</button>`:''}`;
+  <div class="src">${SLDEMO?'Nuits de démo : ajoute ta vraie nuit avec le bouton ci-dessous.':n0.est?'Phases estimées (aucune app ne les a envoyées pour cette nuit). Les heures, elles, sont les tiennes.':'Source : Santé. Phases mesurées par ton bracelet, ta montre ou ton app de sommeil.'}</div>${mine?`<button class="toggle" id="slAdd">${!SLDEMO&&SL[w].some(x=>x.d===TK)?'Corriger ma nuit':'Ajouter ma nuit'}</button>`:''}${mine&&!autoOn()?'<button class="toggle" id="slAuto">Recevoir ma nuit automatiquement</button>':''}`;
  $$('#sleep [data-n]').forEach(b=>b.onclick=()=>{SEL=+b.dataset.n;render();drawAll()});
  $$('#sleep [data-r]').forEach(b=>b.onclick=()=>openRing(b.dataset.r,w,nIdx));
  }
- if($('#slAdd'))$('#slAdd').onclick=()=>openNight();
+ if($('#slAdd'))$('#slAdd').onclick=()=>openNight();if($('#slAuto'))$('#slAuto').onclick=()=>openAutoGuide();
  $('#slAddTop').style.visibility=mine?'':'hidden';$('#slAddTop').textContent=!SLDEMO&&SL[w].some(x=>x.d===TK)?'Corriger ma nuit':'+ Ajouter ma nuit';$('#slAddTop').onclick=()=>openNight();
 
  /* pas */
@@ -836,7 +838,7 @@ function render(){
  $('#stepSub').textContent=`objectif ${sp(tg)} / jour`;
  const pc=today?Math.min(1,today[1]/tg):0,C=2*Math.PI*36;
  $('#steps').innerHTML=`<div class="stepsrow"><div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#1f1f21" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--a)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" style="filter:drop-shadow(0 0 5px var(--a))"/></svg><b class="n">${Math.round(pc*100)} %</b></div>
-  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?'pas d’exemple · Raccourci Santé à installer':!ST[w].length?(mine?'<button class="tag" id="stInst" style="margin-top:4px">Connecter mes pas</button>':'Pas encore de pas reçus'):today?`aujourd’hui · synchro ${today[2]}`:mine?'<button class="tag" id="stInst" style="margin-top:4px">Rien reçu aujourd’hui ? Voir comment</button>':'rien reçu aujourd’hui'}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
+  <div><div class="big n">${today?sp(today[1]):'—'}<small>pas</small></div><div class="sub">${STDEMO?(mine?'pas d’exemple · <button class="tag" id="stInst" style="margin-top:4px">Connecter mes pas</button>':'pas d’exemple'):!ST[w].length?(mine?'<button class="tag" id="stInst" style="margin-top:4px">Connecter mes pas</button>':'Pas encore de pas reçus'):today?`aujourd’hui · synchro ${today[2]}`:mine?'<button class="tag" id="stInst" style="margin-top:4px">Rien reçu aujourd’hui ? Voir comment</button>':'rien reçu aujourd’hui'}</div><div class="sub" style="margin-top:2px">moy. 7 j <b>${sp(a7)}</b> · objectif <b>${hit}/7</b></div></div></div>
   <div class="fig" style="height:90px"><svg id="figP"></svg></div>
   <div class="sub" style="margin-top:6px">${!ST[w].length?'':Math.abs(kc)>=10?`Cette semaine, tes pas ${kc>0?'ajoutent':'retirent'} environ <b>${Math.abs(kc)} kcal</b> par jour à ta dépense, par rapport à ta moyenne du mois. C’est compté dans tes prédictions.`:'Tes pas sont stables par rapport au mois : ta dépense aussi.'}</div>`;
  if($('#stInst'))$('#stInst').onclick=openAutoGuide;
