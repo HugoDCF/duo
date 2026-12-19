@@ -52,12 +52,33 @@ function complete(n,past){if(!n)return null;const p=(past||[]).slice(-14);
 function store(n,obj){obj=obj||{};obj.me=obj.me||[];obj.bro=obj.bro||[];const ex=obj.me.find(x=>x.d===n.d);
  if(ex&&ex.src==='main')return false;if(ex&&JSON.stringify(ex)===JSON.stringify(n))return false;
  obj.me=obj.me.filter(x=>x.d!==n.d).concat([n]).sort((a,b)=>a.d.localeCompare(b.d)).slice(-120);return obj}
-/* pas du jour envoyés par le Raccourci : p = total (texte, format du téléphone), t = heure d'envoi ISO */
-function steps(p,t){const n=Math.round(parseFloat(String(p||'').replace(/[\s\u00a0\u202f]/g,'').replace(',','.')));
- const m=/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(t||''));if(!m||!isFinite(n)||n<0||n>150000)return null;return{d:m[1],n,h:m[2]+':'+m[3]}}
-/* range les pas dans duo-pas (case « me ») : une valeur par jour, la plus récente ; jamais en dessous d'un total déjà reçu */
-function storeSteps(x,obj){obj=obj||{};obj.me=obj.me||[];obj.bro=obj.bro||[];const old=obj.me.filter(e=>e[0]===x.d),best=Math.max(0,...old.map(e=>+e[1]||0));
- if(old.length===1&&old[0][1]===x.n)return false;const n=Math.max(best,x.n);
- obj.me=obj.me.filter(e=>e[0]!==x.d).concat([[x.d,n,x.h]]).sort((a,b)=>a[0].localeCompare(b[0])).slice(-400);return obj}
-window.DuoSante={parse:parseHealth,estSt,complete,store,steps,storeSteps,AWK};
+/* nombre écrit au format du téléphone : « 8 532 », « 8532,4 », « 8,532 » (anglais), « 8.532 pas » */
+function num(v){let s=String(v==null?'':v).replace(/[^\d.,]/g,'');if(!s)return NaN;
+ const c=s.lastIndexOf(','),p=s.lastIndexOf('.');
+ if(c>=0&&p>=0)s=c>p?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+ else if(/^\d{1,3}([.,]\d{3})+$/.test(s))s=s.replace(/[.,]/g,'');
+ else s=s.replace(',','.');return parseFloat(s)}
+const addDay=(d,k)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+k);return iso(x)};
+/* pas envoyés par le Raccourci, t = heure d'envoi ISO.
+   Nouveau Raccourci : p = « début du jour ISO;pas##… », les totaux du jour calculés par Santé (sans doublon iPhone + montre),
+   pour les 8 derniers jours. Ancien Raccourci : p = somme brute des pas d'aujourd'hui. */
+function steps(p,t){const m=/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(t||''));if(!m)return null;
+ const today=m[1],h=m[2]+':'+m[3],P=String(p||'');
+ if(/\d{4}-\d{2}-\d{2}/.test(P)){const by={},from=addDay(today,-6);
+  P.split(/##|\r?\n/).forEach(l=>{const dm=/(\d{4}-\d{2}-\d{2})/.exec(l);if(!dm)return;const d=dm[1],n=Math.round(num(l.slice(l.indexOf(';')+1)));
+   /* le premier jour de la fenêtre peut être incomplet : on ne garde que les 7 derniers jours */
+   if(l.indexOf(';')<0||!isFinite(n)||n<0||n>150000||d<from||d>today)return;by[d]=(by[d]||0)+n});
+  const days=Object.keys(by).sort().map(d=>[d,by[d],d===today?h:'24:00']);if(!days.length)return null;
+  return{d:today,n:by[today]||0,h,days,k:P}}
+ const n=Math.round(num(P));if(!isFinite(n)||n<0||n>150000)return null;return{d:today,n,h}}
+/* range les pas dans duo-pas (case « me »), une valeur par jour.
+   Totaux de Santé (nouveau Raccourci) : ils remplacent la valeur du jour, même plus basse (corrige les doublons d'avant).
+   Somme brute (ancien Raccourci) : jamais en dessous d'un total déjà reçu. */
+function storeSteps(x,obj){obj=obj||{};obj.me=obj.me||[];obj.bro=obj.bro||[];const before=JSON.stringify(obj.me);let me=obj.me;
+ const put=(d,n,h)=>{me=me.filter(e=>e[0]!==d).concat([[d,n,h]])};
+ /* même total : on garde l'entrée, sauf pour marquer « journée finie » (24:00) une journée passée */
+ if(x.days)x.days.forEach(([d,n,h])=>{const old=me.find(e=>e[0]===d);if(old&&old[1]===n&&(d===x.d||old[2]===h))return;put(d,n,h)});
+ else{const old=me.filter(e=>e[0]===x.d),best=Math.max(0,...old.map(e=>+e[1]||0));put(x.d,Math.max(best,x.n),x.h)}
+ me=me.sort((a,b)=>a[0].localeCompare(b[0])).slice(-400);if(JSON.stringify(me)===before)return false;obj.me=me;return obj}
+window.DuoSante={parse:parseHealth,estSt,complete,store,steps,storeSteps,num,AWK};
 })();
