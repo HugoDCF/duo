@@ -171,7 +171,7 @@ function onSante(snap){const S=window.DuoSante;let doc=null;snap.forEach(d=>{if(
  if(!S||!doc)return false;let changed=false;const M=meta();
  /* pas du jour (p) avec l'heure d'envoi (t) */
  const x=S.steps&&S.steps(doc.p,doc.t);
- if(x){const h=hash(x.d+'|'+x.n);if(M.santeP!==h){M.santeP=h;setMeta(M);const nv=S.storeSteps(x,ls('duo-pas'));if(nv){lsSet('duo-pas',nv);changed=true}}}
+ if(x){const h=hash(x.k||x.d+'|'+x.n);if(M.santeP!==h){M.santeP=h;setMeta(M);const nv=S.storeSteps(x,ls('duo-pas'));if(nv){lsSet('duo-pas',nv);changed=true}}}
  /* nuit (v) */
  const raw=doc.v;if(typeof raw==='string'&&raw){const h=hash(raw);if(M.sante!==h){M.sante=h;setMeta(M);
   const cur=ls('duo-sommeil')||{},n=S.complete(S.parse(raw),cur.me),nv=n&&S.store(n,cur);
