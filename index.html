@@ -15,8 +15,11 @@
 <style>
 /* Coquille de l'app : chaque onglet est chargé une fois puis gardé en mémoire */
 html,body{margin:0;height:100%;background:#050505;overflow:hidden;overscroll-behavior:none}
+/* App installée sur iPhone : iOS ouvre la page trop courte (il manque la hauteur de la barre d'état) et ne dessine rien en dessous.
+   Un document aussi haut que l'écran l'oblige à agrandir la zone ; elle change juste après l'ouverture, d'où le « resize » plus bas. */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 #safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-iframe{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;border:0;background:#050505;visibility:hidden;z-index:1}
+iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#050505;visibility:hidden;z-index:1}
 iframe.on{visibility:visible;z-index:2}
 iframe.login{z-index:3;visibility:visible;transition:opacity .35s}
 iframe.login.bye{opacity:0;pointer-events:none}
@@ -114,7 +117,8 @@ function insets(){const c=getComputedStyle(safe);let t=parseFloat(c.paddingTop)|
 function apply(f){try{const d=f.contentDocument;if(!d||!d.head)return;let s=d.getElementById('duo-safe');
   if(!s){s=d.createElement('style');s.id='duo-safe';d.head.appendChild(s)}
   const [t,b]=insets();s.textContent=`html body,html body .app,:root{--st:${t}px!important;--sb:${b}px!important}`}catch(e){}}
-function size(){const h=standalone?Math.max(innerHeight,screen.height):innerHeight;document.querySelectorAll('iframe').forEach(f=>{f.style.height=h+'px';apply(f)})}
+/* jamais plus haut que la zone visible : ce qui dépasse n'est pas dessiné par iOS (la barre du bas était coupée) */
+function size(){document.querySelectorAll('iframe').forEach(f=>{f.style.height=innerHeight+'px';apply(f)})}
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,300));
 [50,300,1000,2500].forEach(ms=>setTimeout(size,ms));
 try{localStorage.setItem('duo-who','me')}catch(e){}
@@ -133,10 +137,11 @@ window.duoShow=(name,reload,back)=>{
   if(!TABS.includes(name))return;
   if(!back&&cur&&cur!==name){hist.push(cur);if(hist.length>20)hist.shift()}
   if(cur&&F[cur])snap[cur]=read();
-  const f=frame(name);
+  const f=frame(name),old=cur;
   if(reload||(snap[name]!==undefined&&snap[name]!==read())){try{f.contentWindow.location.reload()}catch(e){f.src=name+'/'}}
   for(const k in F)F[k].classList.toggle('on',k===name);
-  cur=name;try{sessionStorage.setItem('duo-tab',name)}catch(e){}
+  cur=name;if(old&&old!==name)try{f.contentWindow.duoNavFrom(TABS.indexOf(old))}catch(e){}
+  try{sessionStorage.setItem('duo-tab',name)}catch(e){}
 };
 const warm=()=>{['seances','diet','data','timer'].forEach((n,i)=>setTimeout(()=>frame(n),600+i*700))};
 /* recharge un onglet en arrière-plan (ex. Data après une séance, pour remettre le rank à jour sur l'Accueil) */
