@@ -93,7 +93,7 @@ const nav=document.querySelector('nav.nav');if(!nav)return;
 const box=nav.querySelector('.in'),links=[...box.querySelectorAll('a')],me=links.findIndex(a=>a.hasAttribute('aria-current'));if(me<0)return;
 const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),path=document.createElementNS(NS,'path'),ball=document.createElement('i');
 svg.setAttribute('class','nbar');svg.setAttribute('aria-hidden','true');svg.appendChild(path);ball.className='nball';nav.insertBefore(svg,box);nav.insertBefore(ball,box);
-const HALF=54,DEEP=33,REST=2,JUMP=46,MS=520;
+const HALF=50,DEEP=30,REST=2,JUMP=46,MS=520;
 const at=i=>nav.clientWidth*(i+.5)/links.length;
 /* bord haut de la barre, avec un creux centré en c, k = profondeur de 0 à 1 */
 const draw=(c,k)=>{const w=nav.clientWidth,h=nav.clientHeight,d=DEEP*k;
@@ -104,8 +104,8 @@ let raf=0;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function from(i){cancelAnimationFrame(raf);if(i===me||!links[i]||calm.matches||!nav.clientWidth){rest();return}
   const icon=j=>links[j].querySelector('svg');
-  icon(i).animate([{transform:'translateY(-27px)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'ease-out'});
-  icon(me).animate([{transform:'none',opacity:0},{transform:'none',opacity:0,offset:.5},{transform:'translateY(-27px)',opacity:1}],{duration:MS,easing:'ease-out'});
+  icon(i).animate([{transform:'translateY(-23px)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'ease-out'});
+  icon(me).animate([{transform:'none',opacity:0},{transform:'none',opacity:0,offset:.5},{transform:'translateY(-23px)',opacity:1}],{duration:MS,easing:'ease-out'});
   const t0=performance.now(),a=at(i),b=at(me);
   const step=t=>{const p=Math.min(1,Math.max(0,(t-t0)/MS)),e=p<.5?2*p*p:1-2*(1-p)*(1-p);
     put(a+(b-a)*e,REST-JUMP*Math.sin(Math.PI*p));
