@@ -1,14 +1,14 @@
 /* Barre du bas, commune à toutes les pages : pleine largeur, collée au bord de l'écran, avec un creux où se loge la bulle de l'onglet actif.
    Le creux, la bulle et le saut d'un onglet à l'autre sont dessinés par duo-app.js. */
 .nav{--nb:var(--a);--nball:#1f1f23;--nic:var(--a);--noff:#050505;
- position:absolute;left:0;right:0;bottom:0;z-index:30;height:calc(50px + max(0px,var(--sb) - 14px));pointer-events:none}
+ position:absolute;left:0;right:0;bottom:0;z-index:30;height:53px;pointer-events:none}
 /* le contenu qui défile s'efface avant la bulle */
-.nav::before{content:"";position:absolute;left:0;right:0;top:-44px;height:84px;background:linear-gradient(transparent,var(--bg) 62%)}
+.nav::before{content:"";position:absolute;left:0;right:0;top:-26px;height:66px;background:linear-gradient(transparent,var(--bg) 62%)}
 .nav .nbar{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .nav .nbar path{fill:var(--nb)}
 .nav .nball{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--nball);will-change:transform}
 .nav .in{position:relative;display:grid;grid-template-columns:repeat(5,1fr);height:50px}
-/* hauteur : 50 px pour les icônes, puis juste la place du trait de l'iPhone */
+/* hauteur fixe : le trait de l'iPhone (de 8 à 13 px du bord) passe juste sous les icônes */
 /* le nom reste lu par VoiceOver, seule l'icône se voit */
 .nav a{display:flex;align-items:center;justify-content:center;height:50px;font-size:0;color:var(--noff);text-decoration:none;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .nav a svg{width:24px;height:24px}
