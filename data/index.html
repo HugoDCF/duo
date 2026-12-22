@@ -1249,11 +1249,13 @@ $('#weighBtn').onclick=openWeigh;
  Une PWA ne peut pas lire Santé. Le Raccourci iPhone « DuO Sommeil » lit les nuits dans Santé
  et les copie dans le presse-papiers ; DuO les colle ici. Sans Raccourci : saisie à la main en 10 s. */
 const SC_NAME='DuO Sante',SC_ME=SC_NAME+(DuoEquipe.self()==='maxime'?' Maxime':'');
+/* Raccourcis signés publiés avec l'app (raccourci/) : lien direct d'installation pour Hugo et Maxime */
+const SC_URL=DuoEquipe.duo().id==='hm'&&['hugo','maxime'].includes(DuoEquipe.self())?new URL('../raccourci/'+encodeURIComponent(SC_ME)+'.shortcut',location.href).href:null;
 /* guide d'installation de l'envoi automatique (pas + nuit) : court, une étape par carte */
 function openAutoGuide(){const mx=DuoEquipe.self()==='maxime',own=STDEMO?[]:ST.me,t=own.find(x=>x[0]===TK),last=own[own.length-1];
  const step=(n,title,body)=>`<div class="box" style="display:flex;gap:12px;padding:12px 14px;align-items:flex-start"><b style="flex:none;width:26px;height:26px;border-radius:99px;background:var(--a);color:var(--ink);display:grid;place-items:center;font-size:14px">${n}</b><div><div style="font-weight:700;margin-bottom:3px">${title}</div><div class="sub" style="line-height:1.5">${body}</div></div></div>`;
  sheet(`<h3>Pas et nuit automatiques</h3><p>3 étapes, une seule fois. Ensuite tes pas et ta nuit arrivent tout seuls.</p>
-  ${step(1,'Ajouter le Raccourci',`App <b>Fichiers</b> › iCloud Drive › DuO › touche <b>${SC_ME}</b> › Ajouter. Tape ton code DuO (celui de connexion).${mx?'<br>Pas dans ton iCloud ? Demande le fichier à Hugo (AirDrop).':DuoEquipe.duo().id!=='hm'?'<br>Pas dans ton iCloud ? Demande le fichier à Hugo.':''}`)}
+  ${step(1,'Ajouter le Raccourci',SC_URL?`Touche le bouton, puis <b>Ajouter le raccourci</b> et tape ton code DuO (celui de connexion).<a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;height:40px;margin-top:8px" href="${SC_URL}" target="_blank" rel="noopener">Installer ${SC_ME}</a>`:`App <b>Fichiers</b> › iCloud Drive › DuO › touche <b>${SC_ME}</b> › Ajouter. Tape ton code DuO (celui de connexion).<br>Pas dans ton iCloud ? Demande le fichier à Hugo.`)}
   ${step(2,'Le lancer une fois',`Touche le bouton ci-dessous et réponds <b>Toujours autoriser</b> à chaque question.<a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;height:40px;margin-top:8px" href="shortcuts://run-shortcut?name=${encodeURIComponent(SC_ME)}">Lancer ${SC_ME}</a>`)}
   ${step(3,'Le rendre automatique',`<b>Sans cette étape, rien n’arrive.</b><ol style="padding-left:18px;margin:6px 0 0">
    <li>App <b>Raccourcis</b> › onglet <b>Automatisation</b> › <b>+</b> › <b>Application</b>.</li>
