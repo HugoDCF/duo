@@ -612,7 +612,15 @@ function sheetSet(){openSheet(`<div class="sh"><b>Paramètres</b><button class="
  <div class="sg">Objectifs</div><div class="grp"><div class="li" id="bilan" role="button"><span>Bilan physique<br><small style="color:var(--mu)">${bilanTxt()}</small></span><small style="color:var(--a)">${bilanDone()?'Modifier ›':'À faire ›'}</small></div><div class="li" data-goto="diet" role="button"><span>Calories, protéines, poids cible</span><small>dans Diet ›</small></div><div class="li" data-goto="timer" role="button"><span>Repos et minuteur</span><small>dans Timer ›</small></div></div>
  <div class="sg">Duo</div><div class="grp">${syncRow()}<div class="li" id="duels" role="button"><span>Duels et points</span><small>voir ›</small></div></div>
  <div class="sg">Compte</div><div class="grp">${window.duoFaceId&&localStorage.getItem('duo-me')?`<div class="li" id="fid" role="button"><span>Face ID<br><small style="color:var(--mu)">${duoFaceId.enabled()?'l’app s’ouvre en te regardant':'désactivé · le code sert à ouvrir l’app'}</small></span><small style="color:var(--a)">${duoFaceId.enabled()?'Désactiver':'Activer ›'}</small></div>`:''}<div class="li" id="reset" role="button"><span>Réinitialiser mon compte<br><small style="color:var(--mu)">tout effacer pour repartir de zéro</small></span><small style="color:#ff6b6b">›</small></div></div>
+ <div class="sg">Démo</div><div class="grp"><div class="li" id="demoFete" role="button"><span>Voir les animations<br><small style="color:var(--mu)">un faux succès, un faux niveau et une fausse promotion · rien n’est enregistré</small></span><small style="color:var(--a)">Lancer ›</small></div></div>
  <button class="out" id="logout">Se déconnecter</button>`)}
+/* démo : joue l'écran de fête avec des récompenses inventées. Ne passe que par l'affichage (parent.duoCelebrate) :
+   aucune donnée, aucun point, aucune synchro ne bouge. */
+function demoFete(){try{parent.duoCelebrate([
+ {k:'level',lab:'Niveau gagné',t:'Développé couché haltères',s:'Niveau 3 · 2 × 26 kg',pts:15,img:'img/exercices/developpe-couche-halteres.png'},
+ {k:'badge',lab:'Succès débloqué',t:'Nouveau record',s:'Battre un record personnel',pts:20,img:'img/badges/c-records.png'},
+ {k:'rank',lab:'Promotion !',t:'Platine I',s:'Nouveau rang : Platine',img:'img/rangs/rang-07-platine.png',c:'#6ff0dc',from:{t:'Or III',img:'img/rangs/rang-06-or.png',c:'#ffd23f'}}
+],COL)}catch(_){toast('Animation indisponible ici')}}
 let RZ_DUELS=false;
 function sheetReset(){const ok=synced();openSheet(`<div class="sh"><b>Réinitialiser mon compte</b><button class="rb" id="close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <p class="rzp">Tes données repartent de zéro, sur ce téléphone${ok?' et sur le serveur':''}. ${N_BRO} ne perd rien de ses propres données.</p>
@@ -644,7 +652,7 @@ function pdClick(b){if(!PD)return false;const e=LIVE.list[PD.k],kg=PD.fl===0,st=
  if(b.id==='pgo'){if(kg){PD.fl=1;PD.buf='';drawPd();return true}pdKeep();PD=null;closeSheet();$('#okset')?.click();return true}
  return false}
 QS.onclick=e=>{if(e.target.closest('#fid')){const F=window.duoFaceId;if(F.enabled()){F.disable();toast('Face ID désactivé');sheetSet()}else F.enable().then(()=>{toast('Face ID activé');sheetSet()}).catch(err=>toast(err&&err.name==='NotAllowedError'?'Face ID pas activé':((err&&err.message)||'Face ID indisponible')));return}
- if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}if(e.target.closest('#reset')){sheetReset();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
+ if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}if(e.target.closest('#reset')){sheetReset();return}if(e.target.closest('#demoFete')){closeSheet();setTimeout(demoFete,350);return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
  if(b.dataset.goto){closeSheet();go(b.dataset.goto);return}
  if(b.id==='close'){closeSheet();return}
  if(b.dataset.meal){closeSheet();lsSet('duo-diet-go',{m:b.dataset.meal,t:Date.now()});go('diet');return}
