@@ -610,9 +610,15 @@ function sheetSet(){openSheet(`<div class="sh"><b>Paramètres</b><button class="
  <div class="grp"><div class="prof"><div class="av me">${N_ME[0]}</div><div style="flex:1"><b>${N_ME}</b><small style="color:var(--mu)">Binôme : ${N_BRO} · ONE AIR</small></div></div></div>
  <div class="sg">Couleur de l'app</div><div class="grp"><div class="chips" id="chips">${COLORS.map((c,i)=>`<button style="--c:${c}" data-col="${c}" aria-label="Couleur ${i+1}" aria-pressed="${c===COL}"></button>`).join('')}</div></div>
  <div class="sg">Objectifs</div><div class="grp"><div class="li" id="bilan" role="button"><span>Bilan physique<br><small style="color:var(--mu)">${bilanTxt()}</small></span><small style="color:var(--a)">${bilanDone()?'Modifier ›':'À faire ›'}</small></div><div class="li" data-goto="diet" role="button"><span>Calories, protéines, poids cible</span><small>dans Diet ›</small></div><div class="li" data-goto="timer" role="button"><span>Repos et minuteur</span><small>dans Timer ›</small></div></div>
+ <div class="sg">Animations</div><div class="grp"><div class="li" id="fete" role="button"><span>Voir les animations de fête<br><small style="color:var(--mu)">un succès, un niveau et une promotion pour l’exemple · rien n’est enregistré</small></span><small style="color:var(--a)">Lancer ›</small></div></div>
  <div class="sg">Duo</div><div class="grp">${syncRow()}<div class="li" id="duels" role="button"><span>Duels et points</span><small>voir ›</small></div></div>
  <div class="sg">Compte</div><div class="grp">${window.duoFaceId&&localStorage.getItem('duo-me')?`<div class="li" id="fid" role="button"><span>Face ID<br><small style="color:var(--mu)">${duoFaceId.enabled()?'l’app s’ouvre en te regardant':'désactivé · le code sert à ouvrir l’app'}</small></span><small style="color:var(--a)">${duoFaceId.enabled()?'Désactiver':'Activer ›'}</small></div>`:''}<div class="li" id="reset" role="button"><span>Réinitialiser mon compte<br><small style="color:var(--mu)">tout effacer pour repartir de zéro</small></span><small style="color:#ff6b6b">›</small></div></div>
  <button class="out" id="logout">Se déconnecter</button>`)}
+/* aperçu des écrans de fête : exemples fixes, aucune donnée ni aucun rang touché */
+function feteDemo(){try{parent.duoCelebrate&&parent.duoCelebrate([
+ {k:'level',lab:'Niveau gagné',t:'Curl marteau',s:'Niveau Apprenti · 12 kg par haltère',pts:4,img:'img/exercices/curl-marteau.png'},
+ {k:'badge',lab:'Succès débloqué',t:'Premier pas',s:'Ta 1re séance',pts:1,img:'img/badges/c-regularite.png'},
+ {k:'rank',lab:'Promotion !',t:'Or 1',s:'Nouveau rang : Or',img:'img/rangs/rang-06-or.png',c:'#ffd23f',from:{t:'Argent 3',img:'img/rangs/rang-05-argent.png',c:'#dfe5ec'}}],COL)}catch(e){}}
 let RZ_DUELS=false;
 function sheetReset(){const ok=synced();openSheet(`<div class="sh"><b>Réinitialiser mon compte</b><button class="rb" id="close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <p class="rzp">Tes données repartent de zéro, sur ce téléphone${ok?' et sur le serveur':''}. ${N_BRO} ne perd rien de ses propres données.</p>
@@ -644,7 +650,7 @@ function pdClick(b){if(!PD)return false;const e=LIVE.list[PD.k],kg=PD.fl===0,st=
  if(b.id==='pgo'){if(kg){PD.fl=1;PD.buf='';drawPd();return true}pdKeep();PD=null;closeSheet();$('#okset')?.click();return true}
  return false}
 QS.onclick=e=>{if(e.target.closest('#fid')){const F=window.duoFaceId;if(F.enabled()){F.disable();toast('Face ID désactivé');sheetSet()}else F.enable().then(()=>{toast('Face ID activé');sheetSet()}).catch(err=>toast(err&&err.name==='NotAllowedError'?'Face ID pas activé':((err&&err.message)||'Face ID indisponible')));return}
- if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}if(e.target.closest('#reset')){sheetReset();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
+ if(e.target.closest('#fete')){closeSheet();setTimeout(feteDemo,350);return}if(e.target.closest('#acct')){closeSheet();try{parent.duoAccount()}catch(_){}return}if(e.target.closest('#bilan')){closeSheet();try{parent.duoBilan()}catch(_){}return}if(e.target.closest('#duels')){sheetDuels();return}if(e.target.closest('#reset')){sheetReset();return}const b=e.target.closest('button,[data-goto]');if(!b)return;e.preventDefault();if(pdClick(b))return;
  if(b.dataset.goto){closeSheet();go(b.dataset.goto);return}
  if(b.id==='close'){closeSheet();return}
  if(b.dataset.meal){closeSheet();lsSet('duo-diet-go',{m:b.dataset.meal,t:Date.now()});go('diet');return}
