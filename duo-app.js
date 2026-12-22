@@ -86,3 +86,33 @@ const end=e=>{if(!g)return;const G=g;g=null;if(!G.on)return;const cancel=e.type=
   if(ok)G.a.run()};
 addEventListener('touchend',end);addEventListener('touchcancel',end);
 })();
+/* Barre du bas : creux et bulle sous l'onglet actif. Chaque page a sa barre ; quand on change d'onglet, celle qui s'affiche
+   part de la position de l'onglet d'avant, et la bulle saute jusqu'à la sienne. */
+(()=>{
+const nav=document.querySelector('nav.nav');if(!nav)return;
+const box=nav.querySelector('.in'),links=[...box.querySelectorAll('a')],me=links.findIndex(a=>a.hasAttribute('aria-current'));if(me<0)return;
+const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),path=document.createElementNS(NS,'path'),ball=document.createElement('i');
+svg.setAttribute('class','nbar');svg.setAttribute('aria-hidden','true');svg.appendChild(path);ball.className='nball';nav.insertBefore(svg,box);nav.insertBefore(ball,box);
+const HALF=50,DEEP=30,REST=2,JUMP=46,MS=520;
+const at=i=>nav.clientWidth*(i+.5)/links.length;
+/* bord haut de la barre, avec un creux centré en c, k = profondeur de 0 à 1 */
+const draw=(c,k)=>{const w=nav.clientWidth,h=nav.clientHeight,d=DEEP*k;
+  path.setAttribute('d',`M-80 0H${c-HALF}C${c-HALF+24} 0 ${c-HALF+22} ${d} ${c} ${d}S${c+HALF-24} 0 ${c+HALF} 0H${w+80}V${h}H-80Z`)};
+const put=(x,y)=>{ball.style.transform=`translate(${x}px,${y}px)`};
+const rest=()=>{draw(at(me),1);put(at(me),REST)};
+let raf=0;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function from(i){cancelAnimationFrame(raf);if(i===me||!links[i]||calm.matches||!nav.clientWidth){rest();return}
+  const icon=j=>links[j].querySelector('svg');
+  icon(i).animate([{transform:'translateY(-23px)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'ease-out'});
+  icon(me).animate([{transform:'none',opacity:0},{transform:'none',opacity:0,offset:.5},{transform:'translateY(-23px)',opacity:1}],{duration:MS,easing:'ease-out'});
+  const t0=performance.now(),a=at(i),b=at(me);
+  const step=t=>{const p=Math.min(1,Math.max(0,(t-t0)/MS)),e=p<.5?2*p*p:1-2*(1-p)*(1-p);
+    put(a+(b-a)*e,REST-JUMP*Math.sin(Math.PI*p));
+    /* le creux de départ se referme, puis celui d'arrivée s'ouvre avec un léger rebond */
+    if(p<.45)draw(a,1-p/.45);else{const q=(p-.45)/.55;draw(b,1+2.2*Math.pow(q-1,3)+1.2*Math.pow(q-1,2))}
+    if(p<1)raf=requestAnimationFrame(step);else rest()};
+  step(t0);raf=requestAnimationFrame(step)}
+new ResizeObserver(()=>{cancelAnimationFrame(raf);rest()}).observe(nav);
+rest();window.duoNavFrom=from;
+})();
